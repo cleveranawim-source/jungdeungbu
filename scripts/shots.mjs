@@ -27,10 +27,11 @@ const SUN = id(sunday);
 const ago = (weeks) => id(addDays(sunday, -7 * weeks));
 const MM = pad(sunday.getMonth() + 1);
 /** 반: [id, 이름, 주보의 짧은 이름, 지난 주 출석, 전체] — 종이 주보(2026-41호)의 숫자 */
+// CSS 클래스명과 겹치지 않는 문서 ID로 전체 HTML의 부분 문자열까지 점검한다.
 const CLASSES = [
-  ['classA', '1학년 1반', '1-1', 5, 8], ['classB', '1학년 2반', '1-2', 4, 9], ['classC', '1학년 3반', '1-3', 4, 7],
-  ['classD', '2학년 1반', '2-1', 4, 6], ['classE', '2학년 2반', '2-2', 4, 6], ['classF', '3학년 1반', '3-1', 6, 12],
-  ['classG', '3학년 2반', '3-2', 6, 7],
+  ['shot-roster-a-01', '1학년 1반', '1-1', 5, 8], ['shot-roster-b-01', '1학년 2반', '1-2', 4, 9], ['shot-roster-c-01', '1학년 3반', '1-3', 4, 7],
+  ['shot-roster-d-01', '2학년 1반', '2-1', 4, 6], ['shot-roster-e-01', '2학년 2반', '2-2', 4, 6], ['shot-roster-f-01', '3학년 1반', '3-1', 6, 12],
+  ['shot-roster-g-01', '3학년 2반', '3-2', 6, 7],
 ];
 
 async function seedAll() {
@@ -44,7 +45,7 @@ async function seedAll() {
     const names = [['서가온', `${MM}-${pad(sunday.getDate())}`, 8], ['이바다', '03-05', 0], ['박별', '07-21', 4], ['최하람', null, 1], ['정새벽', '12-24', 2], ['한빛나', null, 0]];
     for (const [i, [name, birthday, streak]] of names.entries()) {
       const token = i === 0 ? STUDENT : `shotStudent${String.fromCharCode(66 + i)}0000000000`;
-      await put(`students/${token}`, { name, classId: 'classA', birthday, active: true, streak, lastPresent: streak ? SUN : null, ...(name === '한빛나' && { newcomer: true }) });
+      await put(`students/${token}`, { name, classId: 'shot-roster-a-01', birthday, active: true, streak, lastPresent: streak ? SUN : null, ...(name === '한빛나' && { newcomer: true }) });
       for (let w = 0; w < streak; w++) await put(`students/${token}/attendance/${ago(w)}`, { date: ago(w), present: true, by: 'seed', at: Timestamp.now() });
     }
     // 종이 주보(2026-41호)와 같은 내용. 학생·섬기는 분 이름과 번호는 모두 지어낸 것이다(공개 저장소).
@@ -123,9 +124,9 @@ async function seedAll() {
     });
     await put('announcements/a1', { title: '중등부 겨울 수련회 신청', body: '12월 7일까지 반 선생님께 신청해 주세요. 회비 3만 원', startDate: ago(1), endDate: id(addDays(sunday, 21)), pinned: true, createdAt: Timestamp.now() });
     await put('announcements/a2', { title: '성탄 찬양 연습', body: '예배 후 2층 교육관에서 30분', startDate: SUN, endDate: SUN, pinned: false, createdAt: Timestamp.now() });
-    await put('classes/classA/prayers/p1', { authorUid: 'u1', studentName: '박별', text: '다음 주 시험 잘 볼 수 있게 기도해 주세요.', createdAt: Timestamp.now() });
-    await put('classes/classA/prayers/p2', { authorUid: 'u2', studentName: '최하람', text: '할머니가 빨리 나으시도록\n함께 기도해 주세요.', createdAt: Timestamp.now() });
-    await put('prayers/t1', { authorUid: 'u3', studentName: '정새벽', classId: 'classA', text: '친구 관계 때문에 마음이 힘들어요.', createdAt: Timestamp.now() });
+    await put('classes/shot-roster-a-01/prayers/p1', { authorUid: 'u1', studentName: '박별', text: '다음 주 시험 잘 볼 수 있게 기도해 주세요.', createdAt: Timestamp.now() });
+    await put('classes/shot-roster-a-01/prayers/p2', { authorUid: 'u2', studentName: '최하람', text: '할머니가 빨리 나으시도록\n함께 기도해 주세요.', createdAt: Timestamp.now() });
+    await put('prayers/t1', { authorUid: 'u3', studentName: '정새벽', classId: 'shot-roster-a-01', text: '친구 관계 때문에 마음이 힘들어요.', createdAt: Timestamp.now() });
   });
   await env.cleanup();
 }
@@ -180,11 +181,11 @@ try {
    const shot = async (p, name, full=true) => {
     await settle(p);
     await p.mouse.move(0,0);
-    const check = await p.evaluate(() => ({
+    const check = await p.evaluate(ids => ({
      width:innerWidth, scrollWidth:document.documentElement.scrollWidth,
      h1:document.querySelectorAll('h1').length,
-     classIdsInDom: /\bclass[A-G]\b/.test(document.documentElement.outerHTML),
-    }));
+     classIdsInDom: ids.some(id => document.documentElement.outerHTML.includes(id)),
+    }), CLASSES.map(([id]) => id));
     const file=`${name}-${width}-${scheme}.png`;
     checks.push({file,...check});
     const vp=p.viewportSize();
