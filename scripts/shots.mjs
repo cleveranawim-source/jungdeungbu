@@ -39,9 +39,9 @@ async function seedAll() {
   await env.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
     const put = (path, data) => setDoc(doc(db, path), data);
-    await put(`invites/${ADMIN}`, { name: '이승열', role: 'admin', classIds: [] });
+    await put(`invites/${ADMIN}`, { name: '고하람', role: 'admin', classIds: [] });
     for (const [i, [cid, name]] of CLASSES.entries()) await put(`classes/${cid}`, { name, grade: Number(name[0]), order: i + 1 });
-    const names = [['김하늘', `${MM}-${pad(sunday.getDate())}`, 8], ['이바다', '03-05', 0], ['박별', '07-21', 4], ['최하람', null, 1], ['정새벽', '12-24', 2], ['한빛나', null, 0]];
+    const names = [['서가온', `${MM}-${pad(sunday.getDate())}`, 8], ['이바다', '03-05', 0], ['박별', '07-21', 4], ['최하람', null, 1], ['정새벽', '12-24', 2], ['한빛나', null, 0]];
     for (const [i, [name, birthday, streak]] of names.entries()) {
       const token = i === 0 ? STUDENT : `shotStudent${String.fromCharCode(66 + i)}0000000000`;
       await put(`students/${token}`, { name, classId: 'classA', birthday, active: true, streak, lastPresent: streak ? SUN : null, ...(name === '한빛나' && { newcomer: true }) });
@@ -60,10 +60,10 @@ async function seedAll() {
         { type: '기도', title: '', detail: '오세린 선생님', standing: true },
         { type: '봉헌', title: '주를 향한 나의 사랑을', detail: '윤가온 서이든' },
         { type: '성경봉독', title: '', detail: '다함께' },
-        { type: '설교', title: '', detail: '이승열 목사님' },
+        { type: '설교', title: '', detail: '고하람 목사님' },
         { type: '찬송', title: '주님 말씀 앞에 선', detail: '다함께', standing: true },
-        { type: '축복기도', title: '', detail: '이승열 목사님', standing: true },
-        { type: '소식나눔', title: '', detail: '김형준 부장님' },
+        { type: '축복기도', title: '', detail: '고하람 목사님', standing: true },
+        { type: '소식나눔', title: '', detail: '문새봄 부장님' },
         { type: '축하나눔', title: '', detail: '학생임원' },
       ],
       nextServers: [
@@ -80,7 +80,7 @@ async function seedAll() {
     });
     await put(`bulletins/${SUN}/members/main`, {
       newFriends: ['윤새봄', '문하람', '권도이'],
-      birthdays: [{ name: '김하늘', date: `${MM}-${pad(sunday.getDate())}` }, { name: '정새벽', date: `${MM}-28` }],
+      birthdays: [{ name: '서가온', date: `${MM}-${pad(sunday.getDate())}` }, { name: '정새벽', date: `${MM}-28` }],
     });
     await put('settings/info', {
       motto: {
@@ -101,18 +101,18 @@ async function seedAll() {
         '예배가 끝난 뒤 자리를 깨끗이 정리했나요?',
       ],
       place: { name: '명지대학교교회', address: '서울 서대문구, 명지대학교 인문캠퍼스 안 교회 건물 3층', mapUrl: 'https://example.com/map' },
-      churchPhone: '02-303-2501',
+      churchPhone: '010-0000-0000',
     });
     await put('memberInfo/main', {
       servants: [
-        { role: '교장', names: '정은호 장로님' }, { role: '담당', names: '이승열 목사님' },
-        { role: '부장', names: '김형준 부장님' }, { role: '부감', names: '서민아 집사님' },
+        { role: '교장', names: '정은호 장로님' }, { role: '담당', names: '고하람 목사님' },
+        { role: '부장', names: '문새봄 부장님' }, { role: '부감', names: '서민아 집사님' },
         { role: '총무', names: '조현우 선생님' }, { role: '서기', names: '문지아 선생님' }, { role: '회계', names: '백승아 선생님' },
         { role: '교사', names: '강다은 권소율 노태윤 류하진 오세린 정한결 장시온 허예준' },
       ],
       contacts: [
-        { label: '이승열 목사님', phone: '010-0000-0000' }, { label: '김형준 부장님', phone: '010-0000-0001' },
-        { label: '조현우 총무 선생님', phone: '010-0000-0002' },
+        { label: '고하람 목사님', phone: '010-0000-0000' }, { label: '문새봄 부장님', phone: '010-0000-0000' },
+        { label: '조현우 총무 선생님', phone: '010-0000-0000' },
       ],
     });
     await put(`sermons/${SUN}`, {
@@ -137,12 +137,13 @@ async function teacherPage(browser, opts) {
   const t = await context.newPage();
   await t.goto('#/t');
   await t.getByLabel('이메일').fill(ADMIN);
-  await t.getByLabel('이름').fill('이승열');
+  await t.getByLabel('이름').fill('고하람');
   await t.getByRole('button', { name: '에뮬레이터 로그인' }).click();
   await t.getByRole('tablist', { name: '교사 메뉴' }).waitFor();
   return { context, t };
 }
 const teacherRoutes = [
+ ['teacher-home', '#/t'],
  ['teacher-attendance', '#/t/attendance'], ['teacher-class', '#/t/class'],
  ['teacher-student-detail', `#/t/class/${STUDENT}`], ['teacher-prayer', '#/t/prayer'],
  ['teacher-bulletin', '#/t/bulletin'], ['admin-menu', '#/t/admin'],
@@ -151,7 +152,7 @@ const teacherRoutes = [
  ['admin-classes-teachers', '#/t/admin/classes'], ['admin-announcements', '#/t/admin/announcements'],
  ['admin-sermon-editor', '#/t/admin/sermon'],
 ];
-const keyTeacher = new Set(['teacher-attendance','teacher-prayer','admin-menu','admin-roster','admin-bulletin-editor','admin-info']);
+const keyTeacher = new Set(['teacher-home','teacher-attendance','teacher-prayer','admin-menu','admin-roster','admin-bulletin-editor','admin-info']);
 // 캡처에만 가명을 적용하고 즉시 복원해요. 시드·저장 자료와 화면 동작은 그대로예요.
 const anonymousCapture = () => {
  const redact = value => value.replaceAll('이승열', '고하람').replaceAll('김형준', '문새봄').replaceAll('김하늘', '서가온').replace(/0\d{1,2}-\d{3,4}-\d{4}/g, '010-0000-0000');
@@ -221,7 +222,7 @@ try {
     await t.goto('#/t/admin/roster'); await settle(t);
     await t.getByRole('button',{name:/한빛나/}).click(); await shot(t,'admin-roster-expanded');
     await t.goto('#/t/admin/classes'); await settle(t);
-    await t.getByRole('button',{name:/이승열 선생님.*나/}).click(); await shot(t,'admin-teacher-profile');
+    await t.getByRole('button',{name:/고하람 선생님.*나/}).click(); await shot(t,'admin-teacher-profile');
     await t.goto(`#/t/class/${STUDENT}`); await settle(t);
     await t.getByRole('button',{name:'링크 공유',exact:true}).click(); await shot(t,'state-toast',false);
    }
