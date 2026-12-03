@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { doc, setDoc, Timestamp } from 'firebase/firestore';
-import { nearestSunday, toDateId } from '../../src/lib/dates';
+import { addDays, formatMonthDay, nearestSunday, toDateId } from '../../src/lib/dates';
 import { loginAsEmu } from './helpers';
 import { clear, seed } from './seed';
 
@@ -21,7 +21,7 @@ test.beforeEach(async () => {
 test('360px 첫 화면에 표어·말씀 전체와 장절이 있고 이번 주가 이어진다', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto(`#/s/${token}`);
-  const face = page.getByRole('region', { name: '우리 중등부' });
+  const face = page.getByRole('region', { name: motto.title, exact: true });
   await expect(face.getByRole('heading', { name: motto.title })).toBeInViewport({ ratio: 1 });
   await expect(face.getByText(verse)).toBeInViewport({ ratio: 1 });
   await expect(face.getByText(motto.ref)).toBeInViewport({ ratio: 1 });
@@ -36,14 +36,15 @@ test('360px 첫 화면에 표어·말씀 전체와 장절이 있고 이번 주�
 test('빈 구절은 인용 자리와 장절도 생략하고 제목이 비면 중등부 이름을 쓴다', async ({ page }) => {
   await seed(db => setDoc(doc(db, 'settings/info'), { motto: { ...motto, verse: '  ' } }));
   await page.goto(`#/s/${token}`);
-  const face = page.getByRole('region', { name: '우리 중등부' });
+  const face = page.getByRole('region', { name: motto.title, exact: true });
   await expect(face.getByRole('heading', { name: motto.title })).toBeVisible();
   await expect(face.locator('figure')).toHaveCount(0);
   await expect(face.getByText(motto.ref)).toHaveCount(0);
   await seed(db => setDoc(doc(db, 'settings/info'), { motto: { ...motto, title: '', subtitle: '' } }));
   await page.reload();
-  await expect(face.getByText(motto.ref)).toBeVisible();
-  await expect(face.getByRole('heading', { name: '명지대학교교회 중등부' })).toBeVisible();
+  const fallback = page.getByRole('region', { name: '명지대학교교회 중등부', exact: true });
+  await expect(fallback.getByText(motto.ref)).toBeVisible();
+  await expect(fallback.getByRole('heading', { name: '명지대학교교회 중등부' })).toBeVisible();
 });
 
 test('교사 홈의 세 카드는 담당 반 합계로 열리고 출석을 찍어 돌아오면 갱신된다', async ({ page }) => {
@@ -66,16 +67,23 @@ test('교사 홈의 세 카드는 담당 반 합계로 열리고 출석을 찍�
   await expect(page.getByRole('blockquote')).toHaveText(verse);
   const attendance = page.getByRole('link', { name: /우리 반 출석/ });
   await expect(attendance).toContainText('새싹반아직 출석 전 · 전체 1명');
-  await expect(attendance).toContainText('햇살반');
+  await expect(attendance).toContainText('햇살반학생 없음');
+  await expect(attendance).toHaveAccessibleName('우리 반 출석');
+  await expect(attendance).toHaveAccessibleDescription(/새싹반.*전체 1명.*햇살반.*학생 없음/);
   await expect(attendance).not.toContainText('다른반');
-  expect(await page.locator('html').innerHTML()).not.toMatch(/\b(classA|classB|otherClass)\b/);
+  const html = await page.locator('html').innerHTML();
+  for (const id of ['classA', 'classB', 'otherClass']) expect(html).not.toContain(id);
   const bulletin = page.getByRole('link', { name: /이번 주 주보/ });
   await expect(bulletin).toContainText('게시됨');
+  await expect(bulletin).toHaveAccessibleName('이번 주 주보');
+  await expect(bulletin).toHaveAccessibleDescription('게시됨');
   await bulletin.click();
   await expect(page).toHaveURL(/#\/t\/bulletin$/);
   await home.click();
   const prayers = page.getByRole('link', { name: /새 기도 제목/ });
   await expect(prayers).toContainText('최근 7일 새 기도 2개');
+  await expect(prayers).toHaveAccessibleName('새 기도 제목');
+  await expect(prayers).toHaveAccessibleDescription('최근 7일 새 기도 2개');
   await prayers.click();
   await expect(page).toHaveURL(/#\/t\/prayer$/);
   await home.click();
@@ -122,4 +130,85 @@ test('세 반을 보는 관리자는 첫 화면에서 전체 출석·입력한 �
   const card = await prayer.boundingBox();
   const menu = await page.getByRole('tablist').boundingBox();
   expect(card!.y + card!.height).toBeLessThanOrEqual(menu!.y);
+
+  await page.setViewportSize({ width: 360, height: 640 });
+  const tabs = page.getByRole('tablist', { name: '교사 메뉴' }).getByRole('tab');
+  await expect(tabs).toHaveText(['홈', '출석', '우리 반', '기도', '주보', '관리']);
+  for (const tab of await tabs.all()) {
+    await expect(tab).toBeInViewport({ ratio: 1 });
+    const box = await tab.boundingBox();
+    expect(box!.width).toBeGreaterThanOrEqual(44);
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+  }
+});
+
+test('학생 홈 HTML에 반 문서 ID와 같은 반 친구 이름이 없다', async ({ page }) => {
+  const id = 'home-roster-scope-A52';
+  const peer = '라온누리';
+  await seed(async db => {
+    await setDoc(doc(db, 'classes', id), { name: '솔빛반', order: 1, grade: 1 });
+    await setDoc(doc(db, 'students', token), { classId: id }, { merge: true });
+    await setDoc(doc(db, 'students', 'homeScreenPeer000001'), { name: peer, classId: id, active: true });
+  });
+  await page.goto(`#/s/${token}`);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('은물결');
+  await expect(page.getByText(verse)).toBeVisible();
+  await expect(page.getByRole('heading', { name: '이번 주 주보가 아직 없어요' })).toBeVisible();
+  const html = await page.locator('html').innerHTML();
+  expect(html).not.toContain(id);
+  expect(html).not.toContain(peer);
+});
+
+test('다음 주 날짜가 그려진 순간부터 지난 출석과 주보 상태를 쓰지 않는다', async ({ page }) => {
+  const next = addDays(nearestSunday(new Date()), 7);
+  const nextHeading = formatMonthDay(toDateId(next)) + ' 주일';
+  await seed(async db => {
+    await setDoc(doc(db, 'invites', email), { name: '한이솔', role: 'teacher', classIds: ['classA'] });
+    await setDoc(doc(db, 'classes/classA'), { name: '새싹반', order: 1, grade: 1 });
+    await setDoc(doc(db, 'bulletins', sunday), { date: sunday, published: true, sermonTitle: '함께 걷는 길' });
+    await setDoc(doc(db, 'students', token, 'attendance', sunday), { date: sunday, present: true });
+  });
+  await loginAsEmu(page, email, '한이솔');
+  const previous = '1 / 전체 1명';
+  const roll = page.getByRole('link', { name: '우리 반 출석', exact: true });
+  const bulletin = page.getByRole('link', { name: '이번 주 주보', exact: true });
+  await expect(roll).toContainText(previous);
+  await expect(bulletin).toHaveAccessibleDescription('게시됨');
+  await page.clock.setFixedTime(next);
+  const firstUpdate = await page.evaluate(heading => new Promise<string>(resolve => {
+    const overview = document.querySelector('main')!;
+    const observer = new MutationObserver(() => {
+      if (!overview.textContent?.includes(heading)) return;
+      observer.disconnect();
+      resolve(overview.innerText);
+    });
+    observer.observe(overview, { childList: true, characterData: true, subtree: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }), nextHeading);
+  expect(firstUpdate).not.toContain('게시됨');
+  expect(firstUpdate).not.toContain(previous);
+  await expect(bulletin).toHaveAccessibleDescription('아직 게시 전');
+  await expect(roll).toHaveAccessibleDescription(/아직 출석 전/);
+});
+
+test('홈을 다시 열 때 기도 합계만 2분 재사용하고 기간이 지나면 새 기도를 센다', async ({ page }) => {
+  await seed(async db => {
+    await setDoc(doc(db, 'invites', email), { name: '한이솔', role: 'teacher', classIds: ['classA'] });
+    await setDoc(doc(db, 'classes/classA'), { name: '새싹반', order: 1, grade: 1 });
+  });
+  await loginAsEmu(page, email, '한이솔');
+  const prayer = page.getByRole('link', { name: '새 기도 제목', exact: true });
+  const home = page.getByRole('tab', { name: '홈', exact: true });
+  const bulletin = page.getByRole('tab', { name: '주보', exact: true });
+  await expect(prayer).toHaveAccessibleDescription('새 기도 없음');
+  await bulletin.click();
+  await seed(db => setDoc(doc(db, 'classes/classA/prayers/new'), {
+    createdAt: Timestamp.now(), text: '새 학기를 위해 기도해요', studentName: '은물결', authorUid: 'seed',
+  }));
+  await home.click();
+  await expect(prayer).toHaveAccessibleDescription('새 기도 없음');
+  await bulletin.click();
+  await page.clock.setFixedTime(new Date(Date.now() + 121000));
+  await home.click();
+  await expect(prayer).toHaveAccessibleDescription('최근 7일 새 기도 1개');
 });

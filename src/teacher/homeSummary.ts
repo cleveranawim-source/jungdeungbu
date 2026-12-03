@@ -23,9 +23,10 @@ export function attendanceTotals(classes: ReturnType<typeof attendanceSummary>[]
 
 export function recentPrayerSummary(shared: DatedPrayer[][], privatePrayers: DatedPrayer[], now: number) {
   const since = now - 7 * 24 * 60 * 60 * 1000;
+  const until = now + 5 * 60 * 1000; // 서버보다 느린 기기 시계의 오차를 허용한다.
   const recent = (prayer: DatedPrayer) => {
     const time = prayer.createdAt.toMillis();
-    return time >= since && time <= now;
+    return time >= since && time <= until;
   };
   // listClassPrayers returns only the newest 50 per class. Older unseen entries
   // can also be recent if the last returned timestamp is still inside the window.

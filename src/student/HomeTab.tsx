@@ -28,8 +28,8 @@ export function HomeTab({ student, token, sundayId }: StudentTabProps) {
     }, [sundayId]),
   );
   const banner = <CelebrationBanner student={student} sundayId={sundayId} />;
-  const church = useLoader(useCallback(() => getChurchInfo(db), [])).data;
-  const face = <ThemeVerseHero motto={church?.motto} />;
+  const { data: church, loading: churchLoading } = useLoader(useCallback(() => getChurchInfo(db), []));
+  const face = <ThemeVerseHero loading={churchLoading} motto={church?.motto} />;
   if (data === undefined)
     return (
       <>

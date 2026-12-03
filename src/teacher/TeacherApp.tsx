@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { withTitle } from '../lib/korean';
 import { AdminTab } from '../admin/AdminTab';
 import { findAdminSection } from '../admin/sections';
@@ -20,6 +20,7 @@ import { Loading } from '../ui/Loading';
 import { Screen } from '../ui/Screen';
 import { BulletinCover } from '../ui/BulletinCover';
 import { HomeTab } from './HomeTab';
+import { createHomePrayerCache } from './homePrayerCache';
 import { AttendanceTab } from './AttendanceTab';
 import { BulletinTab } from './BulletinTab';
 import { ClassTab } from './ClassTab';
@@ -338,6 +339,7 @@ function Ready({
   onProfileChanged(): Promise<void>;
 }) {
   const [unsynced, setUnsynced] = useState(false);
+  const prayerCache = useMemo(createHomePrayerCache, [user.uid, teacher.role]);
   const isAdmin = teacher.role === 'admin';
   const items = isAdmin ? [...TABS, ADMIN_TAB] : TABS;
   const current = items.find((t) => t.key === tab) ?? ATTENDANCE;
@@ -359,7 +361,7 @@ function Ready({
         onProfileChanged={onProfileChanged}
       />
     );
-  else if (isHome) body = <HomeTab {...props} />;
+  else if (isHome) body = <HomeTab key={user.uid} {...props} prayerCache={prayerCache} />;
   else if (current.key === 'attendance') body = <AttendanceTab {...props} />;
   else if (current.key === 'class') body = <ClassTab {...props} />;
   else if (current.key === 'bulletin') body = <BulletinTab {...props} />;

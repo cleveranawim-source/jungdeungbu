@@ -49,6 +49,15 @@
   text-wrap: pretty;
 }
 .verse figcaption { margin-top: var(--space-2); color: var(--accent-text); font-size: var(--text-sm); font-weight: var(--weight-bold); }
+/* 주제 말씀을 받기 전에도 보통 표어 한 줄과 구절 다섯 줄의 자리를 잡는다. */
+.pending .heading { min-height: 144px; }
+.pending .verse { min-height: 222px; }
+@media (max-width: 374px) {
+  .pending .heading { min-height: 166px; }
+}
+@media (600px <= width < 900px) {
+  .pending .verse { min-height: 170px; }
+}
 @media (min-width: 900px) {
   .hero:has(.verse) { display: grid; grid-template-columns: 1fr 1fr; }
   .heading, .verse { padding: var(--space-7); }
