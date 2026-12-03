@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { attendanceSummary, recentPrayerSummary } from '../../src/teacher/homeSummary';
+import { attendanceSummary, attendanceTotals, recentPrayerSummary } from '../../src/teacher/homeSummary';
 
 test('현재 반 활성 학생 중 이번 주 출석만 센다', () => {
   const marks = new Map([['present', true], ['absent', false], ['oldToken', true]]);
@@ -7,6 +7,15 @@ test('현재 반 활성 학생 중 이번 주 출석만 센다', () => {
   expect(attendanceSummary(roster, marks)).toEqual({ present: 1, total: 3, recorded: true });
   expect(attendanceSummary(roster, new Map())).toEqual({ present: 0, total: 3, recorded: false });
   expect(attendanceSummary([{ id: 'absent' }], marks)).toEqual({ present: 0, total: 1, recorded: true });
+});
+
+test('여러 반의 활성 학생 수를 합산하고 입력한 반은 인원과 별개로 센다', () => {
+  const marks = new Map([['a1', true], ['a2', true], ['b1', false], ['old', true]]);
+  const classes = [['a1', 'a2'], ['b1'], ['c1'], []].map(ids =>
+    attendanceSummary(ids.map(id => ({ id })), marks),
+  );
+  expect(attendanceTotals(classes)).toEqual({ present: 2, total: 4, recordedClasses: 2 });
+  expect(attendanceTotals([])).toEqual({ present: 0, total: 0, recordedClasses: 0 });
 });
 
 test('최근 7일의 양 끝을 포함하고 미래·지난 글은 빼서 두 공개 범위를 합한다', () => {

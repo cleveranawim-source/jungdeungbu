@@ -1,27 +1,33 @@
-.overview { display: grid; gap: var(--space-3); }
-.overview > header { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-2); }
+.overview { display: grid; gap: var(--space-2); }
+.overview > header { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
 .overview > header p { font-size: var(--text-sm); color: var(--muted); }
-.grid { display: grid; gap: var(--space-3); }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.card:first-child { grid-column: 1 / -1; }
 .card {
   display: block;
   background: var(--card);
   color: var(--ink);
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-3);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-md);
   text-decoration: none;
   min-width: 0;
 }
 .card:hover { border-color: var(--accent); }
-.card h3 { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); }
+.card h3 { display: flex; align-items: center; gap: var(--space-1); margin-bottom: var(--space-2); }
 .card h3 svg { color: var(--accent-text); flex-shrink: 0; }
 .card h3 svg:last-child { margin-left: auto; }
-.card > p { font-weight: var(--weight-semibold); }
+.card > p { font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+.totals { display: grid; gap: var(--space-1); font-variant-numeric: tabular-nums; }
+.totals p:first-child { line-height: var(--leading-tight); }
+.totals strong { font-size: var(--text-lg); }
+.totals p + p { color: var(--muted); font-size: var(--text-sm); }
 .classes { margin: 0; font-size: var(--text-sm); }
 .classes div { display: flex; justify-content: space-between; gap: var(--space-3); padding-block: var(--space-1); border-top: 1px solid var(--line); }
 .classes dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 .manage { display: inline-flex; align-items: center; min-height: var(--touch-min); justify-self: start; }
 @media (min-width: 900px) {
-  .grid { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-content: start; }
-  .card:first-child { grid-row: span 2; }
+  .grid { grid-template-columns: minmax(0, 1.25fr) repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+  .card { padding: var(--space-4) var(--space-5); }
+  .card:first-child { grid-column: auto; }
 }

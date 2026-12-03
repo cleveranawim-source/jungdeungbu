@@ -9,6 +9,18 @@ export function attendanceSummary(students: RosterEntry[], marks: ReadonlyMap<st
   };
 }
 
+export function attendanceTotals(classes: ReturnType<typeof attendanceSummary>[]) {
+  let present = 0;
+  let total = 0;
+  let recordedClasses = 0;
+  for (const row of classes) {
+    present += row.present;
+    total += row.total;
+    if (row.recorded) recordedClasses++;
+  }
+  return { present, total, recordedClasses };
+}
+
 export function recentPrayerSummary(shared: DatedPrayer[][], privatePrayers: DatedPrayer[], now: number) {
   const since = now - 7 * 24 * 60 * 60 * 1000;
   const recent = (prayer: DatedPrayer) => {

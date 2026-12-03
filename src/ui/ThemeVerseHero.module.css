@@ -37,7 +37,7 @@
 .verse {
   padding: var(--space-4) var(--space-5);
   border-top: 2px solid var(--accent);
-  background: var(--card);
+  background: var(--section-soft);
   color: var(--ink);
 }
 .verse blockquote {
@@ -48,7 +48,7 @@
   line-height: 1.55;
   text-wrap: pretty;
 }
-.verse figcaption { margin-top: var(--space-3); color: var(--accent-text); font-size: var(--text-sm); font-weight: var(--weight-bold); }
+.verse figcaption { margin-top: var(--space-2); color: var(--accent-text); font-size: var(--text-sm); font-weight: var(--weight-bold); }
 @media (min-width: 900px) {
   .hero:has(.verse) { display: grid; grid-template-columns: 1fr 1fr; }
   .heading, .verse { padding: var(--space-7); }

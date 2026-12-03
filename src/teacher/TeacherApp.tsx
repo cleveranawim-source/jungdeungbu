@@ -341,6 +341,8 @@ function Ready({
   const isAdmin = teacher.role === 'admin';
   const items = isAdmin ? [...TABS, ADMIN_TAB] : TABS;
   const current = items.find((t) => t.key === tab) ?? ATTENDANCE;
+  const isHome = current.key === 'home';
+  const teacherName = withTitle(teacher.name, teacher.title);
   const section = current.key === 'admin' ? findAdminSection(sub) : undefined;
   // "이번 주" = 가장 가까운 주일. 날이 바뀌거나 화면이 다시 보일 때만 다시 계산
   const thisSunday = useTodaySunday();
@@ -357,7 +359,7 @@ function Ready({
         onProfileChanged={onProfileChanged}
       />
     );
-  else if (current.key === 'home') body = <HomeTab {...props} />;
+  else if (isHome) body = <HomeTab {...props} />;
   else if (current.key === 'attendance') body = <AttendanceTab {...props} />;
   else if (current.key === 'class') body = <ClassTab {...props} />;
   else if (current.key === 'bulletin') body = <BulletinTab {...props} />;
@@ -366,8 +368,8 @@ function Ready({
   return (
     <Screen
       layout={current.key === 'admin' ? 'admin' : 'reading'}
-      title={section?.label ?? current.label}
-      sub={withTitle(teacher.name, teacher.title)}
+      title={isHome ? `${teacherName}, 반가워요` : section?.label ?? current.label}
+      sub={isHome ? '이번 주도 함께 예배해요.' : teacherName}
       actions={<SignOutButton onSignOut={onSignOut} onUnsynced={() => setUnsynced(true)} />}
       tabBar={
         <TabBar

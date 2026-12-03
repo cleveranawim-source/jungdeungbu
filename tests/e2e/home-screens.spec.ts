@@ -62,6 +62,7 @@ test('교사 홈의 세 카드는 담당 반 합계로 열리고 출석을 찍�
   const home = page.getByRole('tab', { name: '홈' });
   await expect(page.getByRole('tab').first()).toHaveText('홈');
   await expect(home).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('한이솔 선생님, 반가워요');
   await expect(page.getByRole('blockquote')).toHaveText(verse);
   const attendance = page.getByRole('link', { name: /우리 반 출석/ });
   await expect(attendance).toContainText('새싹반아직 출석 전 · 전체 1명');
@@ -80,10 +81,45 @@ test('교사 홈의 세 카드는 담당 반 합계로 열리고 출석을 찍�
   await home.click();
   await attendance.click();
   await expect(page).toHaveURL(/#\/t\/attendance$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('출석');
   const student = page.getByRole('button', { name: /은물결/ });
   await student.click();
   await expect(student).toHaveAttribute('aria-pressed', 'true');
   await expect(student).not.toHaveAttribute('aria-busy', 'true');
   await home.click();
   await expect(attendance).toContainText('새싹반1 / 전체 1명');
+});
+
+test('세 반을 보는 관리자는 첫 화면에서 전체 출석·입력한 반·주보·기도를 확인한다', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seed(async db => {
+    await setDoc(doc(db, 'invites', email), { name: '한이솔', role: 'admin', classIds: [] });
+    const classIds = ['classA', 'classB', 'classC'];
+    for (const [index, id] of classIds.entries()) {
+      await setDoc(doc(db, 'classes', id), { name: `새봄 ${index + 1}반`, order: index, grade: 1 });
+    }
+    const students = [
+      { id: token, name: '은물결', classId: 'classA', active: true, present: true },
+      { id: 'homeScreenStudent00002', name: '소나린', classId: 'classB', active: true, present: false },
+      { id: 'homeScreenStudent00003', name: '온여울', classId: 'classC', active: false, present: true },
+    ];
+    for (const { id, name, classId, active, present } of students) {
+      await setDoc(doc(db, 'students', id), { name, classId, active, birthday: null, streak: 0, lastPresent: null });
+      await setDoc(doc(db, 'students', id, 'attendance', sunday), { date: sunday, present });
+    }
+  });
+  await loginAsEmu(page, email, '한이솔');
+  const attendance = page.getByRole('link', { name: /우리 반 출석/ });
+  await expect(attendance).toContainText('전체 1 / 2명');
+  await expect(attendance).toContainText('출석 입력한 반 2 / 3');
+  await expect(attendance).toContainText('미입력 1개 반');
+  await expect(attendance).not.toContainText('새봄');
+  const prayer = page.getByRole('link', { name: /새 기도 제목/ });
+  await expect(prayer).toContainText('새 기도 없음');
+  await expect(page.getByRole('link', { name: /이번 주 주보/ })).toContainText('아직 게시 전');
+  await expect(page.getByRole('blockquote')).toHaveText(verse);
+  await page.evaluate(() => document.fonts.ready);
+  const card = await prayer.boundingBox();
+  const menu = await page.getByRole('tablist').boundingBox();
+  expect(card!.y + card!.height).toBeLessThanOrEqual(menu!.y);
 });

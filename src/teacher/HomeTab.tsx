@@ -10,7 +10,7 @@ import { formatMonthDay } from '../lib/dates';
 import { db } from '../lib/firebase';
 import { Icon, type IconName } from '../ui/icons';
 import { ThemeVerseHero } from '../ui/ThemeVerseHero';
-import { attendanceSummary, recentPrayerSummary } from './homeSummary';
+import { attendanceSummary, attendanceTotals, recentPrayerSummary } from './homeSummary';
 import type { TeacherTabProps } from './types';
 import { useMyClasses, type Cls } from './useClassChoice';
 import s from './HomeTab.module.css';
@@ -38,6 +38,18 @@ function Attendance({ classes, sunday }: { classes: Cls[]; sunday: string }) {
     return classes.map((c, i) => ({ ...attendanceSummary(rosters[i], marks), id: c.id, name: c.name }));
   }, [classes, sunday]));
   if (!data || error) return <p>{error ? '불러오지 못했어요' : '불러오는 중이에요'}</p>;
+  if (data.length >= 3) {
+    const { present, total, recordedClasses } = attendanceTotals(data);
+    const remaining = data.length - recordedClasses;
+    return (
+      <div className={s.totals}>
+        <p>전체 <strong>{present} / {total}명</strong></p>
+        <p>출석 입력한 반 {recordedClasses} / {data.length}
+          {remaining > 0 && <span> · 미입력 {remaining}개 반</span>}
+        </p>
+      </div>
+    );
+  }
   return (
     <dl className={s.classes}>
       {data.map(row => (
