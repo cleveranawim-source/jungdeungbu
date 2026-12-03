@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { doc, setDoc } from 'firebase/firestore';
 import { expectToast, loginAsEmu } from './helpers';
 import { clear, seed, seedAdmin } from './seed';
@@ -11,12 +11,9 @@ test.beforeEach(async () => {
   await seed((db) => setDoc(doc(db, 'classes/classA'), { name: '1반', grade: 1, order: 1 }));
 });
 
-/** 화면 맨 위 이름 줄(h1 바로 아래) */
-const header = (page: Page) => page.locator('header p').first();
-
 test('관리자가 자기 호칭을 목사님으로 바꾸면 위 이름 줄이 바로 바뀐다', async ({ page }) => {
   await loginAsEmu(page, ADMIN, '관리자');
-  await expect(header(page)).toHaveText('관리자 선생님');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('관리자 선생님, 반가워요');
 
   await page.goto('#/t/admin/classes');
   await page.getByRole('button', { name: /관리자 선생님 \(나\)/ }).click();
@@ -26,8 +23,10 @@ test('관리자가 자기 호칭을 목사님으로 바꾸면 위 이름 줄이 
   await self.getByRole('button', { name: '저장', exact: true }).click();
   await expectToast(page, '저장했어요');
 
-  await expect(header(page)).toHaveText('관리자 목사님');
+  await expect(page.locator('header p').first()).toHaveText('관리자 목사님');
   await expect(page.getByRole('button', { name: /관리자 목사님 \(나\)/ })).toBeVisible();
+  await page.getByRole('tab', { name: '홈', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('관리자 목사님, 반가워요');
 });
 
 test('초대 때 정한 호칭으로 들어오고, 등록 뒤에도 이름·호칭을 고칠 수 있다', async ({ page }) => {
@@ -45,7 +44,7 @@ test('초대 때 정한 호칭으로 들어오고, 등록 뒤에도 이름·호�
   await page.getByRole('button', { name: '로그아웃' }).click();
   await expect(page.getByRole('button', { name: '에뮬레이터 로그인' })).toBeVisible();
   await loginAsEmu(page, 'jeon@example.com', '김전도');
-  await expect(header(page)).toHaveText('김전도 전도사님');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('김전도 전도사님, 반가워요');
 
   // 다시 관리자로: 직접 적은 호칭, 이름 바꾸기
   await page.getByRole('button', { name: '로그아웃' }).click();
