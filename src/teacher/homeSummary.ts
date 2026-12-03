@@ -1,0 +1,23 @@
+type RosterEntry = { id: string };
+type DatedPrayer = { createdAt: { toMillis(): number } };
+
+export function attendanceSummary(students: RosterEntry[], marks: ReadonlyMap<string, boolean>) {
+  return {
+    present: students.filter(student => marks.get(student.id) === true).length,
+    total: students.length,
+    recorded: students.some(student => marks.has(student.id)),
+  };
+}
+
+export function recentPrayerSummary(shared: DatedPrayer[][], privatePrayers: DatedPrayer[], now: number) {
+  const since = now - 7 * 24 * 60 * 60 * 1000;
+  const recent = (prayer: DatedPrayer) => {
+    const time = prayer.createdAt.toMillis();
+    return time >= since && time <= now;
+  };
+  // listClassPrayers returns only the newest 50 per class. Older unseen entries
+  // can also be recent if the last returned timestamp is still inside the window.
+  const limited = shared.some(rows => rows.length === 50 && rows[49].createdAt.toMillis() >= since);
+  const count = privatePrayers.filter(recent).length + shared.reduce((sum, rows) => sum + rows.filter(recent).length, 0);
+  return { count, limited };
+}

@@ -88,6 +88,7 @@ test('로그아웃하면 이 기기의 Firestore 캐시를 비우고, 다시 로
     });
   });
   await loginAsEmu(page, 'admin@example.com', '관리자');
+  await page.getByRole('tab', { name: '출석' }).click();
   await expect(page.getByRole('button', { name: /김하늘/ })).toBeVisible();
   await expect.poll(() => cachedDocCount(page)).toBeGreaterThan(0);
   // 이 기기에서 전에 학생 링크를 연 적이 있다(공용 기기)
@@ -102,6 +103,7 @@ test('로그아웃하면 이 기기의 Firestore 캐시를 비우고, 다시 로
 
   // 같은 기기에서 다시 로그인하면 그대로 동작한다
   await loginAsEmu(page, 'admin@example.com', '관리자');
+  await page.getByRole('tab', { name: '출석' }).click();
   await expect(page.getByRole('button', { name: /김하늘/ })).toBeVisible();
 });
 
@@ -116,6 +118,7 @@ test('저장되지 않은 출석이 있으면 로그아웃하지 않고 안내, 
     });
   });
   await loginAsEmu(page, 'admin@example.com', '관리자');
+  await page.getByRole('tab', { name: '출석' }).click();
   const sky = page.getByRole('button', { name: /김하늘/ });
   await expect(sky).toHaveAttribute('aria-pressed', 'false');
 
@@ -142,6 +145,7 @@ test('저장되지 않은 출석이 있으면 로그아웃하지 않고 안내, 
 
   // 새로 로그인해 보면 출석이 서버에 남아 있다
   await loginAsEmu(page, 'admin@example.com', '관리자');
+  await page.getByRole('tab', { name: '출석' }).click();
   await expect(page.getByRole('button', { name: /김하늘/ })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('출석 1 / 1')).toBeVisible();
 });

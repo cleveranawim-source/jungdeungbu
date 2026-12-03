@@ -4,8 +4,11 @@ import { clear, seed, seedAdmin } from './seed';
 import { loginAsEmu } from './helpers';
 const TOKEN = 'testStudentToken_00091';
 const EMAIL = 'cross-tab-admin@example.com';
-/** 교사 첫 화면(출석)이 다시 불러오기 없이 열렸는지: 시드한 학생 이름 버튼이 보이고 불러오기 오류가 없다. */
+/** 홈의 보호된 반 요약과 출석 명단을 재시도 없이 읽는다. */
 async function expectFirstScreen(teacher: Page): Promise<void> {
+  await expect(teacher.getByRole('link', { name: /우리 반 출석/ })).toContainText('전체 1명');
+  await expect(teacher.getByText('불러오지 못했어요')).toHaveCount(0);
+  await teacher.getByRole('tab', { name: '출석' }).click();
   await expect(teacher.getByRole('button', { name: /서로운/ })).toBeVisible();
   await expect(teacher.getByText('불러오지 못했어요')).toHaveCount(0);
 }
@@ -24,7 +27,7 @@ test('학생 탭을 둔 채 다른 탭에서 선생님 로그인하면 재시도
   const teacher = await context.newPage();
   await loginAsEmu(teacher, EMAIL, '담당');
   await expect(teacher.getByText('로그인을 확인하지 못했어요')).toHaveCount(0);
-  // 첫 화면(출석)도 다시 불러오기 없이 열린다 — 공유 Listen 연결이 아직 익명이면 여기서 "권한이 없어요"가 뜬다.
+  // 첫 화면(홈)도 다시 불러오기 없이 열린다 — 공유 Listen 연결이 아직 익명이면 여기서 "권한이 없어요"가 뜬다.
   await expectFirstScreen(teacher);
   await expect(student.getByText('선생님 계정으로 로그인된 기기예요')).toBeVisible();
   await expect(student.getByRole('button', { name: '올리기', exact: true })).toBeDisabled();
