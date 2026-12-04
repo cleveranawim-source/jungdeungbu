@@ -37,6 +37,7 @@ test('네 반 이상은 선택 칸에서 반을 바꾸고, 반 ID는 DOM에 남�
   });
   await page.setViewportSize({ width: 360, height: 800 });
   await loginAsEmu(page, ADMIN, '관리자');
+  await page.getByRole('tab', { name: '출석' }).click();
   const picker = page.getByRole('combobox', { name: '반', exact: true });
   await expect(picker).toHaveValue('0');
   await expect(page.getByRole('button', { name: /김하늘/ })).toBeVisible();
@@ -54,6 +55,7 @@ test('네 반 이상은 선택 칸에서 반을 바꾸고, 반 ID는 DOM에 남�
 
 test('교사가 출석을 찍으면 학생 "나" 탭에 보인다', async ({ page, browser }) => {
   await loginAsEmu(page, ADMIN, '관리자');
+  await page.getByRole('tab', { name: '출석' }).click();
   await expect(page.getByRole('tab', { name: '출석' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByText(`${formatMonthDay(THIS_SUNDAY)} 주일`)).toBeVisible();
 
@@ -99,6 +101,7 @@ test('교사가 출석을 찍으면 학생 "나" 탭에 보인다', async ({ pag
 
 test('날짜는 7일씩 옮기고, 이번 주일보다 뒤로는 못 간다(미리 찍기 없음)', async ({ page }) => {
   await loginAsEmu(page, ADMIN, '관리자');
+  await page.getByRole('tab', { name: '출석' }).click();
   const [y, m, d] = THIS_SUNDAY.split('-').map(Number);
   const shift = (n: number) => toDateId(new Date(y, m - 1, d + n));
 
@@ -124,6 +127,7 @@ test('날짜는 7일씩 옮기고, 이번 주일보다 뒤로는 못 간다(미�
 
 test('2반 교사는 1반을 볼 수 없다', async ({ page }) => {
   await loginAsEmu(page, TEACHER, '김선생');
+  await page.getByRole('tab', { name: '출석' }).click();
   await expect(page.getByRole('button', { name: /이바다/ })).toBeVisible();
   await expect(page.getByText('출석 0 / 1')).toBeVisible();
   await expect(page.getByRole('button', { name: /김하늘/ })).toHaveCount(0);
@@ -137,6 +141,7 @@ test('2반 교사는 1반을 볼 수 없다', async ({ page }) => {
 
 test('저장이 거절되면 되돌리고 알린다', async ({ page }) => {
   await loginAsEmu(page, TEACHER, '김선생');
+  await page.getByRole('tab', { name: '출석' }).click();
   const sea = page.getByRole('button', { name: /이바다/ });
   await expect(sea).toHaveAttribute('aria-pressed', 'false');
 
@@ -154,6 +159,7 @@ test('저장이 거절되면 되돌리고 알린다', async ({ page }) => {
 
 test('저장 중에 다시 누르면 화면은 바로 바뀌고, 마지막 값이 저장된다', async ({ page }) => {
   await loginAsEmu(page, ADMIN, '관리자');
+  await page.getByRole('tab', { name: '출석' }).click();
   const sky = page.getByRole('button', { name: /김하늘/ });
   await expect(sky).toHaveAttribute('aria-pressed', 'false');
 

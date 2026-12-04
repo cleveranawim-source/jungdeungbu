@@ -15,9 +15,9 @@ test('토큰 형식 틀리면 invalid', () => {
   expect(parseHash('#/s/').kind).toBe('invalid');
   expect(parseHash('#/s/' + T + '=').kind).toBe('invalid');
 });
-test('교사 경로 기본 탭 attendance', () => {
-  expect(parseHash('#/t')).toEqual({ kind: 'teacher', tab: 'attendance' });
-  expect(parseHash('#/t/')).toEqual({ kind: 'teacher', tab: 'attendance' });
+test('교사 경로 기본 탭 home', () => {
+  expect(parseHash('#/t')).toEqual({ kind: 'teacher', tab: 'home' });
+  expect(parseHash('#/t/')).toEqual({ kind: 'teacher', tab: 'home' });
 });
 test('교사 탭', () => expect(parseHash('#/t/admin')).toEqual({ kind: 'teacher', tab: 'admin' }));
 test('교사 탭 안의 화면', () => {

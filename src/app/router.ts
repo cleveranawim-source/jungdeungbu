@@ -5,7 +5,7 @@ import { isToken } from '../lib/token';
 export type StudentTab = 'home' | 'bulletin' | 'sermon' | 'prayer' | 'me';
 export const STUDENT_TABS: readonly StudentTab[] = ['home', 'bulletin', 'sermon', 'prayer', 'me'];
 
-export const DEFAULT_TEACHER_TAB = 'attendance';
+export const DEFAULT_TEACHER_TAB = 'home';
 
 export type Route =
   | { kind: 'landing' }

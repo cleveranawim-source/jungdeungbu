@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { withTitle } from '../lib/korean';
 import { AdminTab } from '../admin/AdminTab';
 import { findAdminSection } from '../admin/sections';
@@ -19,6 +19,8 @@ import { Icon } from '../ui/icons';
 import { Loading } from '../ui/Loading';
 import { Screen } from '../ui/Screen';
 import { BulletinCover } from '../ui/BulletinCover';
+import { HomeTab } from './HomeTab';
+import { createHomePrayerCache } from './homePrayerCache';
 import { AttendanceTab } from './AttendanceTab';
 import { BulletinTab } from './BulletinTab';
 import { ClassTab } from './ClassTab';
@@ -33,10 +35,12 @@ export interface TeacherAppProps {
   sub?: string;
 }
 
-export type TeacherTab = 'attendance' | 'class' | 'prayer' | 'bulletin' | 'admin';
+export type TeacherTab = 'home' | 'attendance' | 'class' | 'prayer' | 'bulletin' | 'admin';
 
+const ATTENDANCE: TabItem<TeacherTab> = { key: 'attendance', label: '출석', icon: 'attendance' };
 const TABS: readonly TabItem<TeacherTab>[] = [
-  { key: 'attendance', label: '출석', icon: 'attendance' },
+  { key: 'home', label: '홈', icon: 'home' },
+  ATTENDANCE,
   { key: 'class', label: '우리 반', icon: 'class' },
   { key: 'prayer', label: '기도', icon: 'prayer' },
   { key: 'bulletin', label: '주보', icon: 'bulletin' },
@@ -335,9 +339,12 @@ function Ready({
   onProfileChanged(): Promise<void>;
 }) {
   const [unsynced, setUnsynced] = useState(false);
+  const prayerCache = useMemo(createHomePrayerCache, [user.uid, teacher.role]);
   const isAdmin = teacher.role === 'admin';
   const items = isAdmin ? [...TABS, ADMIN_TAB] : TABS;
-  const current = items.find((t) => t.key === tab) ?? items[0];
+  const current = items.find((t) => t.key === tab) ?? ATTENDANCE;
+  const isHome = current.key === 'home';
+  const teacherName = withTitle(teacher.name, teacher.title);
   const section = current.key === 'admin' ? findAdminSection(sub) : undefined;
   // "이번 주" = 가장 가까운 주일. 날이 바뀌거나 화면이 다시 보일 때만 다시 계산
   const thisSunday = useTodaySunday();
@@ -354,6 +361,7 @@ function Ready({
         onProfileChanged={onProfileChanged}
       />
     );
+  else if (isHome) body = <HomeTab key={user.uid} {...props} prayerCache={prayerCache} />;
   else if (current.key === 'attendance') body = <AttendanceTab {...props} />;
   else if (current.key === 'class') body = <ClassTab {...props} />;
   else if (current.key === 'bulletin') body = <BulletinTab {...props} />;
@@ -362,8 +370,8 @@ function Ready({
   return (
     <Screen
       layout={current.key === 'admin' ? 'admin' : 'reading'}
-      title={section?.label ?? current.label}
-      sub={withTitle(teacher.name, teacher.title)}
+      title={isHome ? `${teacherName}, 반가워요` : section?.label ?? current.label}
+      sub={isHome ? '이번 주도 함께 예배해요.' : teacherName}
       actions={<SignOutButton onSignOut={onSignOut} onUnsynced={() => setUnsynced(true)} />}
       tabBar={
         <TabBar
