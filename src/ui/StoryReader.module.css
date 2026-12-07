@@ -31,12 +31,21 @@
 .stage[data-story="cover"] .foot { background: var(--map-field); }
 .stage[data-story="info"] .sheet { background: var(--section-soft); }
 
-/* 좁은 편집기 틀에서는 일어서기 별을 정류점에 붙여 한 줄을 따로 차지하지 않게 해요. */
-.frame [data-standing-mark] {
-  position: absolute;
-  left: 10px;
-  top: calc(50% - 17px);
-  font-size: 14px;
-  line-height: 1;
-  background: var(--card);
+.stage[data-story="order"] .sheet { padding-inline: clamp(12px,4vw,24px); }
+.stage[data-story="order"] .title { margin-bottom: 5px; }
+.stage:is([data-story="word"],[data-story="news"],[data-story="servers"],[data-story="attendance"],[data-story="people"]) .sheet {
+  display: flex; flex-direction: column; padding-inline: 0; padding-bottom: 0;
 }
+.stage:is([data-story="word"],[data-story="news"],[data-story="servers"],[data-story="attendance"],[data-story="people"]) .title {
+  padding-inline: var(--space-5);
+}
+.stage[data-story="word"] { background: var(--apricot); color: var(--ink); }
+.stage[data-story="word"] .title { font-size: var(--text-md); margin-bottom: 6px; }
+.stage[data-story="word"] .foot, .stage[data-story="people"] .foot { background: var(--community-bg); }
+.stage[data-story="news"] { background: var(--paper); color: var(--ink); }
+.stage[data-story="news"] .foot { background: var(--map-field); }
+.stage[data-story="attendance"] .sheet > p { padding-inline: var(--space-5); }
+.launch { max-width: none; border: 0; border-radius: 0; }
+.issueDate { font-size: clamp(38px,9vw,64px); padding-block: 24px 8px; }
+.thumb { height: clamp(230px,40dvh,425px); }
+@media (min-width: 900px) { .launch .thumb svg { object-fit: contain; } }

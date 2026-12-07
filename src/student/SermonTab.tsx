@@ -117,6 +117,7 @@ function SermonArticle({ sermon }: { sermon: Sermon }) {
         <p className={s.meta}>{formatMonthDay(sermon.date)} 주일</p>
         <h2 className={s.title}>{sermon.title}</h2>
         {sermon.scripture && <p className={s.scripture}>{sermon.scripture}</p>}
+        <div className={s.headArt}><Atlas scene="hills" /></div>
       </header>
       {sermon.summary && <p className={s.summary}>{sermon.summary}</p>}
       {sermon.body && (

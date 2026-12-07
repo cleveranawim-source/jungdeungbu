@@ -2,6 +2,8 @@
 :root {
   color-scheme: light dark;
   --map-grid: color-mix(in srgb, var(--section-soft-ink) 8%, transparent);
+  --paper: #FFF4D2;
+  --apricot: #FFD7BB;
   --map-sky: #B4EBDE;
   --map-ridge: #ADBDE2;
   --map-far: #7FBCBA;
@@ -117,6 +119,8 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
+  --paper: #343D33;
+  --apricot: #463B40;
   --map-sky: #203F50;
   --map-ridge: #3C4B69;
   --map-far: #305761;

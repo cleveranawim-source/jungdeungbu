@@ -62,10 +62,29 @@ const views = {
   cover: '0 48 420 385',
   entry: '14 38 390 230',
   chapel: '158 60 223 127',
+  sunset: '0 0 420 220',
   hills: '0 95 420 130',
+  bridge: '114 207 174 113',
+  grove: '0 299 150 101',
+  courtyard: '198 100 177 126',
+  bank: '0 220 420 115',
 };
 
 export function Atlas({ scene }: { scene: keyof typeof views }) {
+  if (scene === 'sunset')
+    return (
+      <svg className={s.map} aria-hidden="true">
+        <svg width="100%" height="100%" viewBox="0 0 420 245" preserveAspectRatio="xMaxYMin meet">
+          <circle className={s.day} cx="330" cy="67" r="42" fill="var(--map-disk)" />
+          <path className={s.night} d="M336 27a41 41 0 1 0 35 61 37 37 0 0 1-35-61Z" fill="var(--map-disk)" />
+        </svg>
+        <svg width="100%" height="100%" viewBox="0 0 420 245" preserveAspectRatio="none">
+        <path d="M0 194Q82 137 180 149q115 17 240-64v160H0" fill="var(--map-far)" />
+        <path d="M0 207q74-43 158-21t144-19q55-32 118-28v106H0" fill="var(--community-bg)" />
+        {Array.from({length: 5}, (_, i) => <path key={i} d={`M0 ${199+i*7}q80-43 159-20t144-19q55-32 117-28`} fill="none" stroke="var(--map-contour)" />)}
+        </svg>
+      </svg>
+    );
   if (scene === 'hills')
     return (
       <svg

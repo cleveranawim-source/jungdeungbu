@@ -103,7 +103,6 @@ test('불러오기 → 고치기 → 게시하면 학생에게 보인다', async
   await storyPage(student, 'word');
   await expect(student.getByText('요 4:24')).toBeVisible();
   await storyPage(student, 'servers');
-  await student.getByRole('button', { name: /예배위원 보기/ }).click();
   await expect(student.getByText('한가람 학생')).toBeVisible();
   await storyPage(student, 'attendance');
   await expect(student.getByText('학생 2 / 3명')).toBeVisible();

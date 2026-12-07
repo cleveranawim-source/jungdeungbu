@@ -17,3 +17,7 @@
 .rowText { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .rowDate { font-weight: var(--weight-bold); line-height: var(--leading-tight); }
 .rowMeta { margin-top: 2px; color: var(--muted); font-size: var(--text-sm); line-height: var(--leading-tight); }
+.list li { position: relative; padding-left: 32px; }
+.list li + li { border: 0; }
+.list li::before { content: ''; position: absolute; left: 9px; inset-block: 0; width: 2px; background: var(--line-strong); }
+.list li::after { content: ''; position: absolute; left: 4px; top: 24px; width: 12px; height: 12px; background: var(--accent); border-radius: 50%; }

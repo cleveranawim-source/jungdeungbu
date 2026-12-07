@@ -145,3 +145,13 @@
 .rowSummary { font-size: var(--text-md); }
 .article { max-width: 660px; margin-inline: auto; border: 0; }
 .head { padding-block: var(--space-7); border-radius: 0 0 50% 0 / 0 0 14% 0; }
+.overlook, .article { border-radius: 0; }
+.overlook, .head { background: var(--cover-bg); color: var(--cover-ink); }
+.overlook div { height: clamp(126px,24dvh,210px); }
+.article { max-width: none; width: 100%; }
+.article > *, .overlook h2, .overlook p, .list { padding-inline: max(20px, calc((100% - 660px) / 2)); }
+.list { max-width: none; }
+.head { padding-bottom: 0; border-radius: 0; }
+.head h2 { font-size: clamp(36px,8vw,58px); }
+.headArt { margin-inline: min(-20px, calc((660px - 100vw) / 2)); height: clamp(135px,24dvh,220px); }
+.back { margin: 0; padding-inline: max(16px, calc((100% - 660px) / 2)); background: var(--cover-bg); }

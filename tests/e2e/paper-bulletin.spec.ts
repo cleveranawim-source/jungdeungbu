@@ -109,15 +109,11 @@ test('학생 주보: 종이 주보와 같은 순서표와 덧붙임이 보인다
   await expect(page.getByText(/요 4:24/)).toBeVisible();
   await storyPage(page, 'servers');
   await expect(page.getByRole('heading', { name: '다음 주 예배위원' })).toBeVisible();
-  await expect(page.getByText('한가람 학생')).toBeHidden();
-  await page.getByRole('button', { name: /예배위원 보기/ }).click();
   await expect(page.getByText('한가람 학생')).toBeVisible();
   await storyPage(page, 'attendance');
   await expect(page.getByRole('heading', { name: '지난 주 함께한 인원' })).toBeVisible();
   await expect(page.getByText('학생 33 / 55명')).toBeVisible();
   await expect(page.getByText('교사 13 / 15명')).toBeVisible();
-  await expect(page.getByText('1학년 1반', { exact: true })).toBeHidden();
-  await page.getByRole('button', { name: /반별 인원 보기/ }).click();
   await expect(page.getByText('1학년 1반', { exact: true })).toBeVisible();
   await expect(page.getByRole('table', { name: '반별 출석' }).getByRole('row', { name: '1학년 1반 5명 8명' })).toBeVisible();
 
@@ -216,7 +212,7 @@ test('비어 있는 덧붙임은 구역을 그리지 않는다', async ({ browse
   await expect(page.getByText('* 표가 있는 순서에는 함께 일어서요.')).toHaveCount(0);
 });
 
-test('360px 다크 모드에서도 세 열을 읽고 키보드로 지난 주보를 펼친다', async ({ browser }) => {
+test('360px 다크 모드에서도 순서 아래 내용과 오른쪽 담당을 읽고 키보드로 지난 주보를 펼친다', async ({ browser }) => {
   await seedFull();
   await seed((db) => setDoc(doc(db, 'bulletins', LAST_SUNDAY), { ...FULL_BULLETIN, date: LAST_SUNDAY, sermonTitle: '함께 걷는 한 주' }));
   const { page } = await openStudent(browser, `#/s/${TOKEN}/bulletin`);
@@ -228,11 +224,12 @@ test('360px 다크 모드에서도 세 열을 읽고 키보드로 지난 주보�
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
   const cells = await table.locator('tbody tr').first().locator('th,td').evaluateAll((els) => els.map((el) => {
     const box = el.getBoundingClientRect();
-    return { x: box.x, right: box.right, width: box.width };
+    return { x: box.x, right: box.right, width: box.width, top: box.top, bottom: box.bottom };
   }));
   expect(cells).toHaveLength(3);
   expect(cells[0].width).toBeGreaterThan(0);
-  expect(cells[1].x).toBeGreaterThanOrEqual(cells[0].right);
+  expect(cells[1].x).toBe(cells[0].x);
+  expect(cells[1].top).toBeGreaterThanOrEqual(cells[0].bottom);
   expect(cells[2].x).toBeGreaterThanOrEqual(cells[1].right);
   for (const width of [360, 390]) {
     await page.setViewportSize({ width, height: 780 });

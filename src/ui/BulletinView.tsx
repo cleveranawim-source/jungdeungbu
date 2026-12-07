@@ -3,7 +3,6 @@ import type { Announcement, BulletinContent, BulletinMembers, Sermon, WithId } f
 import { classLabel, peopleLabel } from '../lib/bulletinDisplay';
 import { displayOrder } from '../lib/bulletin';
 import { formatBirthday, formatMonthDay } from '../lib/dates';
-import { Disclosure } from './Disclosure';
 import { Atlas, Chapel, Pine } from './Atlas';
 import { StoryReader, type StoryPage } from './StoryReader';
 import { AnnouncementList } from './AnnouncementList';
@@ -109,12 +108,7 @@ export function BulletinView({
         <>
           {bulletin.leader && <p className={s.leaderName}>인도: {bulletin.leader}</p>}
           {rows.length > 0 && (
-            <table className={s.order} aria-label="예배 순서">
-              <colgroup>
-                <col className={s.typeCol} />
-                <col />
-                <col className={s.personCol} />
-              </colgroup>
+            <table role="table" className={s.order} aria-label="예배 순서">
               <thead>
                 <tr>
                   <th scope="col">순서</th>
@@ -125,7 +119,8 @@ export function BulletinView({
               <tbody>
                 {rows.map((r, i) => (
                   <tr key={i}>
-                    <th scope="row">
+                    <th scope="row" role="rowheader">
+                      <span aria-hidden="true" className={s.stop}>{String(i + 1).padStart(2, '0')}</span>
                       {r.standing && (
                         <>
                           <span className={s.star} data-standing-mark aria-hidden="true">
@@ -178,24 +173,20 @@ export function BulletinView({
       title: '오늘 말씀',
       content: (
         <div className={s.word}>
-          {hasOpening && (
-            <blockquote>
-              {opening.text && <p>{opening.text}</p>}
-              {opening.ref && <cite>{opening.ref}</cite>}
-            </blockquote>
-          )}
-          {sermonTitle && <Subheading>{sermonText(sermonTitle)}</Subheading>}
-          {(bulletin.scripture || sermon?.scripture) && (
-            <p>{scriptureText(bulletin.scripture || sermon?.scripture)}</p>
-          )}
-          {!sermonTitle && sermon && sermonHref && (
-            <a className={s.sermonLink} href={sermonHref}>
-              말씀 자세히 보기
-            </a>
-          )}
-          {sermon?.summary && <p className={s.summary}>{sermon.summary}</p>}
-          <div className={s.hills}>
-            <Atlas scene="hills" />
+          <div className={s.wordTitle}>
+            {(bulletin.scripture || sermon?.scripture) && <p>{scriptureText(bulletin.scripture || sermon?.scripture)}</p>}
+            {sermonTitle && <Subheading>{sermonTitle}</Subheading>}
+          </div>
+          <div className={s.hills}><Atlas scene="sunset" /></div>
+          <div className={s.wordReading}>
+            {hasOpening && (
+              <blockquote>
+                {opening.text && <p>{opening.text}</p>}
+                {opening.ref && <cite>{opening.ref}</cite>}
+              </blockquote>
+            )}
+            {sermon?.summary && <p className={s.summary}>{sermon.summary}</p>}
+            {sermon && sermonHref && <a className={s.sermonLink} href={sermonHref}>말씀 자세히 보기</a>}
           </div>
         </div>
       ),
@@ -224,7 +215,7 @@ export function BulletinView({
       title: '다음 주 예배위원',
       content: (
         <div className={s.servers}>
-          <Disclosure title="예배위원 보기" sub="미리 준비해요">
+          <div className={s.bridge}><Atlas scene="bridge" /></div>
             <dl className={s.pairs}>
               {servers.map((x, i) => (
                 <div key={i}>
@@ -233,7 +224,6 @@ export function BulletinView({
                 </div>
               ))}
             </dl>
-          </Disclosure>
         </div>
       ),
     });
@@ -254,8 +244,9 @@ export function BulletinView({
               </p>
             )}
           </div>
+          <div className={s.bank}><Atlas scene="bank" /></div>
           {(att.classes ?? []).length > 0 && (
-            <Disclosure title="반별 인원 보기">
+            <div className={s.classRoute}>
               <table className={s.classCounts} aria-label="반별 출석">
                 <thead>
                   <tr>
@@ -274,7 +265,7 @@ export function BulletinView({
                   ))}
                 </tbody>
               </table>
-            </Disclosure>
+            </div>
           )}
         </>
       ),
@@ -285,6 +276,7 @@ export function BulletinView({
       title: '함께 나누는 소식',
       content: (
         <div className={s.community}>
+          <div className={s.courtyard}><Atlas scene="courtyard" /></div>
           {newFriends.length > 0 && (
             <section className={s.communityPart} aria-labelledby={id('new')}>
               <Subheading id={id('new')}>새 친구</Subheading>

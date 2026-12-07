@@ -84,7 +84,7 @@ export function StudentApp({ token, tab, sub }: StudentAppProps) {
     retrySession: session.retry,
   };
   const body: Record<StudentTab, ReactNode> = {
-    home: <HomeTab sundayLabel={sundayLabel} weekday={weekday} {...props} />,
+    home: <HomeTab greeting={greeting} sundayLabel={sundayLabel} weekday={weekday} {...props} />,
     bulletin: <BulletinTab {...props} />,
     sermon: <SermonTab {...props} />,
     prayer: <PrayerTab {...props} />,
@@ -92,8 +92,8 @@ export function StudentApp({ token, tab, sub }: StudentAppProps) {
   };
   return (
     <Screen
-      title={current.key === 'home' ? `${student.name}, 반가워요` : current.label}
-      sub={current.key === 'home' ? greeting : undefined}
+      title={current.key === 'home' ? undefined : current.label}
+      landscape={current.key !== 'me'}
       layout="reading"
       tabBar={
         <TabBar

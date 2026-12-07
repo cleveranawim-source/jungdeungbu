@@ -36,3 +36,17 @@
   .screen { padding-top: calc(var(--safe-top) + 10px); }
   .head { margin-bottom: 10px; padding-bottom: 0; }
 }
+
+.landscape, .reading.landscape {
+  width: 100%;
+  max-width: none;
+  padding-inline: 0;
+  padding-top: var(--safe-top);
+}
+.landscape > .head {
+  background: var(--cover-bg);
+  color: var(--cover-ink);
+  margin: 0;
+  padding: 16px max(20px, calc((100% - 1060px) / 2));
+}
+.landscape .main { gap: 0; }

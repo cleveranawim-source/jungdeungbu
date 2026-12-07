@@ -24,7 +24,8 @@ export function HomeTab({
   sundayId,
   sundayLabel,
   weekday,
-}: StudentTabProps & { sundayLabel: string; weekday: boolean }) {
+  greeting,
+}: StudentTabProps & { sundayLabel: string; weekday: boolean; greeting: string }) {
   const { data, error, reload } = useLoader(
     useCallback(async () => {
       const [bulletin, announcements] = await Promise.all([
@@ -61,8 +62,12 @@ export function HomeTab({
   }
   return (
     <div className={s.layout}>
+      <header className={s.sky}>
+        <h1>{student.name}, 반가워요</h1>
+        <p>{greeting} · {sundayLabel}</p>
+      </header>
       <ThemeVerseHero loading={churchLoading} motto={church?.motto}>
-        <div className={s.map} data-weekday={weekday}>
+        <div className={s.map} data-weekday={weekday} data-published={Boolean(bulletin)}>
           {weekday ? <Atlas scene="weekday" /> : <Atlas scene="home" />}
           <a className={s.pin} href={studentHref(token, 'me')}>
             {streak ? `함께한 ${streak}주` : '나의 지도'} ↗

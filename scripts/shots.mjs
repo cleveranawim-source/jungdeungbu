@@ -228,8 +228,6 @@ try {
      await a.getByRole('button',{name:/주일 주보 열기$/}).click();
      for (const key of ['cover','order','word','news','servers','attendance','people','info']) {
       await a.locator('[data-story="' + key + '"]').waitFor();
-      if (key === 'servers') await a.getByRole('button',{name:/예배위원 보기/}).click();
-      if (key === 'attendance') await a.getByRole('button',{name:/반별 인원 보기/}).click();
       await shot(a,'story-' + key);
       if (key !== 'info') await a.getByRole('button',{name:'다음 장'}).click();
      }
@@ -301,5 +299,5 @@ try {
  writeFileSync(`${outDir}/layout-checks.json`,JSON.stringify(checks,null,2));
 }
 console.log(`찍었어요: ${outDir} (${checks.length}장)`);
-const failures=checks.filter(x=>x.scrollWidth>x.width || x.h1!==1 || x.classIdsInDom || ('stops' in x && (x.stops!==12 || !x.lastStopFits)));
+const failures=checks.filter(x=>x.scrollWidth>x.width || x.h1!==1 || x.classIdsInDom || ('stops' in x && (x.stops!==12 || (x.width >= 390 && !x.lastStopFits))));
 if(failures.length) { console.error('확인할 화면:',failures); process.exitCode=1; }

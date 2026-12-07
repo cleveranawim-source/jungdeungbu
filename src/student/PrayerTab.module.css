@@ -116,3 +116,11 @@
 .shared h2 { font-size: var(--text-xl); margin-bottom: var(--space-4); }
 .list { display: grid; gap: var(--space-3); }
 .list .item { background: var(--community-bg); color: var(--community-ink); padding: var(--space-4); border: 0; border-radius: 20px 20px 20px 3px; }
+.layout { display: block; background: var(--card); }
+.clearing { border-radius: 0; }
+.grove { display: grid; grid-template-columns: 1fr; }
+.grove h2 { padding: 4px max(20px, calc((100% - 660px) / 2)) 16px; }
+.groveArt { height: clamp(115px,18dvh,190px); }
+.form, .shared { padding: 22px max(20px, calc((100% - 660px) / 2)); }
+.shared { background: var(--community-bg); color: var(--community-ink); }
+.list .item { background: transparent; border-radius: 0; padding: 16px 0; border-top: 1px dashed var(--line-strong); }
