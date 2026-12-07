@@ -88,7 +88,15 @@ function StoryStage({ pages, embedded, focusOnOpen, showDraft, close }: Omit<Rea
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     closeButton.current?.focus({ preventScroll: true });
+    // 전체 화면 주보와 알림은 body의 별도 대화상자에 있다.
+    const background = document.getElementById('root')!;
+    const previousInert = background.inert;
+    const previousHidden = background.ariaHidden;
+    background.inert = true;
+    background.ariaHidden = 'true';
     return () => {
+      background.inert = previousInert;
+      background.ariaHidden = previousHidden;
       el.close();
       document.body.style.overflow = overflow;
     };
