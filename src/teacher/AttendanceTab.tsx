@@ -7,7 +7,6 @@ import { isBirthdayWeek } from '../lib/dates';
 import { db } from '../lib/firebase';
 import { activeStreak } from '../lib/streak';
 import { LinkButton } from '../ui/Button';
-import { Card } from '../ui/Card';
 import { EmptyState } from '../ui/EmptyState';
 import { Icon } from '../ui/icons';
 import { LoadError } from '../ui/LoadError';
@@ -66,7 +65,7 @@ export function AttendanceTab({ uid, teacher, thisSunday }: TeacherTabProps) {
 
   return (
     <div className={s.layout}>
-      <Card className={s.controls}>
+      <div className={s.controls}>
         <SundayStepper
           label="출석 날짜"
           value={dateId}
@@ -75,7 +74,7 @@ export function AttendanceTab({ uid, teacher, thisSunday }: TeacherTabProps) {
           onChange={setDateId}
         />
         <ClassPicker classes={classes.data} value={current} onChange={choose} />
-      </Card>
+      </div>
       <Roll
         key={current}
         marks={marks}
@@ -157,13 +156,13 @@ function Roll({
     <section className={s.roll} aria-labelledby="roll-count">
       <div className={s.head}>
         <h2 id="roll-count" className={s.count}>
-          출석 {n} / {rows.length}
+          출석 <span key={n} className={s.number}>{n}</span> / {rows.length}
         </h2>
         {className && <span className={s.className}>{className}</span>}
       </div>
       <p className={s.hint}>이름을 누르면 출석해요. 한 번 더 누르면 취소해요.</p>
-      <ul className={s.grid}>
-        {rows.map(({ st, on }) => {
+      <ul className={s.grid} data-large={rows.length >= 12}>
+        {rows.map(({ st, on }, index) => {
           const busy = marks.pending(dateId, st.id);
           const streak = activeStreak({ ...st, ...marks.streak(st.id) }, thisSunday);
           const birthday = st.birthday !== null && isBirthdayWeek(st.birthday, dateId);
@@ -184,7 +183,7 @@ function Roll({
                 }}
               >
                 <span className={s.tick} aria-hidden="true">
-                  {on && <Icon name="check" size={18} />}
+                  {String(index + 1).padStart(2, '0')}
                 </span>
                 <span className={s.name}>{st.name}</span>
                 {(streak >= 4 || birthday) && (
@@ -198,6 +197,9 @@ function Roll({
                     )}
                   </span>
                 )}
+                <span className={s.state} aria-hidden="true">
+                  {on && <Icon name="check" size={16} />}{on ? '출석' : '미출석'}
+                </span>
               </button>
             </li>
           );

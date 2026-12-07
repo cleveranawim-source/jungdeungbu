@@ -50,3 +50,5 @@
   padding: 16px max(20px, calc((100% - 1060px) / 2));
 }
 .landscape .main { gap: 0; }
+.head:has(.headArt) { position: relative; isolation: isolate; align-items: center; min-height: 74px; padding-right: 39%; overflow: hidden; }
+.headArt { position: absolute; inset: 0 0 0 auto; width: min(39%, 460px); z-index: -1; mask-image: linear-gradient(to right, transparent, black 24%); }

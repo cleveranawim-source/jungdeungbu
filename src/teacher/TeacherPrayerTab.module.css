@@ -91,3 +91,7 @@
     gap: var(--space-6);
   }
 }
+.columns { gap: 0; padding-top: 14px; }
+.columns > section { border: 0; border-radius: 0; }
+.columns > section:nth-child(2) { background: var(--section-soft); color: var(--section-soft-ink); }
+.water { height: clamp(90px,14dvh,140px); margin-bottom: 12px; }

@@ -30,3 +30,5 @@
   background: var(--section-soft);
   color: var(--section-soft-ink);
 }
+.intro:has(.land) { display: grid; grid-template-columns: auto minmax(0,1fr); padding: 12px 0 0; border: 0; background: var(--cover-bg); color: var(--cover-ink); }
+.land { grid-column: 1 / -1; height: clamp(80px,12vh,122px); }

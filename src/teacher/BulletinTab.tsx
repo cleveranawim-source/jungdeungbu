@@ -87,21 +87,23 @@ export function BulletinTab({ thisSunday, sub }: TeacherTabProps) {
       {main}
       {(one.error || (one.data && !one.data.bulletin)) && information}
       {past.data === undefined ? (past.error ? <LoadError error={past.error} onRetry={past.reload} /> : null) : pastList.length > 0 && (
-        <Disclosure title="지난 주보" level={2} open={archiveOpen} onOpenChange={setArchiveOpen}>
-          <ul className={s.list}>
-            {pastList.map((b) => (
-              <li key={b.date}>
-                <a ref={focusReturningStoryLink} onClick={rememberStoryOrigin} className={s.row} href={teacherHref('bulletin', b.date)}>
-                  <span className={s.rowText}>
-                    <span className={s.rowDate}>{formatMonthDay(b.date)}</span>
-                    {b.sermonTitle && <span className={s.rowMeta}>{b.sermonTitle}</span>}
-                  </span>
-                  <Icon name="chevronRight" size={20} />
-                </a>
-              </li>
-            ))}
-          </ul>
-        </Disclosure>
+        <div className={s.archive}>
+          <Disclosure title="지난 주보" level={2} open={archiveOpen} onOpenChange={setArchiveOpen}>
+            <ul className={s.list}>
+              {pastList.map((b) => (
+                <li key={b.date}>
+                  <a ref={focusReturningStoryLink} onClick={rememberStoryOrigin} className={s.row} href={teacherHref('bulletin', b.date)}>
+                    <span className={s.rowText}>
+                      <span className={s.rowDate}>{formatMonthDay(b.date)}</span>
+                      {b.sermonTitle && <span className={s.rowMeta}>{b.sermonTitle}</span>}
+                    </span>
+                    <Icon name="chevronRight" size={20} />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </Disclosure>
+        </div>
       )}
     </>
   );

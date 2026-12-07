@@ -12,6 +12,7 @@ import { formatMonthDay, toDateId } from '../lib/dates';
 import { db } from '../lib/firebase';
 import type { Prayer, WithId } from '../types';
 import { LinkButton } from '../ui/Button';
+import { Atlas } from '../ui/Atlas';
 import { Card } from '../ui/Card';
 import { ConfirmAction } from '../ui/ConfirmAction';
 import { EmptyState } from '../ui/EmptyState';
@@ -60,6 +61,7 @@ export function TeacherPrayerTab({ teacher }: TeacherTabProps) {
   const klass = classes.data.find((c) => c.id === current)!;
   return (
     <>
+      <div className={s.water}><Atlas scene="bank" /></div>
       <ClassPicker classes={classes.data} value={current} onChange={choose} />
       <ClassPrayers key={current} classId={current} className={klass.name} />
     </>

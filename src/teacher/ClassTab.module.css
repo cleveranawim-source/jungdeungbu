@@ -58,3 +58,6 @@
     border-top: 0;
   }
 }
+.list { counter-reset: member; }
+.list li { counter-increment: member; }
+.row::before { content: counter(member,decimal-leading-zero); display: grid; place-items: center; flex: 0 0 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--community-bg); color: var(--community-ink); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }

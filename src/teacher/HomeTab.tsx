@@ -6,8 +6,10 @@ import { getBulletin } from '../data/content';
 import { getChurchInfo } from '../data/info';
 import { listClassPrayers, listTeacherPrayers } from '../data/prayers';
 import { listStudents } from '../data/students';
+import { toDateId } from '../lib/dates';
 import { db } from '../lib/firebase';
 import { Icon, type IconName } from '../ui/icons';
+import { Atlas } from '../ui/Atlas';
 import { ThemeVerseHero } from '../ui/ThemeVerseHero';
 import { attendanceSummary, attendanceTotals, recentPrayerSummary } from './homeSummary';
 import type { HomePrayerCache } from './homePrayerCache';
@@ -39,32 +41,43 @@ function Attendance({ classes, sunday }: { classes: Cls[]; sunday: string }) {
     return classes.map((c, i) => ({ ...attendanceSummary(rosters[i], marks), id: c.id, name: c.name }));
   }, [classes, sunday]));
   if (!data || error) return <p>{error ? '불러오지 못했어요' : '불러오는 중이에요'}</p>;
-  if (data.length >= 3) {
-    const { present, total, recordedClasses } = attendanceTotals(data);
-    const remaining = data.length - recordedClasses;
-    return (
-      <div className={s.totals}>
-        <p>전체 <strong>{present} / {total}명</strong></p>
-        <p>{remaining ? `${data.length}개 반 중 ${remaining}개 반이 입력 전이에요.` : `${data.length}개 반 모두 입력했어요.`}</p>
-      </div>
-    );
-  }
+  const { present, total, recordedClasses } = attendanceTotals(data);
+  const remaining = data.length - recordedClasses;
+  const today = toDateId(new Date());
+  const label = sunday === today ? '오늘 출석' : sunday < today ? '지난 주일 출석' : '다가오는 주일 출석';
   return (
-    <dl className={s.classes}>
-      {data.map(row => (
-        <div key={row.id}>
-          <dt>{row.name}</dt>
-          <dd>
-            {row.total === 0 ? '학생 없음' : (
-              <>
-                {row.recorded ? <strong>{row.present} / </strong> : '아직 출석 전 · '}
-                전체 {row.total}명
-              </>
-            )}
-          </dd>
+    <>
+      <div className={s.map}>
+        <Atlas scene="home" panoramic />
+        <div className={s.sign}>
+          <span>{label}</span>
+          <strong>{present} / {total}명</strong>
+          <b>출석 부르기 →</b>
         </div>
-      ))}
-    </dl>
+      </div>
+      {data.length >= 3 ? (
+        <div className={s.totals}>
+          <p>전체 <strong>{present} / {total}명</strong></p>
+          <p>{remaining ? `${data.length}개 반 중 ${remaining}개 반이 입력 전이에요.` : `${data.length}개 반 모두 입력했어요.`}</p>
+        </div>
+      ) : (
+        <dl className={s.classes}>
+          {data.map(row => (
+            <div key={row.id}>
+              <dt>{row.name}</dt>
+              <dd>
+                {row.total === 0 ? '학생 없음' : (
+                  <>
+                    {row.recorded ? <strong>{row.present} / </strong> : '아직 출석 전 · '}
+                    전체 {row.total}명
+                  </>
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </>
   );
 }
 
@@ -91,8 +104,8 @@ export function HomeTab(props: HomeProps) {
   const scope = JSON.stringify([props.thisSunday, props.teacher.role, props.teacher.classIds]);
   return (
     <>
-      <ThemeVerseHero compact loading={church.loading} motto={church.data?.motto} />
       <WeeklyOverview key={scope} {...props} />
+      <div className={s.motto}><ThemeVerseHero compact loading={church.loading} motto={church.data?.motto} /></div>
     </>
   );
 }

@@ -362,6 +362,8 @@ function Ready({
 
   return (
     <Screen
+      landscape
+      headerArt={section && <Atlas scene={section.scene} />}
       layout={current.key === 'admin' ? 'admin' : 'reading'}
       title={isHome ? `${teacherName}, 반가워요` : section?.label ?? current.label}
       sub={isHome ? greeting : undefined}
@@ -375,7 +377,7 @@ function Ready({
       }
     >
       {unsynced && <UnsyncedNotice onSignOut={onSignOut} />}
-      {body}
+      <div className={isHome || current.key === 'bulletin' || (current.key === 'admin' && !section) ? s.mapPage : current.key === 'admin' ? s.workPage : s.classPage}>{body}</div>
       {(isAdmin ? current.key === 'admin' && !section : isHome) && (
         <footer>
           <SignOutButton variant="ghost" onSignOut={onSignOut} onUnsynced={() => setUnsynced(true)} />
