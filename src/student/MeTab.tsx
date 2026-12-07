@@ -6,6 +6,7 @@ import { emphasisParts, streakCelebration } from '../lib/celebrate';
 import { formatBirthday, semesterStart } from '../lib/dates';
 import { db } from '../lib/firebase';
 import { activeStreak } from '../lib/streak';
+import { AttendanceTrail } from '../ui/AttendanceTrail';
 import { AttendanceCalendar } from '../ui/AttendanceCalendar';
 import { Card } from '../ui/Card';
 import { Icon } from '../ui/icons';
@@ -28,7 +29,8 @@ export function MeTab({ student, token, classId, sundayId }: StudentTabProps) {
 
   return (
     <div className={s.layout}>
-      <Card as="section" className={s.me}>
+      <div className={s.identity}><AttendanceTrail weeks={streak} />
+      <section className={s.me}>
         <h2 className={s.name}>{student.name}</h2>
         <dl className={s.facts}>
           <div>
@@ -46,7 +48,7 @@ export function MeTab({ student, token, classId, sundayId }: StudentTabProps) {
             <dd>{student.birthday ? formatBirthday(student.birthday) : '선생님께 알려 주세요'}</dd>
           </div>
         </dl>
-      </Card>
+      </section></div>
 
       <Card title="이번 학기 출석" tone="tint">
         {streak > 0 && (

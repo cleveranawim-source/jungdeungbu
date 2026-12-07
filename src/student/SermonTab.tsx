@@ -5,7 +5,7 @@ import { getSermon, listSermons } from '../data/content';
 import { formatMonthDay, isDateId } from '../lib/dates';
 import { db } from '../lib/firebase';
 import { LinkButton } from '../ui/Button';
-import { PageIntro } from '../ui/PageIntro';
+import { Atlas } from '../ui/Atlas';
 import { EmptyState } from '../ui/EmptyState';
 import { Icon } from '../ui/icons';
 import { LoadError } from '../ui/LoadError';
@@ -35,9 +35,11 @@ function SermonList({ token, sundayId }: StudentTabProps) {
   }
   return (
     <>
-      <PageIntro title="말씀을 다시 마음에 담아요" icon="sermon" tone="tint">
-        주일 말씀을 읽고, 한 주의 삶에 이어 가요.
-      </PageIntro>
+      <header className={s.overlook}>
+        <h2>말씀을 다시 마음에 담아요</h2>
+        <p>주일 말씀을 읽고, 한 주의 삶에 이어 가요.</p>
+        <div><Atlas scene="hills" /></div>
+      </header>
       <ul className={s.list}>
         {sermons.map((x) => (
           <li key={x.date}>

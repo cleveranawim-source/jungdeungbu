@@ -6,7 +6,7 @@ import { Button, LinkButton } from '../ui/Button';
 import { Icon } from '../ui/icons';
 import { EmuLogin } from './EmuLogin';
 import { studentHref, teacherHref } from './router';
-import { SundayPath } from '../ui/SundayPath';
+import { Atlas } from '../ui/Atlas';
 import s from './Landing.module.css';
 
 async function emuSignIn(email: string, name: string) {
@@ -27,7 +27,7 @@ export function Landing() {
         <h1 className={s.title}>
           <span className={s.church}>명지대학교교회</span> <span className={s.group}>중등부</span>
         </h1>
-        <div className={s.art}><SundayPath /></div>
+        <div className={s.art}><Atlas scene="entry" /></div>
         <p className={s.lead}>주보와 말씀, 우리 반 기도 제목을 여기서 함께 봐요.</p>
       </div>
       <div className={s.actions}>

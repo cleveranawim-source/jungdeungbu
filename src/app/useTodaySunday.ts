@@ -35,5 +35,5 @@ export function useChurchDay() {
 
   const today = fromDateId(id);
   const sunday = sundayIdAt(today);
-  return { sunday, sundayLabel: homeSundayLabel(sunday, id), greeting: homeGreeting(today) };
+  return { sunday, weekday: sunday < id, sundayLabel: homeSundayLabel(sunday, id), greeting: homeGreeting(today) };
 }

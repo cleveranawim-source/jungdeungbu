@@ -107,3 +107,12 @@
     gap: var(--space-6);
   }
 }
+.clearing { border-radius: var(--radius-cover); background: var(--card); overflow: hidden; }
+.grove { display: flex; align-items: center; background: var(--cover-bg); color: var(--cover-ink); justify-content: space-between; }
+.grove h2 { padding: var(--space-5); font-size: var(--text-xl); }
+.grove svg { flex: 0 1 95px; align-self: end; min-width: 60px; }
+.form { padding: var(--space-5); }
+.shared { padding: var(--space-5) var(--space-2); }
+.shared h2 { font-size: var(--text-xl); margin-bottom: var(--space-4); }
+.list { display: grid; gap: var(--space-3); }
+.list .item { background: var(--community-bg); color: var(--community-ink); padding: var(--space-4); border: 0; border-radius: 20px 20px 20px 3px; }

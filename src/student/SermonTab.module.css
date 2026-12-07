@@ -71,9 +71,6 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.list > li:first-child .row {
-  border-color: var(--line-strong);
-}
 .list > li:first-child .rowTitle {
   font-size: var(--text-xl);
 }
@@ -136,14 +133,15 @@
 .questions li::marker {
   font-weight: var(--weight-bold);
 }
-@media (min-width: 900px) {
-  .list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .list > li:first-child {
-    grid-column: 1 / -1;
-  }
-  .list > li:first-child .row {
-    padding: var(--space-7);
-  }
-}
+
+.overlook { background: var(--section-soft); color: var(--section-soft-ink); overflow: hidden; border-radius: var(--radius-cover); }
+.overlook h2 { padding: var(--space-5) var(--space-5) 4px; font-size: var(--text-xl); }
+.overlook p { padding: 0 var(--space-5) var(--space-4); }
+.overlook div { height: 68px; }
+.list { max-width: 740px; width: 100%; margin-inline: auto; gap: 0; }
+.row { position: relative; border: 0; border-radius: 0; background: transparent; padding: 22px 4px; }
+.rowDate { position: relative; background: var(--community-bg); border-radius: 26px 26px 8px 8px; padding: 9px 0; border: 1px solid var(--line-strong); }
+.list li + li .rowDate::before { content: ''; position: absolute; bottom: 100%; width: 1px; height: 42px; background: var(--line-strong); }
+.rowSummary { font-size: var(--text-md); }
+.article { max-width: 660px; margin-inline: auto; border: 0; }
+.head { padding-block: var(--space-7); border-radius: 0 0 50% 0 / 0 0 14% 0; }

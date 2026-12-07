@@ -76,3 +76,21 @@ for (const sample of [
     }
   });
 }
+
+for (const weeks of [0, 1, 8, 35]) {
+  test(`${weeks}주의 길은 실제 주 수와 최근 땅 조각을 보여 줘요`, async ({ page }) => {
+    await seedStudent(weeks, weeks ? SUN : null, null);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(`#/s/${TOKEN}/me`);
+    const trail = page.getByRole('region', { name: '함께한 주일의 길' });
+    await expect(trail.getByRole('heading')).toHaveText(weeks ? `함께한 ${weeks}주` : '함께 걸을 길');
+    const replay = trail.getByRole('button', { name: /다시 보기/ });
+    if (weeks) {
+      const pieces = trail.locator('svg > g > g[style]');
+      await expect(pieces).toHaveCount(Math.min(weeks, 8));
+      await replay.click();
+      await expect(pieces.first()).toHaveCSS('animation-name', 'none');
+      await expect(pieces.first()).toHaveCSS('opacity', '1');
+    } else await expect(replay).toHaveCount(0);
+  });
+}

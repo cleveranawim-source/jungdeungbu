@@ -24,8 +24,8 @@ test('햇살 장식과 Jua 가 남지 않는다', () => {
   expect(hits(src, /Sunrise|var\(--sun|Jua|--dur-slow/)).toEqual([]);
 });
 
-test('모듈 CSS 에 hex 색이 없다(색은 theme.css 토큰으로만)', () => {
-  expect(hits(src.filter((p) => p.endsWith('.module.css')), /#[0-9a-fA-F]{3,8}\b/)).toEqual([]);
+test('모듈 CSS 에 hex·rgb 색이 없다(색은 theme.css 토큰으로만)', () => {
+  expect(hits(src.filter((p) => p.endsWith('.module.css')), /#[0-9a-fA-F]{3,8}\b|\brgba?\(/i)).toEqual([]);
 });
 
 /** CSS 모듈에서 `.이름 { … }` 블록 하나를 꺼낸다. */
@@ -37,7 +37,7 @@ function rule(path: string, selector: string): string {
 }
 
 test('주보의 구역 제목(예배 순서·찬양 등)은 프리텐다드', () => {
-  expect(rule('src/ui/BulletinView.module.css', '.heading')).toContain('var(--font-display)');
+  expect(rule('src/ui/StoryReader.module.css', '.title')).toContain('var(--font-display)');
 });
 
 test('제목 안의 숫자 세기는 프리텐다드(누를 때 폭이 흔들리지 않게)', () => {
@@ -51,11 +51,15 @@ test('순서표·출석 숫자는 프리텐다드, 중등부 안내 표어는 �
 });
 
 
-test('표지는 장식용 길 하나를 쓰고 이전 그림·글꼴은 배포하지 않는다', () => {
-  const cover = readFileSync('src/ui/BulletinCover.tsx', 'utf8');
-  expect(cover.match(/<SundayPath \/>/g)).toHaveLength(1);
-  expect(cover).not.toContain('<img');
-  expect(readFileSync('src/ui/SundayPath.tsx', 'utf8')).toContain('aria-hidden="true"');
+test('표지·홈·입구는 장면별 원화를 쓰고 이전 그림·글꼴은 배포하지 않는다', () => {
+  const art = readFileSync('src/ui/Atlas.tsx', 'utf8');
+  for (const [path, scene] of [['student/HomeTab', 'home'], ['ui/BulletinView','cover'], ['app/Landing','entry']]) {
+    expect(readFileSync('src/' + path + '.tsx', 'utf8')).toContain('<Atlas scene="' + scene + '"');
+  }
+  expect(art).toContain('aria-hidden="true"');
+  expect(art).not.toMatch(/<img|<image|https?:/);
+  expect(art).not.toMatch(/\sid="/);
+  expect(existsSync('src/ui/SundayPath.tsx')).toBe(false);
   expect(existsSync('src/assets/walking-together')).toBe(false);
   expect(readFileSync('package.json', 'utf8')).not.toContain('gowun-batang');
   expect(hits(src.filter(p => /\.(css|tsx?)$/.test(p)), /Gowun|고운바탕|--gold|--illustration/)).toEqual([]);
@@ -65,7 +69,7 @@ test('표지·소식·축하의 글자와 면은 지정한 색 쌍으로 쓴다'
   expect(rule('src/ui/NewsSection.module.css', '.heading')).toContain('var(--section-ink)');
   expect(rule('src/ui/NewsSection.module.css', '.heading')).toContain('var(--section-bg)');
   expect(rule('src/ui/BulletinView.module.css', '.community')).toContain('var(--community-ink)');
-  expect(rule('src/ui/BulletinCover.module.css', '.title')).toContain('var(--cover-ink)');
+  expect(readFileSync('src/ui/StoryReader.module.css', 'utf8')).toMatch(/data-story="cover"[^}]+--cover-bg[^}]+--cover-ink/);
 });
 
 test('모든 모듈 CSS가 선언된 토큰만 참조한다', () => {

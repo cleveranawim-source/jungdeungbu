@@ -76,3 +76,7 @@
     gap: var(--space-7);
   }
 }
+.trailhead { overflow: hidden; border-radius: var(--radius-cover); background: var(--cover-bg); color: var(--cover-ink); }
+.trailhead h2 { padding: var(--space-5); font-size: var(--text-2xl); }
+.trailhead svg { height: 170px; }
+.trailhead p { background: var(--community-bg); color: var(--community-ink); padding: var(--space-4); }

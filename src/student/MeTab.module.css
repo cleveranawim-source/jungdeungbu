@@ -3,14 +3,14 @@
   overflow: hidden;
   background: var(--cover-bg);
   color: var(--cover-ink);
-  border: 2px solid var(--accent);
-  padding: var(--space-7) var(--space-6);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4) var(--space-5);
 }
 .name {
-  font-size: var(--text-cover);
+  font-size: var(--text-xl);
   font-weight: var(--weight-display);
   letter-spacing: -0.04em;
-  margin-bottom: var(--space-6);
+  margin-bottom: var(--space-2);
 }
 .facts {
   margin: 0;
@@ -80,3 +80,5 @@
     gap: var(--space-6);
   }
 }
+
+.identity { display: grid; gap: var(--space-3); }
