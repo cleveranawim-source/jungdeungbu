@@ -213,7 +213,7 @@ export function StoryReader({
         >
           <span className={s.issueDate}>{label}</span>
           <span className={s.thumb}>
-            <Atlas scene="entry" />
+            <Atlas scene="entry" panoramic />
           </span>
           <strong>주보 열기 <span aria-hidden="true">↗</span></strong>
         </button>

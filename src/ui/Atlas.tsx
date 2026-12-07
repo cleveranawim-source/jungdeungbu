@@ -70,7 +70,36 @@ const views = {
   bank: '0 220 420 115',
 };
 
-export function Atlas({ scene }: { scene: keyof typeof views }) {
+export type AtlasScene = keyof typeof views;
+
+export function Atlas({ scene, panoramic = false }: { scene: AtlasScene; panoramic?: boolean }) {
+  if (!panoramic) return <MapDetail scene={scene} />;
+  return (
+    <span className={s.responsive} aria-hidden="true">
+      <span className={s.detail}><MapDetail scene={scene} /></span>
+      <svg className={s.panorama} viewBox="0 0 1080 320" preserveAspectRatio="xMidYMid slice">
+        <rect width="1080" height="320" fill="var(--map-sky)" />
+        <circle className={s.day} cx="844" cy="60" r="40" fill="var(--map-disk)" />
+        <path className={s.night} d="M848 20a40 40 0 1 0 34 59 36 36 0 0 1-34-59Z" fill="var(--map-disk)" />
+        <path d="M0 112Q120 40 235 93t226 6Q598 18 737 85t343-29v264H0" fill="var(--map-ridge)" />
+        <path d="M0 152q96-62 219-21t233-5q158-81 291-18t337-27v239H0" fill="var(--map-far)" />
+        <path d="M0 170q125-46 248-9t250-24q140-52 251-12t331-29v224H0" fill="var(--map-field)" />
+        {Array.from({ length: 11 }, (_, i) => (
+          <path key={i} d={`M-28 ${200+i*17}q137-68 264-29t264-17q136-62 250-24t361-44`} fill="none" stroke="var(--map-contour)" />
+        ))}
+        <path d="M-30 330q200-104 358-76t297-16q148-67 249-55t233-37" fill="none" stroke="var(--map-bank)" strokeWidth="29" />
+        <path d="M-30 330q200-104 358-76t297-16q148-67 249-55t233-37" fill="none" stroke="var(--map-water)" strokeWidth="20" />
+        <path d="M374 346q79-48 171-58t35-52q-28-26 82-41t77-45" fill="none" stroke="var(--map-trail)" strokeWidth="18" />
+        <path d="M374 346q79-48 171-58t35-52q-28-26 82-41t77-45" fill="none" stroke="var(--map-track)" strokeWidth="2" strokeDasharray="4 7" />
+        <g transform="translate(579 242) rotate(-31)"><path d="M-12-15h24v31h-24z" fill="var(--map-timber)" /><path d="M-11-9h22m-22 7h22m-22 7h22m-22 7h22" stroke="var(--map-light)" strokeWidth="2" /></g>
+        {[[65,211,.92],[91,218,.66],[234,171,.64],[255,173,.4],[392,220,.84],[416,218,.62],[650,154,.54],[932,219,1.12],[955,225,.74],[1035,139,.7]].map(([x,y,scale]) => <Pine key={x} x={x} y={y} scale={scale} />)}
+        <Chapel x={768} y={142} scale={1.15} />
+      </svg>
+    </span>
+  );
+}
+
+function MapDetail({ scene }: { scene: AtlasScene }) {
   if (scene === 'sunset')
     return (
       <svg className={s.map} aria-hidden="true">

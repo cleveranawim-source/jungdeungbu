@@ -90,7 +90,9 @@ test('학생이 이번 주 주보·설교·광고를 본다', async ({ page }) =
   await storyPage(page, 'word');
   const word = page.getByRole('article', { name: '오늘 말씀' });
   await expect(word).toContainText('마가복음 4:35-41');
-  await expect(word.getByRole('link', { name: SERMON_TITLE })).toBeVisible();
+  const detail = word.getByRole('link', { name: '말씀 자세히 보기' });
+  await expect(detail).toBeVisible();
+  await expect(detail).toHaveAttribute('href', `#/s/${TOKEN}/sermon/${THIS_SUNDAY}`);
   await closeStory(page);
 
   // 말씀: 목록 → 상세(요약·적용 질문)

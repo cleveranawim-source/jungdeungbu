@@ -64,7 +64,7 @@ export function HomeTab({
     <div className={s.layout}>
       <header className={s.sky}>
         <h1>{student.name}, 반가워요</h1>
-        <p>{greeting} · {sundayLabel}</p>
+        <p><span>{greeting}</span> · <span>{sundayLabel}</span></p>
       </header>
       <ThemeVerseHero loading={churchLoading} motto={church?.motto}>
         <div className={s.map} data-weekday={weekday} data-published={Boolean(bulletin)}>
@@ -83,8 +83,7 @@ export function HomeTab({
           {bulletin ? (
             <section className={s.weekly}>
               <p className={s.date}>
-                {sundayLabel}
-                <span>{bulletin.issue}</span>
+                {bulletin.issue}
               </p>
               <h2 className={s.title}>{bulletin.sermonTitle || '이번 주 주보'}</h2>
               {bulletin.scripture && <p className={s.scripture}>{bulletin.scripture}</p>}
@@ -105,7 +104,7 @@ export function HomeTab({
             )
           ) : (
             <EmptyState icon="bulletin" title="이번 주 주보가 아직 없어요">
-              {sundayLabel} 주보가 올라오면 여기서 바로 볼 수 있어요.
+              주보가 올라오면 여기서 바로 볼 수 있어요.
             </EmptyState>
           )}
         </div>
