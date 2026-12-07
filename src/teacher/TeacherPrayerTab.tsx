@@ -19,6 +19,7 @@ import { EmptyState } from '../ui/EmptyState';
 import { Icon } from '../ui/icons';
 import { LoadError } from '../ui/LoadError';
 import { Loading } from '../ui/Loading';
+import layout from './ClassWorkspace.module.css';
 import { ClassPicker } from './ClassPicker';
 import type { TeacherTabProps } from './types';
 import { useClassChoice, useMyClasses } from './useClassChoice';
@@ -61,9 +62,11 @@ export function TeacherPrayerTab({ teacher }: TeacherTabProps) {
   const klass = classes.data.find((c) => c.id === current)!;
   return (
     <>
-      <div className={s.water}><Atlas scene="bank" /></div>
-      <ClassPicker classes={classes.data} value={current} onChange={choose} />
-      <ClassPrayers key={current} classId={current} className={klass.name} />
+      <div className={s.water}><Atlas scene="bank" panoramic /></div>
+      <div className={layout.workspace}>
+        <ClassPicker classes={classes.data} value={current} onChange={choose} />
+        <ClassPrayers key={current} classId={current} className={klass.name} />
+      </div>
     </>
   );
 }

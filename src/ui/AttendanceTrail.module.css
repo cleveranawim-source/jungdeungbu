@@ -7,3 +7,40 @@
 @keyframes land { from { opacity: 0; transform: translateY(-20px) scale(.91); } 76% { transform: translateY(2px); } to { opacity: 1; transform: translateY(0); } }
 .quiet { height: 130px; margin-top: var(--space-4); }
 @media (prefers-reduced-motion: reduce) { .plot { animation: none; } .caption button { display: none; } }
+
+.landscape {
+  border-radius: 0;
+  position: relative;
+  isolation: isolate;
+  background: var(--cover-bg);
+}
+.landscape::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 20% 0 0;
+  background: repeating-radial-gradient(ellipse at 40% 170%, transparent 0 33px, var(--map-grid) 34px 35px, transparent 36px 55px);
+}
+.landscape::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 -1px;
+  height: 30%;
+  background: var(--community-bg);
+  clip-path: polygon(0 70%, 14% 63%, 26% 72%, 40% 57%, 56% 50%, 71% 29%, 83% 23%, 100% 0, 100% 100%, 0 100%);
+}
+.landscape .caption { padding: var(--space-2) var(--space-5) 0; }
+.landscape .caption h2 { font-size: clamp(32px, 8vw, 54px); letter-spacing: -.05em; }
+.landscape .terrain { height: clamp(210px, 31dvh, 310px); }
+.landscape .quiet { height: clamp(150px, 24dvh, 240px); }
+@media (min-width: 900px) {
+  .landscape {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr);
+    align-items: center;
+    padding-inline: max(24px, calc((100% - 1060px) / 2));
+  }
+  .landscape .caption { align-items: start; flex-direction: column; padding: var(--space-5) 0 var(--space-8); }
+  .landscape .terrain { height: clamp(260px, 36dvh, 360px); max-height: none; }
+}

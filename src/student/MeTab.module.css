@@ -1,84 +1,22 @@
-.me {
-  position: relative;
-  overflow: hidden;
-  background: var(--cover-bg);
-  color: var(--cover-ink);
-  border-radius: var(--radius-lg);
-  padding: var(--space-4) var(--space-5);
-}
-.name {
-  font-size: var(--text-xl);
-  font-weight: var(--weight-display);
-  letter-spacing: -0.04em;
-  margin-bottom: var(--space-2);
-}
-.facts {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  position: relative;
-}
-.facts > div {
-  display: flex;
-  gap: var(--space-4);
-  align-items: baseline;
-  padding: var(--space-2) 0;
-}
-.facts > div + div {
-  border-top: 1px solid var(--line);
-  border-color: var(--cover-line);
-}
-.facts dt {
-  flex-shrink: 0;
-  width: 3em;
-  font-size: var(--text-sm);
-  color: var(--cover-muted);
-}
-.facts dd {
-  margin: 0;
-  font-weight: var(--weight-medium);
-}
-
-.attendanceSummary {
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--line);
-}
-.streak {
-  font-size: var(--text-md);
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-}
-.streak strong {
-  color: var(--accent-text);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--text-xl);
-}
-.acknowledgement {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
+.layout { color: var(--ink); background: var(--paper); }
+.me, .semester { padding: var(--space-5) var(--space-5) var(--space-6); }
+.me { background: var(--community-bg); color: var(--community-ink); }
+.name { font-size: var(--text-xl); line-height: 1.2; }
+.facts { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); margin: var(--space-3) 0 0; }
+.facts div { display: flex; align-items: baseline; gap: var(--space-2); }
+.facts dt { font-size: var(--text-sm); }
+.facts dd { margin: 0; font-weight: var(--weight-bold); }
+.semester { display: grid; gap: var(--space-3); align-content: start; }
+.semester h2 { font-size: var(--text-xl); }
+.streak { display: flex; align-items: baseline; gap: var(--space-2); }
+.streak strong { font-variant-numeric: tabular-nums; color: var(--accent-text); font-size: var(--text-lg); }
+.acknowledgement { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-1); }
 .acknowledgement > svg { flex-shrink: 0; }
-.acknowledgement strong { font-weight: var(--weight-medium); }
-.count {
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-
-.layout {
-  display: grid;
-  gap: var(--space-5);
-  align-items: start;
-}
+.acknowledgement, .count { font-size: var(--text-sm); color: var(--muted); }
+.summary { display: grid; align-content: start; gap: var(--space-2); }
 @media (min-width: 900px) {
-  .layout {
-    grid-template-columns: minmax(260px, 0.8fr) minmax(0, 1.2fr);
-    gap: var(--space-6);
-  }
+  .me, .semester { padding-inline: max(24px, calc((100% - 1060px) / 2)); }
+  .me { display: flex; align-items: baseline; gap: var(--space-7); }
+  .facts { margin: 0; }
+  .semester { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr); padding-block: var(--space-7); }
 }
-
-.identity { display: grid; gap: var(--space-3); }

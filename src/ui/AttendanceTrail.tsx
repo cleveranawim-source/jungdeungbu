@@ -23,7 +23,7 @@ const paths = [
   'M-23 12 0 0l15-8',
 ];
 
-export function AttendanceTrail({ weeks }: { weeks: number }) {
+export function AttendanceTrail({ weeks, landscape = false }: { weeks: number; landscape?: boolean }) {
   const [play, setPlay] = useState(0);
   const recent = plots.slice(0, weeks);
   // 한두 조각도 한가운데 보이게 놓인 땅의 범위로 화각을 정한다.
@@ -32,7 +32,7 @@ export function AttendanceTrail({ weeks }: { weeks: number }) {
   const top = Math.min(...recent.map(([, y]) => y), 176) - 55;
   const bottom = Math.max(...recent.map(([, y]) => y), 176) + 40;
   return (
-    <section className={s.trail} aria-label="함께한 주일의 길">
+    <section className={landscape ? `${s.trail} ${s.landscape}` : s.trail} aria-label="함께한 주일의 길">
       <div className={s.caption}>
         <h2>
           {weeks ? (

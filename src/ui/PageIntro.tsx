@@ -17,11 +17,11 @@ export function PageIntro({
   return (
     <section className={s.intro}>
       <span className={`${s.mark} ${s[tone]}`}><Icon name={icon} size={24} /></span>
-      <div>
+      <div className={s.copy}>
         <h2>{title}</h2>
         <p>{children}</p>
       </div>
-      {icon === 'class' && <div className={s.land}><Atlas scene="bank" /></div>}
+      {icon === 'class' && <div className={s.land}><Atlas scene="bank" panoramic /></div>}
     </section>
   );
 }

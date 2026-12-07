@@ -30,5 +30,7 @@
   background: var(--section-soft);
   color: var(--section-soft-ink);
 }
-.intro:has(.land) { display: grid; grid-template-columns: auto minmax(0,1fr); padding: 12px 0 0; border: 0; background: var(--cover-bg); color: var(--cover-ink); }
+.intro:has(.land) { display: grid; grid-template-columns: max-content minmax(0, 1fr); padding: 12px 0 0; border: 0; background: var(--cover-bg); color: var(--cover-ink); }
 .land { grid-column: 1 / -1; height: clamp(80px,12vh,122px); }
+.intro:has(.land) .mark { margin-inline-start: max(20px, calc((100vw - 1060px) / 2)); }
+.intro:has(.land) > .copy { padding-inline-end: var(--space-5); }

@@ -8,7 +8,6 @@ import { db } from '../lib/firebase';
 import { activeStreak } from '../lib/streak';
 import { AttendanceTrail } from '../ui/AttendanceTrail';
 import { AttendanceCalendar } from '../ui/AttendanceCalendar';
-import { Card } from '../ui/Card';
 import { Icon } from '../ui/icons';
 import { LoadError } from '../ui/LoadError';
 import { Loading } from '../ui/Loading';
@@ -29,7 +28,7 @@ export function MeTab({ student, token, classId, sundayId }: StudentTabProps) {
 
   return (
     <div className={s.layout}>
-      <div className={s.identity}><AttendanceTrail weeks={streak} />
+      <AttendanceTrail weeks={streak} landscape />
       <section className={s.me}>
         <h2 className={s.name}>{student.name}</h2>
         <dl className={s.facts}>
@@ -48,41 +47,40 @@ export function MeTab({ student, token, classId, sundayId }: StudentTabProps) {
             <dd>{student.birthday ? formatBirthday(student.birthday) : '선생님께 알려 주세요'}</dd>
           </div>
         </dl>
-      </section></div>
+      </section>
 
-      <Card title="이번 학기 출석" tone="tint">
-        {streak > 0 && (
-          <div className={s.attendanceSummary}>
-            <p className={s.streak}>
-              연속 출석 <strong>{streak}주</strong>
-            </p>
-            {celebration && (
-              <p className={s.acknowledgement}>
-                <Icon name="calendar" size={20} />
-                <span>{emphasisParts(celebration).map((part, i) => (
-                  part.strong ? <strong key={i}>{part.text}</strong> : part.text
-                ))}</span>
+      <section className={s.semester} aria-labelledby="semester-heading">
+        <div className={s.summary}>
+          <h2 id="semester-heading">이번 학기 출석</h2>
+          {streak > 0 && (
+            <div>
+              <p className={s.streak}>
+                연속 출석 <strong>{streak}주</strong>
               </p>
-            )}
-          </div>
-        )}
-        {att.data === undefined ? (
-          att.error ? (
-            <LoadError error={att.error} onRetry={att.reload} audience="student" />
-          ) : (
-            <Loading />
-          )
-        ) : (
-          <>
+              {celebration && (
+                <p className={s.acknowledgement}>
+                  <Icon name="calendar" size={20} />
+                  <span>{emphasisParts(celebration).map((part, i) => (
+                    part.strong ? <strong key={i}>{part.text}</strong> : part.text
+                  ))}</span>
+                </p>
+              )}
+            </div>
+          )}
+          {att.data && (
             <p className={s.count}>
               {presentCount > 0
                 ? `이번 학기에 ${presentCount}번 왔어요`
                 : '이번 학기 첫 출석을 기다리고 있어요'}
             </p>
-            <AttendanceCalendar records={att.data} from={from} to={sundayId} />
-          </>
+          )}
+        </div>
+        {att.data === undefined ? (
+          att.error ? <LoadError error={att.error} onRetry={att.reload} audience="student" /> : <Loading />
+        ) : (
+          <AttendanceCalendar records={att.data} from={from} to={sundayId} />
         )}
-      </Card>
+      </section>
     </div>
   );
 }

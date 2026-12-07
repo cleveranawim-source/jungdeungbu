@@ -93,7 +93,7 @@ export function StudentApp({ token, tab, sub }: StudentAppProps) {
   return (
     <Screen
       title={current.key === 'home' ? undefined : current.label}
-      landscape={current.key !== 'me'}
+      landscape
       layout="reading"
       tabBar={
         <TabBar
