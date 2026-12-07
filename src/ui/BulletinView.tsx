@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from 'react';
+import type { bulletinStoryRoute } from '../app/storyOrigin';
 import type { Announcement, BulletinContent, BulletinMembers, Sermon, WithId } from '../types';
 import { classLabel, peopleLabel } from '../lib/bulletinDisplay';
 import { displayOrder } from '../lib/bulletin';
@@ -36,8 +37,9 @@ export interface BulletinViewProps {
   coverDescription?: string;
   information?: ReactNode;
   embedded?: boolean;
-  initialOpen?: boolean;
-  onExit?: () => boolean;
+  focusOnOpen?: boolean;
+  showDraft?: boolean;
+  route?: ReturnType<typeof bulletinStoryRoute>;
 }
 
 export function BulletinView({
@@ -50,8 +52,9 @@ export function BulletinView({
   coverLabel,
   coverDescription,
   embedded,
-  initialOpen,
-  onExit,
+  focusOnOpen,
+  showDraft,
+  route,
 }: BulletinViewProps) {
   const Subheading = embedded ? 'h3' : 'h2';
   const prefix = useId();
@@ -87,6 +90,15 @@ export function BulletinView({
             {coverLabel} {bulletin.issue}
           </p>
           {coverDescription && <p className={s.coverDescription}>{coverDescription}</p>}
+          {hasOpening && (
+            <section aria-labelledby={id('opening')} className={s.opening}>
+              <Subheading id={id('opening')}>여는 말씀</Subheading>
+              <blockquote>
+                {opening.text && <p>{opening.text}</p>}
+                {opening.ref && <cite>{opening.ref}</cite>}
+              </blockquote>
+            </section>
+          )}
           <div className={s.coverArt}>
             <Atlas scene="cover" />
           </div>
@@ -109,16 +121,16 @@ export function BulletinView({
           {bulletin.leader && <p className={s.leaderName}>인도: {bulletin.leader}</p>}
           {rows.length > 0 && (
             <table role="table" className={s.order} aria-label="예배 순서">
-              <thead>
-                <tr>
-                  <th scope="col">순서</th>
-                  <th scope="col">내용</th>
-                  <th scope="col">맡은 사람</th>
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th role="columnheader" scope="col">순서</th>
+                  <th role="columnheader" scope="col">내용</th>
+                  <th role="columnheader" scope="col">맡은 사람</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 {rows.map((r, i) => (
-                  <tr key={i}>
+                  <tr key={i} role="row">
                     <th scope="row" role="rowheader">
                       <span aria-hidden="true" className={s.stop}>{String(i + 1).padStart(2, '0')}</span>
                       {r.standing && (
@@ -131,14 +143,14 @@ export function BulletinView({
                       )}
                       {r.type}
                     </th>
-                    <td>
+                    <td role="cell">
                       {r.from === 'sermon'
                         ? sermonText(r.title)
                         : r.from === 'scripture' || r.type === '성경봉독'
                           ? scriptureText(r.title)
                           : r.title}
                     </td>
-                    <td className={s.who}>
+                    <td role="cell" className={s.who}>
                       {r.type === '봉헌' ? peopleLabel(r.detail) : r.detail}
                     </td>
                   </tr>
@@ -161,7 +173,6 @@ export function BulletinView({
       ),
     });
   if (
-    hasOpening ||
     sermonTitle ||
     bulletin.scripture ||
     sermon?.scripture ||
@@ -179,12 +190,6 @@ export function BulletinView({
           </div>
           <div className={s.hills}><Atlas scene="sunset" /></div>
           <div className={s.wordReading}>
-            {hasOpening && (
-              <blockquote>
-                {opening.text && <p>{opening.text}</p>}
-                {opening.ref && <cite>{opening.ref}</cite>}
-              </blockquote>
-            )}
             {sermon?.summary && <p className={s.summary}>{sermon.summary}</p>}
             {sermon && sermonHref && <a className={s.sermonLink} href={sermonHref}>말씀 자세히 보기</a>}
           </div>
@@ -323,8 +328,9 @@ export function BulletinView({
       pages={pages}
       label={formatMonthDay(bulletin.date) + ' 주일 주보'}
       embedded={embedded}
-      initialOpen={initialOpen}
-      onExit={onExit}
+      focusOnOpen={focusOnOpen}
+      showDraft={showDraft}
+      route={route}
     />
   );
 }

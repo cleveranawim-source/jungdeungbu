@@ -150,5 +150,3 @@ h2 {
   *, *::before, *::after { animation-delay: 0s !important; }
   :where(button, a[href], summary, [role="tab"]):active { scale: 1; }
 }
-
-body:has(dialog[data-atlas-dialog][open]) #root { display: none; }

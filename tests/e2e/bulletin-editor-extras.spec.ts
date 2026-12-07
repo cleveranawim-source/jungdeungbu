@@ -98,10 +98,10 @@ test('불러오기 → 고치기 → 게시하면 학생에게 보인다', async
   expect(saved).not.toContain('classId');
 
   const { page: student } = await openStudent(browser, `#/s/${TOKEN_GA}/bulletin`);
+  await storyPage(student, 'cover');
+  await expect(student.getByRole('region', { name: '여는 말씀' })).toContainText('요 4:24');
   await storyPage(student, 'order');
   await expect(student.getByText('인도: 정한결 선생님')).toBeVisible();
-  await storyPage(student, 'word');
-  await expect(student.getByText('요 4:24')).toBeVisible();
   await storyPage(student, 'servers');
   await expect(student.getByText('한가람 학생')).toBeVisible();
   await storyPage(student, 'attendance');

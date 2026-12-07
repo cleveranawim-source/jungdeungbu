@@ -28,8 +28,9 @@
 .hills { flex: 1 0 166px; position: relative; }
 .hills svg { position: absolute; inset: 0; }
 .wordReading { padding: 0 var(--space-5) var(--space-4); background: var(--community-bg); color: var(--community-ink); }
-.wordReading blockquote { margin: 0; max-width: 20em; font-size: clamp(22px,6vw,32px); line-height: 1.35; font-weight: var(--weight-bold); }
-.wordReading cite { display: block; font-size: var(--text-sm); font-style: normal; margin-block: 6px; }
+.opening { margin: var(--space-4) var(--space-6) 0; max-width: 36em; }
+.opening h2, .opening h3, .opening cite { color: var(--cover-muted); font-size: var(--text-sm); font-style: normal; }
+.opening blockquote { margin: var(--space-1) 0 0; line-height: 1.5; white-space: pre-line; }
 .summary { white-space: pre-line; margin-top: var(--space-3); }
 .notice { flex: 1; position: relative; padding: var(--space-3) var(--space-5) 36px; }
 .notice::before { content: ''; position: absolute; top: 0; bottom: -36px; left: 47%; width: 12px; background: var(--map-timber); z-index: -1; }

@@ -58,3 +58,5 @@
 .close:hover {
   opacity: 1;
 }
+
+dialog .region { position: absolute; bottom: calc(100% + var(--safe-bottom) + var(--touch-min) + 22px); }

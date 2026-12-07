@@ -1,4 +1,4 @@
-import { focusReturningStoryLink, rememberStoryOrigin, returnToStoryOrigin } from '../app/storyOrigin';
+import { focusReturningStoryLink, rememberStoryOrigin, bulletinStoryRoute } from '../app/storyOrigin';
 import { useCallback, useState } from 'react';
 import { BULLETIN_BRAND } from '../app/brand';
 import { studentHref } from '../app/router';
@@ -23,6 +23,7 @@ import s from './BulletinTab.module.css';
 /** 주보: 이번 주(또는 주소의 날짜) 주보 한 장 + 중등부 안내 + 지난 주보 날짜 목록. */
 export function BulletinTab({ token, sundayId, sub, sessionState }: StudentTabProps) {
   const date = sub && isDateId(sub) ? sub : sundayId;
+  const story = bulletinStoryRoute(studentHref(token, 'bulletin'), sub);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const isThisWeek = date === sundayId;
 
@@ -47,7 +48,7 @@ export function BulletinTab({ token, sundayId, sub, sessionState }: StudentTabPr
     main = one.error ? <LoadError error={one.error} onRetry={one.reload} audience="student" /> : <Loading />;
   } else if (one.data.bulletin) {
     main = (
-      <BulletinView initialOpen={Boolean(sub)} onExit={returnToStoryOrigin} coverLabel={BULLETIN_BRAND.label} coverDescription={BULLETIN_BRAND.description}
+      <BulletinView route={story} coverLabel={BULLETIN_BRAND.label} coverDescription={BULLETIN_BRAND.description}
         bulletin={one.data.bulletin}
         sermon={one.data.sermon}
         announcements={one.data.announcements}

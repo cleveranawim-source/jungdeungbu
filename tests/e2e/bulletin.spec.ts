@@ -89,7 +89,9 @@ test('학생이 이번 주 주보·설교·광고를 본다', async ({ page }) =
   // 말씀 장에서 본문을 읽고 같은 설교 상세로 들어갈 수 있다.
   await storyPage(page, 'word');
   const word = page.getByRole('article', { name: '오늘 말씀' });
+  await expect(word.getByRole('heading', { name: SERMON_TITLE })).toBeVisible();
   await expect(word).toContainText('마가복음 4:35-41');
+  await expect(word).toContainText(SUMMARY);
   const detail = word.getByRole('link', { name: '말씀 자세히 보기' });
   await expect(detail).toBeVisible();
   await expect(detail).toHaveAttribute('href', `#/s/${TOKEN}/sermon/${THIS_SUNDAY}`);

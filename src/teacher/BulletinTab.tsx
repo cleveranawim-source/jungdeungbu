@@ -1,4 +1,4 @@
-import { focusReturningStoryLink, rememberStoryOrigin, returnToStoryOrigin } from '../app/storyOrigin';
+import { focusReturningStoryLink, rememberStoryOrigin, bulletinStoryRoute } from '../app/storyOrigin';
 import { useCallback, useState } from 'react';
 import { BULLETIN_BRAND } from '../app/brand';
 import { teacherHref } from '../app/router';
@@ -26,6 +26,7 @@ import s from './BulletinTab.module.css';
  */
 export function BulletinTab({ thisSunday, sub }: TeacherTabProps) {
   const date = sub && isDateId(sub) ? sub : thisSunday;
+  const story = bulletinStoryRoute(teacherHref('bulletin'), sub);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const isThisWeek = date === thisSunday;
 
@@ -51,13 +52,13 @@ export function BulletinTab({ thisSunday, sub }: TeacherTabProps) {
   } else if (one.data.bulletin) {
     main = (
       <>
-        {!one.data.bulletin.published && (
+        {!story.open && !one.data.bulletin.published && (
           <p className={s.draft}>
             <span className={s.badge}>임시저장</span>
             학생에게는 아직 보이지 않아요
           </p>
         )}
-        <BulletinView initialOpen={Boolean(sub)} onExit={returnToStoryOrigin} coverLabel={BULLETIN_BRAND.label} coverDescription={BULLETIN_BRAND.description} bulletin={one.data.bulletin} sermon={one.data.sermon} announcements={one.data.announcements} members={members.bulletin} information={information} />
+        <BulletinView showDraft={!one.data.bulletin.published} route={story} coverLabel={BULLETIN_BRAND.label} coverDescription={BULLETIN_BRAND.description} bulletin={one.data.bulletin} sermon={one.data.sermon} announcements={one.data.announcements} members={members.bulletin} information={information} />
       </>
     );
   } else {

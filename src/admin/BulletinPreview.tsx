@@ -21,10 +21,14 @@ export function BulletinPreview({
   info?: { church: ChurchInfo; members: MemberInfo | null };
 }) {
   const [open, setOpen] = useState(() => window.matchMedia('(min-width: 1100px)').matches);
+  const [focusOnOpen, setFocusOnOpen] = useState(false);
   const [publicPreview, setPublicPreview] = useState(false);
   return (
     <div className={s.reviewPanel}>
-      <Disclosure title="게시 전 미리보기" level={2} open={open} onOpenChange={setOpen}>
+      <Disclosure title="게시 전 미리보기" level={2} open={open} onOpenChange={expanded => {
+        setFocusOnOpen(expanded);
+        setOpen(expanded);
+      }}>
         {open && (read.errors ? (
           <p>미리보기 전에 출석 인원과 생일을 확인해 주세요.</p>
         ) : (
@@ -52,7 +56,7 @@ export function BulletinPreview({
             </fieldset>
             <div className={s.previewRead}>
               <BulletinView
-                embedded
+                embedded focusOnOpen={focusOnOpen}
                 information={info && hasInfoContent(info.church, publicPreview ? null : info.members)
                   ? <InfoCard info={info.church} members={publicPreview ? null : info.members} /> : undefined}
                 bulletin={{ date, ...read.doc }}

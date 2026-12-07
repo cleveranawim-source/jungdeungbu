@@ -1,10 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { OfflineBar } from './OfflineBar';
 import { Icon } from '../ui/icons';
 import s from './Toast.module.css';
 
 export type ToastKind = 'info' | 'error';
 
 interface ToastApi {
+  setStoryHost(host: HTMLElement | null): void;
   show(message: string, kind?: ToastKind): void;
 }
 
@@ -17,9 +20,10 @@ const MAX = 3;
 const Ctx = createContext<ToastApi | null>(null);
 
 export function ToastProvider({ children }: { children: ReactNode }) {
+  const [host, setStoryHost] = useState<HTMLElement | null>(null);
   const [items, setItems] = useState<Item[]>([]);
   // 화면 읽기용: 늘 있는 알림 영역 두 개에 마지막 문구를 넣는다(안내는 polite, 오류는 assertive).
-  const [spoken, setSpoken] = useState<Record<ToastKind, string>>({ info: '', error: '' });
+  const latest = (kind: ToastKind) => items.findLast(item => item.kind === kind)?.message;
   const seq = useRef(0);
   const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
 
@@ -36,7 +40,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       const rest = xs.filter((x) => x.message !== message).slice(-(MAX - 1));
       return [...rest, { id, message, kind }];
     });
-    setSpoken((p) => ({ ...p, [kind]: message }));
     timers.current.set(id, setTimeout(() => dismiss(id), DURATION[kind]));
   }, [dismiss]);
 
@@ -45,13 +48,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     return () => { t.forEach(clearTimeout); t.clear(); };
   }, []);
 
-  const api = useMemo(() => ({ show }), [show]);
+  const api = useMemo(() => ({ show, setStoryHost }), [show]);
 
-  return (
-    <Ctx.Provider value={api}>
-      {children}
-      <div className="sr-only" role="status">{spoken.info}</div>
-      <div className="sr-only" role="alert">{spoken.error}</div>
+  const notifications = (
+    <>
+      <OfflineBar />
+      <div className="sr-only" role="status">{latest('info')}</div>
+      <div className="sr-only" role="alert">{latest('error')}</div>
       <div className={s.region}>
         {items.map((it) => (
           <div key={it.id} className={[s.toast, it.kind === 'error' && s.error].filter(Boolean).join(' ')}>
@@ -63,6 +66,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           </div>
         ))}
       </div>
+    </>
+  );
+
+  return (
+    <Ctx.Provider value={api}>
+      {host ? createPortal(notifications, host) : notifications}
+      {children}
     </Ctx.Provider>
   );
 }
