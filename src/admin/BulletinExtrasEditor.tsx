@@ -2,6 +2,8 @@ import { useLayoutEffect, useState } from 'react';
 import { describeError, useToast } from '../app/Toast';
 import { loadBulletinExtras } from '../data/bulletinExtras';
 import { formatBirthdayLines } from '../lib/bulletin';
+import { classLabel } from '../lib/bulletinDisplay';
+import { formatMonthDay } from '../lib/dates';
 import { db } from '../lib/firebase';
 import { Button } from '../ui/Button';
 import { Disclosure } from '../ui/Disclosure';
@@ -23,12 +25,6 @@ import s from './BulletinEditor.module.css';
 // 폼 ↔ 저장값(readExtras 등)은 bulletinExtrasForm.ts — 반 문서 ID는 폼에도 저장값에도 없다.
 
 // ---------- 화면 ----------
-
-/** "2026-11-08" → "11.8" (주보 보는 화면과 같은 꼴) */
-function dotDate(dateId: string): string {
-  const [m, d] = dateId.split('-').slice(-2).map(Number);
-  return `${m}.${d}`;
-}
 
 /**
  * [지난 주 출석·새 친구·생일] 카드 내용. 값은 부르는 쪽 폼이 가진다(제어 컴포넌트).
@@ -78,7 +74,7 @@ export function BulletinExtrasEditor({
           newFriends: r.members.newFriends.join('\n'),
           birthdays,
         }));
-        show(`${dotDate(found.sunday)} 주일 출석을 불러왔어요`);
+        show(`${formatMonthDay(found.sunday)} 주일 출석을 불러왔어요`);
       } else {
         onChange(() => ({ birthdays }));
         show('출석 기록이 없어서 생일만 불러왔어요');
@@ -125,7 +121,7 @@ export function BulletinExtrasEditor({
         <div className={s.att}>
           <p className={s.sunday}>
             <span className={ed.mini}>출석 기준</span>
-            <span>{dotDate(att.sunday)} 주일</span>
+            <span>{formatMonthDay(att.sunday)} 주일</span>
           </p>
           <p className={s.total}>
             {counts && !parsed.errors?.classes.length
@@ -143,7 +139,7 @@ export function BulletinExtrasEditor({
                 <TallyRow
                   key={c.k}
                   id={`att-${c.k}`}
-                  name={c.name}
+                  name={classLabel(c.name)}
                   present={c.present}
                   total={c.total}
                   error={errors?.classes.includes(c.k) ?? false}

@@ -66,7 +66,7 @@ test('새 주보: 종이 주보 순서와 다음 호수로 시작한다', async 
   // 자동으로 불러오지 않는다(버튼만)
   await expect(page.locator('#editor-extras').getByLabel('새 친구', { exact: true })).toHaveCount(1);
   await expect(page.locator('#editor-extras').getByLabel('새 친구', { exact: true })).toHaveValue('');
-  await expect(page.getByLabel('1-1 출석')).toHaveCount(0);
+  await expect(page.getByLabel('1학년 1반 출석')).toHaveCount(0);
 });
 
 test('불러오기 → 고치기 → 게시하면 학생에게 보인다', async ({ page, browser }) => {
@@ -80,8 +80,8 @@ test('불러오기 → 고치기 → 게시하면 학생에게 보인다', async
   await page.getByLabel('1번 이름', { exact: true }).fill('한가람 학생');
 
   await loadExtras(page);
-  await expect(page.getByLabel('1-1 출석')).toHaveValue('2');
-  await expect(page.getByLabel('1-1 전체')).toHaveValue('3');
+  await expect(page.getByLabel('1학년 1반 출석')).toHaveValue('2');
+  await expect(page.getByLabel('1학년 1반 전체')).toHaveValue('3');
   await expect(page.locator('#editor-extras').getByLabel('새 친구', { exact: true })).toHaveValue('새봄');
   await expect(page.locator('#editor-extras').getByLabel('이번 달 생일', { exact: true })).toHaveValue(new RegExp('새봄'));
   await page.getByLabel('교사 출석').fill('13');
@@ -111,7 +111,7 @@ test('불러오기 → 고치기 → 게시하면 학생에게 보인다', async
 test('숫자가 틀리면 저장하지 않고 그 칸에 알려 준다', async ({ page }) => {
   await openEditor(page);
   await loadExtras(page);
-  const present = page.getByLabel('1-1 출석');
+  const present = page.getByLabel('1학년 1반 출석');
   await page.getByRole('button', { name: /반별 인원 고치기/ }).click();
   await present.fill('9'); // 전체 3보다 많다
 
@@ -121,7 +121,7 @@ test('숫자가 틀리면 저장하지 않고 그 칸에 알려 준다', async (
   await expect(present).toHaveAttribute('aria-invalid', 'true');
   await expect(present).toBeFocused();
   await page.getByRole('button', { name: /반별 인원 고치기/ }).click();
-  await expect(page.getByLabel('1-1 출석', { exact: true })).toBeHidden();
+  await expect(page.getByLabel('1학년 1반 출석', { exact: true })).toBeHidden();
   await page.getByRole('button', { name: '출석 인원을 확인해 주세요 — 고칠 곳으로' }).click();
   await expect(present).toBeFocused();
   await expect(page.getByText('새 주보', { exact: true })).toBeVisible(); // 저장 안 됨
@@ -137,14 +137,14 @@ test('숫자가 틀리면 저장하지 않고 그 칸에 알려 준다', async (
   // 반 칸을 둘 다 비우면 0/0 으로 저장하지 않고 오류(빼려면 "출석 지우기")
   await page.getByLabel('교사 출석').fill('');
   await present.fill('');
-  await page.getByLabel('1-1 전체').fill('');
+  await page.getByLabel('1학년 1반 전체').fill('');
   await page.getByRole('button', { name: '초안 저장', exact: true }).click();
   await expect(page.getByText(NUMBER_ERROR)).toBeVisible();
   await expect(page.getByText('새 주보', { exact: true })).toBeVisible();
 
   // 생일 줄 모양이 틀려도 막는다
   await present.fill('2');
-  await page.getByLabel('1-1 전체').fill('3');
+  await page.getByLabel('1학년 1반 전체').fill('3');
   await page.getByRole('button', { name: /새 친구·생일 고치기/ }).click();
   await page.locator('#editor-extras').getByLabel('이번 달 생일', { exact: true }).fill('새봄 생일');
   await page.getByRole('button', { name: '초안 저장', exact: true }).click();
@@ -176,7 +176,7 @@ test('다시 열어도 그대로이고, 출석 지우기로 뺄 수 있다', asy
 
   await page.reload();
   await expect(page.locator('#editor-extras').getByLabel('새 친구', { exact: true })).toHaveValue('새봄');
-  await expect(page.getByLabel('1-1 출석')).toHaveValue('2');
+  await expect(page.getByLabel('1학년 1반 출석')).toHaveValue('2');
   await expect(page.getByLabel('인도자')).toHaveValue('정한결 선생님');
   await expect(page.getByLabel('호수')).toHaveValue('2026-42호');
   await expect(page.getByLabel('1번 일어서서', { exact: true })).toBeChecked();
@@ -185,7 +185,7 @@ test('다시 열어도 그대로이고, 출석 지우기로 뺄 수 있다', asy
   await expect(page.getByText('저장된 내용과 같아요')).toBeVisible(); // 다시 열어도 바뀐 것이 없다
 
   await page.getByRole('button', { name: '출석 지우기' }).click();
-  await expect(page.getByLabel('1-1 출석')).toHaveCount(0);
+  await expect(page.getByLabel('1학년 1반 출석')).toHaveCount(0);
   await page.getByRole('button', { name: '게시', exact: true }).click();
   await page.getByRole('button', { name: '지금 게시하기', exact: true }).click();
   await expectToast(page, '게시했어요');

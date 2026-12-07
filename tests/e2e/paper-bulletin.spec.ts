@@ -111,10 +111,10 @@ test('학생 주보: 종이 주보와 같은 순서표와 덧붙임이 보인다
   await expect(page.getByRole('heading', { name: '지난 주 함께한 인원' })).toBeVisible();
   await expect(page.getByText('학생 33 / 55명')).toBeVisible();
   await expect(page.getByText('교사 13 / 15명')).toBeVisible();
-  await expect(page.getByText('1-1', { exact: true })).toBeHidden();
+  await expect(page.getByText('1학년 1반', { exact: true })).toBeHidden();
   await page.getByRole('button', { name: /반별 인원 보기/ }).click();
-  await expect(page.getByText('1-1', { exact: true })).toBeVisible();
-  await expect(page.getByRole('table', { name: '반별 출석' }).getByRole('row', { name: '1-1 5명 8명' })).toBeVisible();
+  await expect(page.getByText('1학년 1반', { exact: true })).toBeVisible();
+  await expect(page.getByRole('table', { name: '반별 출석' }).getByRole('row', { name: '1학년 1반 5명 8명' })).toBeVisible();
 
   // 잠긴 구역: 세션이 준비되면 나타난다
   await expect(page.getByRole('heading', { name: '새 친구' })).toBeVisible();
@@ -216,6 +216,18 @@ test('360px 다크 모드에서도 세 열을 읽고 키보드로 지난 주보�
   expect(cells[0].width).toBeGreaterThan(0);
   expect(cells[1].x).toBeGreaterThanOrEqual(cells[0].right);
   expect(cells[2].x).toBeGreaterThanOrEqual(cells[1].right);
+  for (const width of [360, 390]) {
+    await page.setViewportSize({ width, height: 780 });
+    const range = page.getByText('17장 11-19절', { exact: true });
+    await expect(range).toBeVisible();
+    expect(await range.evaluate(el => {
+      const text = document.createRange();
+      text.selectNodeContents(el);
+      return text.getClientRects().length;
+    })).toBe(1);
+    await expect(page.getByRole('columnheader', { name: '내용' })).toHaveCSS('text-align', 'left');
+  }
+  await page.setViewportSize({ width: 360, height: 780 });
   expect(cells[2].right).toBeLessThanOrEqual(360);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 

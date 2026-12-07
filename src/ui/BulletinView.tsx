@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Announcement, BulletinContent, BulletinMembers, Sermon, WithId } from '../types';
+import { classLabel, peopleLabel } from '../lib/bulletinDisplay';
 import { displayOrder } from '../lib/bulletin';
 import { formatBirthday, formatMonthDay } from '../lib/dates';
 import { Disclosure } from './Disclosure';
@@ -7,6 +8,13 @@ import { BulletinCover } from './BulletinCover';
 import { NewsSection } from './NewsSection';
 import { SectionJump } from './SectionJump';
 import s from './BulletinView.module.css';
+
+// 장·절은 한 덩어리로 줄을 바꾸고 긴 자유 입력은 그대로 흐르게 둔다.
+function scriptureText(value: string) {
+  return value.split(/(\d+(?:장\s*|:)\d+(?:\s*[-~–]\s*\d+)?절?)/g).map((part, index) =>
+    index % 2 ? <span className={s.range} key={index}>{part}</span> : part,
+  );
+}
 
 export interface BulletinViewProps {
   bulletin: BulletinContent;
@@ -134,8 +142,8 @@ export function BulletinView({
                           )}
                           {r.type}
                         </th>
-                        <td>{r.from === 'sermon' ? sermonText(r.title) : r.title}</td>
-                        <td className={s.who}>{r.detail}</td>
+                        <td>{r.from === 'sermon' ? sermonText(r.title) : r.from === 'scripture' || r.type === '성경봉독' ? scriptureText(r.title) : r.title}</td>
+                        <td className={s.who}>{r.type === '봉헌' ? peopleLabel(r.detail) : r.detail}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -159,7 +167,7 @@ export function BulletinView({
                     {showScripture && (
                       <div>
                         <dt>본문</dt>
-                        <dd>{bulletin.scripture}</dd>
+                        <dd>{scriptureText(bulletin.scripture)}</dd>
                       </div>
                     )}
                     {showSermon && (
@@ -181,7 +189,7 @@ export function BulletinView({
                     {servers.map((x, i) => (
                       <div key={i}>
                         <dt>{x.role}</dt>
-                        <dd>{x.name}</dd>
+                        <dd>{peopleLabel(x.name)}</dd>
                       </div>
                     ))}
                   </dl>
@@ -251,7 +259,7 @@ export function BulletinView({
                     <tbody>
                       {att.classes.map((c, i) => (
                         <tr key={i}>
-                          <th scope="row">{c.name}</th>
+                          <th scope="row">{classLabel(c.name)}</th>
                           <td>{c.present}명</td>
                           <td>{c.total}명</td>
                         </tr>
