@@ -24,7 +24,7 @@
 .arrival strong { font-size: var(--text-xl); }
 .word { flex: 1; display: flex; flex-direction: column; }
 .wordTitle { padding: 0 var(--space-5); }
-.wordTitle h2, .wordTitle h3 { font-size: clamp(40px,11vw,64px); line-height: 1.09; letter-spacing: -.055em; margin-top: 14px; max-width: 10em; }
+.wordTitle h2, .wordTitle h3 { font-size: clamp(45px,13vw,74px); line-height: 1.09; letter-spacing: -.055em; margin-top: 14px; max-width: 7.2em; text-wrap: balance; }
 .hills { flex: 1 0 166px; position: relative; }
 .hills svg { position: absolute; inset: 0; }
 .wordReading { padding: 0 var(--space-5) var(--space-4); background: var(--community-bg); color: var(--community-ink); }

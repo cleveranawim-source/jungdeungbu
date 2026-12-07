@@ -4,8 +4,8 @@
 .sky p { font-size: var(--text-sm); }
 .layout > section { border-radius: 0; }
 .layout > section > header, .layout > section > figure { padding-inline: max(20px, calc((100% - 1060px) / 2)); }
-.layout > section > header h2 { font-size: clamp(44px, 10vw, 80px); }
-.map { height: clamp(296px, 43dvh, 470px); position: relative; background: var(--map-field); }
+.layout > section > header h2 { font-size: clamp(52px, 14vw, 80px); }
+.map { height: clamp(296px, 55dvh, 510px); position: relative; background: var(--map-field); }
 .pin, .word, .newsPin {
   position: absolute; display: flex; align-items: center; min-height: var(--touch-min);
   text-decoration: none; font-weight: var(--weight-bold); font-size: var(--text-md);
