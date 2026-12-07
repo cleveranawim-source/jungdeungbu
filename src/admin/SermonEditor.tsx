@@ -1,3 +1,4 @@
+import { GrowingTextarea } from '../ui/GrowingTextarea';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { describeError, useToast } from '../app/Toast';
 import { useLoader } from '../app/useLoader';
@@ -93,7 +94,7 @@ export function SermonEditor({ thisSunday }: { thisSunday: string }) {
       await saveSermon(db, { date, ...doc });
       draft.saved(fromDoc(doc));
       setSavedDate(date);
-      show('설교를 저장했어요');
+      show('학생에게 올렸어요');
     } catch (e) {
       show(describeError(e), 'error');
     } finally {
@@ -186,7 +187,7 @@ export function SermonEditor({ thisSunday }: { thisSunday: string }) {
         leave={pending?.kind === 'nav' ? { onStay: draft.stay, onLeave: draft.leave } : null}
       >
         <Button busy={busy} onClick={save}>
-          저장
+          학생에게 올리기
         </Button>
       </EditorBar>
     </div>
@@ -229,7 +230,7 @@ function QuestionEditor({
               <span className="sr-only">적용 질문 </span>
               {i + 1}
             </label>
-            <textarea
+            <GrowingTextarea
               id={`q-${q.k}`}
               data-q={q.k}
               className={ed.input}

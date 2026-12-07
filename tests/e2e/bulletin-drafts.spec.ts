@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { doc, setDoc } from 'firebase/firestore';
 import { closeStudents, expectToast, loginAsEmu, openStudent } from './helpers';
-import { clear, seed, seedAdmin } from './seed';
+import { clear, readRaw, seed, seedAdmin } from './seed';
 const ADMIN = 'draft-admin@example.com';
 const TOKEN = 'testStudentToken_00081';
 const BEFORE = '함께 걷던 길';
@@ -32,6 +32,7 @@ async function published(page: Page) {
   await editor(page);
   await page.getByLabel('설교 제목').fill(BEFORE);
   await page.getByRole('button', { name: '게시', exact: true }).click();
+  await page.getByRole('button', { name: '지금 게시하기', exact: true }).click();
   await expectToast(page, '게시했어요');
 }
 async function draft(page: Page) {
@@ -57,6 +58,7 @@ test('게시본은 초안 저장 뒤에도 그대로이고, 다시 게시해야 
   await expect(student.getByRole('cell', { name: BEFORE, exact: true })).toBeVisible();
   await expect(student.getByText(AFTER)).toHaveCount(0);
   await page.getByRole('button', { name: '게시', exact: true }).click();
+  await page.getByRole('button', { name: '지금 게시하기', exact: true }).click();
   await expectToast(page, '게시했어요');
   await expect(page.getByText('게시 중', { exact: true })).toBeVisible();
   await student.reload();
@@ -148,4 +150,73 @@ test('다른 탭의 저장이 복구본보다 새로우면 알리고 서버 내�
   await page.getByRole('button',{name:'되돌리기',exact:true}).click();
   await expect(page.getByLabel('설교 제목')).toHaveValue('다른 탭의 최근 내용');
   await other.close();
+});
+
+test('게시 확인을 취소할 수 있고 저장 단축키는 초안만 바꾼다', async ({ page, browser }) => {
+  await published(page);
+  const publish = page.getByRole('button', { name: '게시', exact: true });
+  await expect(publish).toBeDisabled();
+  const copy = page.getByRole('button', { name: '지난 주에서 가져오기' });
+  await expect(copy).toBeDisabled();
+  await expect(copy).toHaveAccessibleDescription('이 날짜보다 앞서 게시한 주보가 없어 가져올 순서가 없어요.');
+  const view = page.getByRole('link', { name: '학생 화면으로 보기' });
+  await expect(view).toBeFocused();
+  await expect(publish).toHaveAccessibleDescription('저장된 내용과 같아요');
+  const saveDraft = page.getByRole('button', { name: '초안 저장', exact: true });
+  await expect(saveDraft).toBeDisabled();
+  await expect(saveDraft).toHaveAccessibleDescription('저장된 내용과 같아요');
+  await expect(view).toHaveAttribute('href', /#\/t\/bulletin\/\d{4}-\d{2}-\d{2}$/);
+  await view.click();
+  await expect(page.getByRole('cell', { name: BEFORE, exact: true })).toBeVisible();
+  await page.goBack();
+  await expect(publish).toBeDisabled();
+  await page.getByLabel('설교 제목').fill(AFTER);
+  await publish.click();
+  await expect(page.getByRole('button', { name: '초안 저장' })).toHaveCount(0);
+  await expect(page.getByText('학생 화면에 바로 보여요. 게시할까요?')).toBeVisible();
+  await page.getByRole('group', { name: '게시', exact: true }).getByRole('button', { name: '취소' }).click();
+  await page.keyboard.press('Control+s');
+  await expectToast(page, '초안을 저장했어요');
+  await expect(page.getByText('게시 중 · 고친 초안 있음', { exact: true })).toBeVisible();
+  await page.getByLabel('설교 제목').fill('다시 고친 초안');
+  await page.keyboard.press('Meta+s');
+  await expect(page.getByRole('button', { name: '초안 저장' })).toBeDisabled();
+  await page.reload();
+  await expect(page.getByLabel('설교 제목')).toHaveValue('다시 고친 초안');
+  const { page: student } = await openStudent(browser, `#/s/${TOKEN}/bulletin`);
+  await expect(student.getByRole('cell', { name: BEFORE, exact: true })).toBeVisible();
+});
+
+test('한글 저장 단축키는 조합과 확인을 기다리고, 조합이 끝나면 초안만 저장한다', async ({ page }) => {
+  await published(page);
+  const href = await page.getByRole('link', { name: '학생 화면으로 보기' }).getAttribute('href');
+  const date = href!.split('/').at(-1);
+  const draftPath = `bulletinDrafts/${date}`;
+  await page.getByLabel('설교 제목').fill(AFTER);
+  const shortcut = (isComposing: boolean, keyCode = 0) => page.evaluate(({ isComposing, keyCode }) => {
+    const event = new KeyboardEvent('keydown', {
+      key: 'ㄴ', code: 'KeyS', ctrlKey: true, isComposing, keyCode, bubbles: true, cancelable: true,
+    });
+    document.activeElement!.dispatchEvent(event);
+    return event.defaultPrevented;
+  }, { isComposing, keyCode });
+  for (const [composing, keyCode] of [[true, 0], [false, 229]] as const) {
+    expect(await shortcut(composing, keyCode)).toBe(true);
+    expect(await readRaw(draftPath)).toBeUndefined();
+  }
+  for (const label of ['게시', '기본 순서 저장']) {
+    await page.getByRole('button', { name: label, exact: true }).click();
+    const cancel = page.getByRole('group', { name: label, exact: true }).getByRole('button', { name: '취소' });
+    await expect(cancel).toBeFocused();
+    expect(await shortcut(false)).toBe(true);
+    await expect(cancel).toBeFocused();
+    expect(await readRaw(draftPath)).toBeUndefined();
+    await cancel.press('Escape');
+  }
+  expect(await shortcut(false)).toBe(true);
+  await expectToast(page, '초안을 저장했어요');
+  await expect(page.getByText('게시 중 · 고친 초안 있음', { exact: true })).toBeVisible();
+  expect((await readRaw(`bulletins/${date}`))?.sermonTitle).toBe(BEFORE);
+  await page.reload();
+  await expect(page.getByLabel('설교 제목')).toHaveValue(AFTER);
 });

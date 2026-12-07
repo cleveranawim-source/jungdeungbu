@@ -20,13 +20,13 @@
 @media (min-width: 900px) {
   .layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
   .mobileNav { display: none; }
-  .desktopNav { display: block; position: static; top: var(--space-6); }
+  .desktopNav { display: block; position: static; top: calc(var(--tabbar-h) + var(--space-5)); }
   .links { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .desktopNav h2 { font-family: var(--font-body); font-size: var(--text-md); margin: var(--space-3); }
   .withPreview { grid-template-columns: minmax(0, 1fr) 320px; }
   .withPreview .desktopNav { grid-column: 1 / -1; position: static; }
   .withPreview .links { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .preview { display: block; position: sticky; top: var(--space-6); }
+  .preview { display: block; position: sticky; top: calc(var(--tabbar-h) + var(--space-5)); }
 }
 @media (min-width: 1200px) {
   .layout { grid-template-columns: 160px minmax(0, 1fr); }
@@ -38,3 +38,5 @@
 }
 
 .section:has(> .body > :only-child > h3) > .body { padding-block: 0; }
+
+.body > :only-child:has(> h3 > button[aria-expanded]) { border-top: 0; margin-top: 0; }

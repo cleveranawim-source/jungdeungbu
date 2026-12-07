@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { withTitle } from '../lib/korean';
 import { AdminTab } from '../admin/AdminTab';
 import { findAdminSection } from '../admin/sections';
@@ -8,7 +8,7 @@ import { teacherHref } from '../app/router';
 import { TabBar, type TabItem } from '../app/TabBar';
 import { describeError, useToast } from '../app/Toast';
 import { useAuthRole, type AuthUser } from '../app/useAuthRole';
-import { useTodaySunday } from '../app/useTodaySunday';
+import { useChurchDay } from '../app/useTodaySunday';
 import { inAppBrowser, isAndroidKakao, kakaoOpenExternalHref } from '../lib/inAppBrowser';
 import type { Teacher } from '../types';
 import { Button, LinkButton } from '../ui/Button';
@@ -122,6 +122,8 @@ function SignOutButton({
 
 /** 로그아웃하려는데 서버에 닿지 않은 출석이 남았을 때: 다시 시도 / 저장 안 하고 로그아웃(확인 뒤). */
 function UnsyncedNotice({ onSignOut }: { onSignOut: SignOut }) {
+  const notice = useRef<HTMLDivElement>(null);
+  useEffect(() => { notice.current?.focus(); }, []);
   const { show } = useToast();
   const [busy, setBusy] = useState(false);
   async function retry() {
@@ -137,7 +139,7 @@ function UnsyncedNotice({ onSignOut }: { onSignOut: SignOut }) {
     }
   }
   return (
-    <div className={s.unsynced} role="alert">
+    <div className={s.unsynced} role="alert" ref={notice} tabIndex={-1}>
       <p className={s.unsyncedText}>
         <Icon name="offline" size={20} />
         <span>{UNSYNCED}</span>
@@ -347,7 +349,7 @@ function Ready({
   const teacherName = withTitle(teacher.name, teacher.title);
   const section = current.key === 'admin' ? findAdminSection(sub) : undefined;
   // "이번 주" = 가장 가까운 주일. 날이 바뀌거나 화면이 다시 보일 때만 다시 계산
-  const thisSunday = useTodaySunday();
+  const { sunday: thisSunday, greeting, sundayLabel } = useChurchDay();
   const props: TeacherTabProps = { uid: user.uid, teacher, thisSunday, sub };
   const navigate = useGuardedNavigate();
 
@@ -361,7 +363,7 @@ function Ready({
         onProfileChanged={onProfileChanged}
       />
     );
-  else if (isHome) body = <HomeTab key={user.uid} {...props} prayerCache={prayerCache} />;
+  else if (isHome) body = <HomeTab sundayLabel={sundayLabel} key={user.uid} {...props} prayerCache={prayerCache} />;
   else if (current.key === 'attendance') body = <AttendanceTab {...props} />;
   else if (current.key === 'class') body = <ClassTab {...props} />;
   else if (current.key === 'bulletin') body = <BulletinTab {...props} />;
@@ -371,8 +373,7 @@ function Ready({
     <Screen
       layout={current.key === 'admin' ? 'admin' : 'reading'}
       title={isHome ? `${teacherName}, 반가워요` : section?.label ?? current.label}
-      sub={isHome ? '이번 주도 함께 예배해요.' : teacherName}
-      actions={<SignOutButton onSignOut={onSignOut} onUnsynced={() => setUnsynced(true)} />}
+      sub={isHome ? greeting : undefined}
       tabBar={
         <TabBar
           items={items}
@@ -384,6 +385,11 @@ function Ready({
     >
       {unsynced && <UnsyncedNotice onSignOut={onSignOut} />}
       {body}
+      {(isAdmin ? current.key === 'admin' && !section : isHome) && (
+        <footer>
+          <SignOutButton variant="ghost" onSignOut={onSignOut} onUnsynced={() => setUnsynced(true)} />
+        </footer>
+      )}
     </Screen>
   );
 }

@@ -16,7 +16,7 @@
 .control::placeholder { color: var(--muted); opacity: 1; }
 .control:focus-visible { outline-offset: 1px; border-color: var(--focus); }
 .control[aria-invalid='true'] { border-color: var(--danger); }
-textarea.control { min-height: 120px; resize: vertical; line-height: var(--leading-body); }
+textarea.control { line-height: var(--leading-body); }
 
 .foot { display: flex; gap: var(--space-3); justify-content: space-between; font-size: var(--text-sm); }
 .hint { color: var(--muted); }

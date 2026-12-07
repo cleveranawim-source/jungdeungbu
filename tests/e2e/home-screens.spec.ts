@@ -99,7 +99,7 @@ test('교사 홈의 세 카드는 담당 반 합계로 열리고 출석을 찍�
 });
 
 test('세 반을 보는 관리자는 첫 화면에서 전체 출석·입력한 반·주보·기도를 확인한다', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 390, height: 800 });
   await seed(async db => {
     await setDoc(doc(db, 'invites', email), { name: '한이솔', role: 'admin', classIds: [] });
     const classIds = ['classA', 'classB', 'classC'];
@@ -117,10 +117,9 @@ test('세 반을 보는 관리자는 첫 화면에서 전체 출석·입력한 �
     }
   });
   await loginAsEmu(page, email, '한이솔');
-  const attendance = page.getByRole('link', { name: /우리 반 출석/ });
+  const attendance = page.getByRole('link', { name: /전체 출석/ });
   await expect(attendance).toContainText('전체 1 / 2명');
-  await expect(attendance).toContainText('출석 입력한 반 2 / 3');
-  await expect(attendance).toContainText('미입력 1개 반');
+  await expect(attendance).toContainText('3개 반 중 1개 반이 입력 전이에요.');
   await expect(attendance).not.toContainText('새봄');
   const prayer = page.getByRole('link', { name: /새 기도 제목/ });
   await expect(prayer).toContainText('새 기도 없음');
@@ -211,4 +210,27 @@ test('홈을 다시 열 때 기도 합계만 2분 재사용하고 기간이 지�
   await page.clock.setFixedTime(new Date(Date.now() + 121000));
   await home.click();
   await expect(prayer).toHaveAccessibleDescription('최근 7일 새 기도 1개');
+});
+
+test('두 홈에서 다가올 주일 인사와 실제 조회한 주일을 구별한다', async ({ page }) => {
+  await seed(async db => {
+    await setDoc(doc(db, 'invites', email), { name: '한이솔', role: 'teacher', classIds: [] });
+    await setDoc(doc(db, 'bulletins/2026-12-06'), { date: '2026-12-06', published: true, sermonTitle: '함께 걷는 길' });
+  });
+  const monday = new Date(2026, 11, 7, 12);
+  const saturday = new Date(2026, 11, 12, 12);
+  const checkGreeting = () => expect(page.getByText('다음 주일은 12월 13일이에요.', { exact: true })).toBeVisible();
+  for (const role of ['학생', '선생님']) {
+    await page.clock.setFixedTime(monday);
+    if (role === '학생') await page.goto(`#/s/${token}`);
+    else await loginAsEmu(page, email, '한이솔');
+    await checkGreeting();
+    await expect(page.getByText('지난 주일 12월 6일', { exact: true })).toBeVisible();
+    if (role === '학생') await expect(page.getByRole('heading', { name: '함께 걷는 길' })).toBeVisible();
+    await page.clock.setFixedTime(saturday);
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await checkGreeting();
+    await expect(page.getByText(/다가오는 주일 12월 13일/)).toBeVisible();
+    if (role === '학생') await expect(page.getByRole('heading', { name: '함께 걷는 길' })).toHaveCount(0);
+  }
 });

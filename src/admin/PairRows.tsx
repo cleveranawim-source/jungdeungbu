@@ -1,3 +1,4 @@
+import { GrowingTextarea } from '../ui/GrowingTextarea';
 import { useLayoutEffect, useRef } from 'react';
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/icons';
@@ -102,7 +103,7 @@ export function PairRows({
                     {labelB}
                   </label>
                   {multilineB ? (
-                    <textarea
+                    <GrowingTextarea
                       id={`${id}-b`}
                       className={ed.input}
                       rows={3}

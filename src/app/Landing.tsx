@@ -49,10 +49,8 @@ export function Landing() {
           </div>
         ) : (
           <p className={s.student}>
-            <span className={s.studentMark}>
-              <Icon name="link" />
-            </span>
-            학생은 선생님이 보내준 링크로 들어와요
+            학생은 선생님이 보내준 링크로 들어와요.<br />
+            링크를 잃어버렸다면 반 선생님께 말해 주세요.
           </p>
         )}
         <LinkButton

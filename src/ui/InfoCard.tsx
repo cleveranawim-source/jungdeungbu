@@ -1,4 +1,5 @@
 import type { ChurchInfo, MemberInfo } from '../types';
+import { peopleLabel } from '../lib/bulletinDisplay';
 import { hasInfoContent } from '../lib/bulletin';
 import { PlaceInfo, PhoneLink } from './PlaceInfo';
 import { Disclosure } from './Disclosure';
@@ -50,7 +51,7 @@ export function InfoCard({ info, members }: { info: ChurchInfo; members: MemberI
               {servants.map((x, i) => (
                 <div key={i}>
                   <dt>{x.role}</dt>
-                  <dd>{x.names}</dd>
+                  <dd>{x.role === '교사' ? peopleLabel(x.names) : x.names}</dd>
                 </div>
               ))}
             </dl>

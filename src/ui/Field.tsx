@@ -1,3 +1,4 @@
+import { GrowingTextarea } from './GrowingTextarea';
 import { useId, type InputHTMLAttributes, type ReactNode, type Ref, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { Icon } from './icons';
 import s from './Field.module.css';
@@ -68,7 +69,7 @@ export function TextArea({ label, hint, error, showCount, className, value, maxL
   ) : undefined;
   return (
     <Wrap id={id} label={label} hint={hint} error={error} count={count}>
-      <textarea
+      <GrowingTextarea
         id={id}
         className={[s.control, className].filter(Boolean).join(' ')}
         value={value}

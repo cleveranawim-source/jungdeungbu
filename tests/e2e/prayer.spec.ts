@@ -151,7 +151,9 @@ test('한 휴대폰을 같이 쓰는 형제: 동생 링크에서는 형의 글�
 
   // 같은 브라우저(같은 기기)에서 동생 링크
   await openStudentPrayer(page, TOKEN_B);
-  await expect(page.getByText('김바다')).toBeVisible();
+  await page.getByRole('tab', { name: '홈' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('김바다, 반가워요');
+  await page.getByRole('tab', { name: '기도' }).click();
   const brother = studentRow(page, '형의 기도');
   await expect(brother).toBeVisible();
   await expect(brother).not.toContainText('내 글');

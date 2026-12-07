@@ -6,7 +6,6 @@ import { getBulletin } from '../data/content';
 import { getChurchInfo } from '../data/info';
 import { listClassPrayers, listTeacherPrayers } from '../data/prayers';
 import { listStudents } from '../data/students';
-import { formatMonthDay } from '../lib/dates';
 import { db } from '../lib/firebase';
 import { Icon, type IconName } from '../ui/icons';
 import { ThemeVerseHero } from '../ui/ThemeVerseHero';
@@ -46,9 +45,7 @@ function Attendance({ classes, sunday }: { classes: Cls[]; sunday: string }) {
     return (
       <div className={s.totals}>
         <p>전체 <strong>{present} / {total}명</strong></p>
-        <p>출석 입력한 반 {recordedClasses} / {data.length}
-          {remaining > 0 && <span> · 미입력 {remaining}개 반</span>}
-        </p>
+        <p>{remaining ? `${data.length}개 반 중 ${remaining}개 반이 입력 전이에요.` : `${data.length}개 반 모두 입력했어요.`}</p>
       </div>
     );
   }
@@ -86,7 +83,7 @@ function RecentPrayers({ classes, sunday, cache }: { classes: Cls[]; sunday: str
   return <p>{data.count ? `최근 7일 새 기도 ${data.count}개${data.limited ? ' 이상' : ''}` : '새 기도 없음'}</p>;
 }
 
-type HomeProps = Pick<TeacherTabProps, 'teacher' | 'thisSunday'> & { prayerCache: HomePrayerCache };
+type HomeProps = Pick<TeacherTabProps, 'teacher' | 'thisSunday'> & { prayerCache: HomePrayerCache; sundayLabel: string };
 
 export function HomeTab(props: HomeProps) {
   const church = useLoader(useCallback(() => getChurchInfo(db), []));
@@ -94,13 +91,13 @@ export function HomeTab(props: HomeProps) {
   const scope = JSON.stringify([props.thisSunday, props.teacher.role, props.teacher.classIds]);
   return (
     <>
-      <ThemeVerseHero loading={church.loading} motto={church.data?.motto} />
+      <ThemeVerseHero compact loading={church.loading} motto={church.data?.motto} />
       <WeeklyOverview key={scope} {...props} />
     </>
   );
 }
 
-function WeeklyOverview({ teacher, thisSunday, prayerCache }: HomeProps) {
+function WeeklyOverview({ teacher, thisSunday, prayerCache, sundayLabel }: HomeProps) {
   const bulletin = useLoader(useCallback(() => getBulletin(db, thisSunday), [thisSunday]));
   const classes = useMyClasses(teacher);
   const available = classes.error ? undefined : classes.data;
@@ -108,14 +105,14 @@ function WeeklyOverview({ teacher, thisSunday, prayerCache }: HomeProps) {
   const classStatus = classes.error ? '불러오지 못했어요' : classes.data ? empty : '불러오는 중이에요';
   return (
     <section className={s.overview}>
-      <header><h2>이번 주 한눈에</h2><p>{formatMonthDay(thisSunday)} 주일</p></header>
+      <header><h2>이번 주 한눈에</h2><p>{sundayLabel}</p></header>
       {classes.data?.length === 0 && !classes.error && (
         teacher.role === 'admin'
           ? <a className={s.manage} href={teacherHref('admin', 'classes')}>반 만들기</a>
           : <p>관리자에게 담당 반을 정해 달라고 해 주세요.</p>
       )}
       <div className={s.grid}>
-        <OverviewLink tab="attendance" title="우리 반 출석" icon="attendance">
+        <OverviewLink tab="attendance" title={teacher.role === 'admin' ? '전체 출석' : '우리 반 출석'} icon="attendance">
           {available?.length ? <Attendance classes={available} sunday={thisSunday} /> : <p>{classStatus}</p>}
         </OverviewLink>
         <OverviewLink tab="bulletin" title="이번 주 주보" icon="bulletin">

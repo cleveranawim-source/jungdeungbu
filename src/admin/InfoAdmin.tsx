@@ -86,7 +86,7 @@ export function InfoAdmin() {
       setSavedRows(saved);
       setChecked(false);
       setPending(null);
-      show('저장했어요');
+      show('모든 주보에 반영했어요');
     } catch (e) {
       show(describeError(e), 'error');
     } finally {
@@ -175,7 +175,8 @@ export function InfoAdmin() {
               value={form.placeName}
               onChange={(e) => update({ placeName: e.target.value })}
             />
-            <Field
+            <TextArea
+              rows={2}
               label="주소"
               autoComplete="off"
               value={form.address}
@@ -258,7 +259,7 @@ export function InfoAdmin() {
         }
       >
         <Button busy={busy} disabled={!dirty} onClick={save}>
-          저장
+          모든 주보에 반영
         </Button>
       </EditorBar>
     </div>

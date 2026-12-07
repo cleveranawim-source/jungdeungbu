@@ -192,7 +192,7 @@ function Roll({
                     {birthday && <Icon name="cake" size={16} label="생일 주간" />}
                     {streak >= 4 && (
                       <span>
-                        <span aria-hidden="true">{streak}주</span>
+                        <span aria-hidden="true">{streak}주 연속</span>
                         <span className="sr-only">{streak}주 연속 출석</span>
                       </span>
                     )}

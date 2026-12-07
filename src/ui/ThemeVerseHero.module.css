@@ -66,3 +66,12 @@
   .words { max-width: calc(100% - 80px); }
   .art > span { width: 112px; height: 208px; right: -46px; top: 8px; }
 }
+
+.compact .heading { min-height: 92px; padding: var(--space-3) var(--space-4); }
+.compact .label { margin-bottom: var(--space-1); }
+.compact .words h2 { font-size: var(--text-2xl); }
+.compact .subtitle { margin-top: var(--space-1); }
+.compact .verse { padding: var(--space-3) var(--space-4); }
+.compact .verse blockquote { font-size: var(--text-md); line-height: 1.5; max-width: 50ch; }
+.compact .verse figcaption { margin-top: var(--space-1); }
+.compact.pending .verse { min-height: 130px; }

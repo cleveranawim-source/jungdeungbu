@@ -4,7 +4,7 @@
   margin: 0 auto;
   padding: calc(var(--safe-top) + var(--space-6)) var(--gutter) var(--space-8);
 }
-.withTabBar { padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + var(--space-7)); }
+.withTabBar { padding-bottom: calc(var(--nav-bottom) + var(--safe-bottom) + var(--space-7)); }
 
 .head {
   display: flex;

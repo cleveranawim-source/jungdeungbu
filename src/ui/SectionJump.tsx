@@ -11,7 +11,7 @@ export function SectionJump({ items }: { items: { id: string; label: string }[] 
   }
   return (
     <nav className={s.nav} aria-label="주보 안에서 이동">
-      {items.map((item) => <button key={item.id} type="button" className={s.button} onClick={() => jump(item.id)}>{item.label}</button>)}
+      {items.map((item) => <button key={item.id} type="button" className={s.button} onClick={() => jump(item.id)}><span aria-hidden="true">↓</span> {item.label}</button>)}
     </nav>
   );
 }

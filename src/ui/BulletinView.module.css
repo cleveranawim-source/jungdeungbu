@@ -18,6 +18,7 @@
 .order thead th:last-child { text-align: right; }
 .order th:first-child { padding-left: 0; }
 .order td:last-child, .order th:last-child { padding-right: 0; }
+.range { display: inline-block; max-width: 100%; }
 .star { color: var(--accent-text); }
 .note { color: var(--muted); font-size: var(--text-sm); margin-top: var(--space-3); }
 .sermonLink { font-weight: var(--weight-bold); display: inline-flex; min-width: var(--touch-min); min-height: var(--touch-min); align-items: center; border-radius: var(--radius-sm); }
@@ -44,3 +45,14 @@
 .classCounts thead th { font-size: var(--text-xs); font-weight: var(--weight-medium); color: var(--muted); }
 @media (min-width: 600px) { .paper { padding: var(--space-6); } }
 @media (min-width: 900px) { .layout:has(.aside) { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); gap: var(--space-6); align-items: start; } }
+
+@media (max-width: 599px) {
+  .order th, .order td, .order .who, .order thead th:last-child { text-align: left; word-break: keep-all; }
+  .order th:first-child { position: relative; padding-left: .72em; }
+  .order .star { position: absolute; left: 0; }
+  .typeCol { width: 26%; }
+  .personCol { width: 28%; }
+}
+@media (min-width: 900px) and (min-height: 500px) {
+  .aside { position: sticky; top: calc(var(--touch) + var(--space-6)); max-height: calc(100dvh - var(--touch) - var(--space-8)); overflow-y: auto; padding: var(--space-1); }
+}

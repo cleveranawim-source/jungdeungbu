@@ -1,7 +1,7 @@
 /* 탭 바 바로 위에 붙는 저장 줄. 내용 흐름 안의 마지막 요소라 맨 아래까지 스크롤하면 제자리에 앉고 아무것도 가리지 않는다 */
 .bar {
   position: sticky;
-  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + var(--space-3));
+  bottom: calc(var(--nav-bottom) + var(--safe-bottom) + var(--space-3));
   z-index: var(--z-bar);
   display: flex;
   flex-direction: column;
@@ -23,7 +23,8 @@
   font-size: var(--text-sm);
   line-height: var(--leading-tight);
 }
-.state > svg { color: var(--ok); }
+.stateLabel { display: inline-flex; align-items: center; gap: var(--space-2); }
+.stateLabel > svg { color: var(--ok); }
 .dot {
   width: 10px;
   height: 10px;
@@ -109,3 +110,8 @@
 
 .errorJump { min-height:var(--touch-min); border:0; border-radius:var(--radius-sm); padding:var(--space-2); background:var(--danger-soft); color:var(--danger); font:inherit; font-size:var(--text-sm); font-weight:var(--weight-bold); text-align:left; cursor:pointer; }
 .recoveredText strong { display:block; font-weight:var(--weight-medium); margin-top:var(--space-1); }
+.buttons > span > button { width: 100%; }
+.buttons:has(> [role="group"]) { grid-auto-flow: row; }
+/* 게시를 확인하는 동안은 그 선택과 취소만 한 줄에 둔다. */
+.buttons:has(> [role="group"]) > button,
+.bar:has(> .buttons > [role="group"]) .note { display: none; }

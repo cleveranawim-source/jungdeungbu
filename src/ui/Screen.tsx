@@ -1,5 +1,13 @@
-import type { ReactNode } from 'react';
+import { Fragment, useSyncExternalStore, type ReactNode } from 'react';
 import s from './Screen.module.css';
+
+const wideMenu = () => matchMedia('(min-width: 900px)');
+function subscribeMenu(callback: () => void) {
+  const query = wideMenu();
+  query.addEventListener('change', callback);
+  return () => query.removeEventListener('change', callback);
+}
+const menuAtTop = () => wideMenu().matches;
 
 export interface ScreenProps {
   /** 화면 제목(h1, 프리텐다드). 한 화면에 하나. */
@@ -17,21 +25,22 @@ export interface ScreenProps {
 
 /** 기본 640px, 읽기 화면은 넓을 때 1080px. 안전 영역과 탭 바 여백을 마련해요. */
 export function Screen({ title, sub, actions, tabBar, layout = 'default', children }: ScreenProps) {
-  return (
-    <>
-      <div className={[s.screen, layout === 'reading' && s.reading, layout === 'admin' && s.admin, tabBar && s.withTabBar].filter(Boolean).join(' ')}>
-        {(title || actions) && (
-          <header className={s.head}>
-            <div className={s.titles}>
-              {title && <h1>{title}</h1>}
-              {sub && <p className={s.sub}>{sub}</p>}
-            </div>
-            {actions && <div className={s.actions}>{actions}</div>}
-          </header>
-        )}
-        <main className={s.main}>{children}</main>
-      </div>
-      {tabBar}
-    </>
+  const wide = useSyncExternalStore(subscribeMenu, menuAtTop);
+  // 같은 키의 메뉴와 본문을 재배치해 너비가 바뀌어도 입력 상태와 현재 탭 초점을 보존한다.
+  const menu = <Fragment key="menu">{tabBar}</Fragment>;
+  const content = (
+    <div key="screen" className={[s.screen, layout === 'reading' && s.reading, layout === 'admin' && s.admin, tabBar && s.withTabBar].filter(Boolean).join(' ')}>
+      {(title || actions) && (
+        <header className={s.head}>
+          <div className={s.titles}>
+            {title && <h1>{title}</h1>}
+            {sub && <p className={s.sub}>{sub}</p>}
+          </div>
+          {actions && <div className={s.actions}>{actions}</div>}
+        </header>
+      )}
+      <main className={s.main}>{children}</main>
+    </div>
   );
+  return wide ? [menu, content] : [content, menu];
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { teacherHref } from '../app/router';
 import { useLoader } from '../app/useLoader';
 import {
@@ -15,6 +15,7 @@ import { db } from '../lib/firebase';
 import { EMPTY_BULLETIN_EXTRAS, type Bulletin, type BulletinEditStatus } from '../types';
 import { AnnouncementList } from '../ui/AnnouncementList';
 import { Button, LinkButton } from '../ui/Button';
+import { ConfirmAction } from '../ui/ConfirmAction';
 import { Disclosure } from '../ui/Disclosure';
 import { Field, TextArea } from '../ui/Field';
 import { LoadError } from '../ui/LoadError';
@@ -69,6 +70,8 @@ export function BulletinEditor({
   const [focusBad, setFocusBad] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
+  const publishedLink = useRef<HTMLAnchorElement>(null);
+  const statusId = useId();
   const refocusTitle = useRef(false);
   const now = useNow();
   useEffect(() => {
@@ -143,6 +146,16 @@ export function BulletinEditor({
       titleRef.current?.focus();
     }
   }, [busy]);
+  useEffect(() => {
+    function shortcut(e: KeyboardEvent) {
+      if ((!e.metaKey && !e.ctrlKey) || e.altKey || e.shiftKey || e.code !== 'KeyS') return;
+      e.preventDefault();
+      if (e.isComposing || e.keyCode === 229 || rootRef.current?.querySelector('[data-confirm-action]:not([hidden] *)')) return;
+      if (!e.repeat && !busy && loaded && draft.value && !draft.pending && (draft.dirty || meta.status === 'new')) void save(false);
+    }
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  }, [busy, loaded, draft, meta.status, save]);
   const form = draft.value;
   if (!loaded || !form)
     return one.error && !one.loading ? (
@@ -279,21 +292,17 @@ export function BulletinEditor({
               <Button
                 variant="secondary"
                 size="sm"
+                aria-describedby={!source ? 'previous-bulletin-reason' : undefined}
                 disabled={!source || busy !== null}
                 onClick={() => source && copyFrom(source)}
               >
                 지난 주에서 가져오기
               </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                busy={busy === 'template'}
-                disabled={busy !== null}
-                onClick={saveAsTemplate}
-              >
-                기본 순서 저장
-              </Button>
+              <ConfirmAction key={date} tone="action" quiet label="기본 순서 저장"
+                message={`다음 새 주보부터 이 ${read.doc.order.length}줄로 시작해요. 기본 순서를 바꿀까요?`}
+                confirmLabel="기본 순서로 적용" disabled={busy !== null && busy !== 'template'} onConfirm={saveAsTemplate} />
             </div>
+            {!source && <p id="previous-bulletin-reason" className={s.hint}>{past.loading ? '지난 주보를 찾고 있어요.' : past.error ? '지난 주보를 불러오지 못했어요.' : '이 날짜보다 앞서 게시한 주보가 없어 가져올 순서가 없어요.'}</p>}
             {copied?.date === date && (
               <p role="status" className={s.note}>
                 {formatMonthDay(copied.from)} 주보의 순서와 찬양을 가져왔어요.
@@ -399,9 +408,12 @@ export function BulletinEditor({
         </EditorLayout>
       </div>
       <EditorBar
+        statusId={statusId}
         dirty={draft.dirty}
         note={
-          hasPublished
+          meta.status === 'published' && !draft.dirty
+            ? <LinkButton ref={publishedLink} variant="ghost" size="sm" href={teacherHref('bulletin', date)}>학생 화면으로 보기</LinkButton>
+            : hasPublished
             ? '초안 저장은 학생이 보는 주보를 바꾸지 않아요.'
             : '게시해야 학생에게 보여요.'
         }
@@ -418,14 +430,19 @@ export function BulletinEditor({
         <Button
           variant="secondary"
           busy={busy === 'draft'}
-          disabled={busy !== null}
+          disabled={(busy !== null && busy !== 'draft') || (!draft.dirty && meta.status !== 'new')}
+          aria-describedby={!draft.dirty && meta.status !== 'new' ? statusId : undefined}
+          aria-keyshortcuts="Control+S Meta+S"
           onClick={() => save(false)}
         >
           초안 저장
         </Button>
-        <Button busy={busy === 'publish'} disabled={busy !== null} onClick={() => save(true)}>
-          게시
-        </Button>
+        <ConfirmAction key={date} tone="action" label="게시"
+          message="학생 화면에 바로 보여요. 게시할까요?" confirmLabel="지금 게시하기"
+          disabled={(busy !== null && busy !== 'publish') || (meta.status === 'published' && !draft.dirty)}
+          describedBy={meta.status === 'published' && !draft.dirty ? statusId : undefined}
+          successFocus={publishedLink}
+          onConfirm={() => save(true)} />
       </EditorBar>
     </div>
   );

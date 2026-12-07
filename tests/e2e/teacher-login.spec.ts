@@ -95,6 +95,8 @@ test('로그아웃하면 이 기기의 Firestore 캐시를 비우고, 다시 로
   await page.evaluate(() => localStorage.setItem('jdb:lastStudentToken', 'logoutCacheToken_00001'));
 
   // 로그아웃은 캐시를 지운 뒤 화면을 새로 불러온다
+  await expect(page.getByRole('button', { name: '로그아웃', exact: true })).toHaveCount(0);
+  await page.getByRole('tab', { name: '관리', exact: true }).click();
   await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: '로그아웃' }).click()]);
   await expect(page.getByRole('button', { name: '에뮬레이터 로그인' })).toBeVisible();
   await expect(page).toHaveURL(/#\/t$/);
@@ -129,12 +131,18 @@ test('저장되지 않은 출석이 있으면 로그아웃하지 않고 안내, 
   await sky.click();
   await expect(sky).toHaveAttribute('aria-pressed', 'true');
 
+  await expect(page.getByRole('button', { name: '로그아웃', exact: true })).toHaveCount(0);
+  await page.getByRole('tab', { name: '관리', exact: true }).click();
   await page.getByRole('button', { name: '로그아웃' }).click();
   const notice = page.getByRole('alert').filter({ hasText: '아직 저장되지 않은 출석이 있어요. 연결된 뒤 다시 로그아웃해 주세요' });
   await expect(notice).toBeVisible({ timeout: 10000 });
   // 아직 로그인된 채: 탭 바와 찍은 출석이 그대로
   await expect(page.getByRole('tablist', { name: '교사 메뉴' })).toBeVisible();
+  await page.getByRole('tab', { name: '출석' }).click();
   await expect(sky).toHaveAttribute('aria-pressed', 'true');
+  await expect(notice).toBeVisible();
+  expect(await notice.evaluate(el => el === document.querySelector('main')?.firstElementChild)).toBe(true);
+  await expect(page.getByRole('button', { name: '로그아웃', exact: true })).toHaveCount(0);
   await expect(notice.getByRole('button', { name: '저장 안 하고 로그아웃' })).toBeVisible();
 
   // 연결이 돌아왔다 → 다시 시도 → 로그아웃(새로 불러오기)

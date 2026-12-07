@@ -54,3 +54,12 @@
 .tab[aria-selected='true']::after { transform: scaleX(1); }
 .tab:active .icon { transform: scale(0.9); }
 .icon { display: grid; transition: transform var(--dur-press) var(--ease-out); }
+
+@media (min-width: 900px) {
+  .bar { position: sticky; top: 0; bottom: auto; border-top: 0; border-bottom: 1px solid var(--line-strong); padding-bottom: 0; }
+  .list { max-width: var(--reading-layout-max); padding-inline: var(--space-7); }
+  .tab { flex-direction: row; gap: var(--space-2); font-size: var(--text-sm); }
+  .tab::after { bottom: 0; width: 40px; margin-left: -20px; }
+  /* 오프라인이면 그 안내가 위에 붙고 메뉴는 자연스럽게 스크롤된다. */
+  [role='status']:not(:empty) + .bar { position: static; }
+}

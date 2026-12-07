@@ -200,8 +200,8 @@ try {
     if(full) await p.setViewportSize(vp);
    };
    const anon=await browser.newContext(opts); const a=await anon.newPage();
+   await a.goto('#/'); await shot(a,'landing');
    if(width===390) {
-    await a.goto('#/'); await shot(a,'landing');
     await a.goto('#/s/abc'); await shot(a,'invalid');
    }
    await a.goto('#/t'); await shot(a,'login');
