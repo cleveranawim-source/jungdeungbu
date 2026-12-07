@@ -28,7 +28,7 @@ test('360px 첫 화면에 표어·말씀 전체와 장절이 있고 이번 주�
   const next = page.getByRole('heading', { name: '이번 주 주보가 아직 없어요' });
   await expect(next).toBeVisible();
   await expect(page.getByRole('button', { name: '이번 주 소식' })).toHaveCount(0);
-  await expect(page.getByRole('region', { name: '이번 주 소식' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: '이번 주 소식' })).toHaveCount(0);
   const nav = await page.getByRole('tablist').boundingBox();
   const citation = await face.getByText(motto.ref).boundingBox();
   expect(citation!.y + citation!.height).toBeLessThan(nav!.y);

@@ -288,7 +288,7 @@ test('360px 다크 모드에서도 순서 아래 내용과 오른쪽 담당을 �
   await expect(page.getByRole('table', { name: '예배 순서' })).toContainText('함께 걷는 한 주');
   await closeStory(page);
   await expect(last).toBeFocused();
-  await expect(page).toHaveURL(new RegExp('/bulletin$'));
+  await expect(page).toHaveURL(url => url.hash === `#/s/${TOKEN}/bulletin`);
   await expect(page.getByRole('button', { name: /주일 주보 열기$/ })).toHaveAccessibleName(
     formatMonthDay(THIS_SUNDAY) + ' 주일 주보 열기',
   );
@@ -364,6 +364,19 @@ test('옆을 누르거나 가로로 밀어 이동하고 재생 중 꾹 누르면
   const bounds = (await stage.boundingBox())!;
   const spot = (fraction: number) => bounds.x + bounds.width * fraction;
   const y = bounds.y + bounds.height * .54;
+  const line = await stage.getByRole('blockquote').locator('p').evaluate(el => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const first = range.getClientRects()[0];
+    return { x: first.x + 2, y: first.y + first.height / 2, width: first.width };
+  });
+  await page.mouse.move(line.x, line.y);
+  await page.mouse.down();
+  await page.mouse.move(line.x + line.width * .72, line.y, { steps: 8 });
+  await page.mouse.up();
+  expect(await page.evaluate(() => window.getSelection()?.toString().trim())).toBeTruthy();
+  await expect(stage).toHaveAttribute('data-story', 'cover');
+
   await page.mouse.click(spot(.88), y);
   await expect(stage).toHaveAttribute('data-story', 'order');
   await page.keyboard.press('ArrowRight');
@@ -438,9 +451,11 @@ test('읽기 주소를 닫고 지난 호를 다녀오면 이번 호 목록과 �
   await expect(page).toHaveURL(url => url.hash === base);
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  await page.goto(base + '/unknown');
-  await expect(launcher).toBeVisible();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  for (const path of ['/unknown', '/read/extra']) {
+    await page.goto(base + path);
+    await expect(launcher).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  }
 });
 
 
@@ -467,4 +482,23 @@ test('열린 교사 주보 안에서 공유 실패 알림과 오프라인 상태
   await context.setOffline(true);
   await expect(dialog.getByRole('status').filter({ hasText: '오프라인이에요' })).toBeVisible();
   await context.setOffline(false);
+});
+
+test('복귀할 홈 링크가 사라진 뒤 다음 이동까지 초점 요청이 남지 않는다', async ({ page }) => {
+  await seedFull();
+  await page.goto(`#/s/${TOKEN}`);
+  const opener = page.getByRole('link', { name: '이번 주 주보 보기' });
+  await opener.click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  const publish = (published: boolean) => seed(db =>
+    setDoc(doc(db, 'bulletins', THIS_SUNDAY), { published }, { merge: true }));
+  await publish(false);
+  await closeStory(page);
+  await expect(page.getByRole('heading', { name: '이번 주 주보가 아직 없어요' })).toBeVisible();
+  await page.getByRole('tab', { name: '나', exact: true }).click();
+  await publish(true);
+  const home = page.getByRole('tab', { name: '홈' });
+  await home.click();
+  await expect(opener).toBeVisible();
+  await expect(home).toBeFocused();
 });

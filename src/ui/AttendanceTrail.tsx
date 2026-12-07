@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useReducedMotion } from './useReducedMotion';
 import { Atlas, Chapel, Pine } from './Atlas';
 import s from './AttendanceTrail.module.css';
 
@@ -24,6 +25,7 @@ const paths = [
 ];
 
 export function AttendanceTrail({ weeks, landscape = false }: { weeks: number; landscape?: boolean }) {
+  const reduce = useReducedMotion();
   const [play, setPlay] = useState(0);
   const recent = plots.slice(0, weeks);
   // 한두 조각도 한가운데 보이게 놓인 땅의 범위로 화각을 정한다.
@@ -43,7 +45,7 @@ export function AttendanceTrail({ weeks, landscape = false }: { weeks: number; l
             '함께 걸을 길'
           )}
         </h2>
-        {weeks > 0 && <button onClick={() => setPlay((p) => p + 1)}>다시 보기 <span aria-hidden="true">↻</span></button>}
+        {weeks > 0 && !reduce && <button onClick={() => setPlay((p) => p + 1)}>다시 보기 <span aria-hidden="true">↻</span></button>}
       </div>
       {weeks ? (
         <svg

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BULLETIN_BRAND } from '../app/brand';
 import type { Announcement, ChurchInfo, MemberInfo, Sermon, WithId } from '../types';
 import { BulletinView } from '../ui/BulletinView';
@@ -22,6 +22,10 @@ export function BulletinPreview({
 }) {
   const [open, setOpen] = useState(() => window.matchMedia('(min-width: 1100px)').matches);
   const [focusOnOpen, setFocusOnOpen] = useState(false);
+  useEffect(() => {
+    // 열기를 누른 그 렌더에만 초점을 요청한다. 이후 입력 오류가 풀릴 때 편집 초점을 빼앗지 않는다.
+    if (focusOnOpen) setFocusOnOpen(false);
+  }, [focusOnOpen]);
   const [publicPreview, setPublicPreview] = useState(false);
   return (
     <div className={s.reviewPanel}>

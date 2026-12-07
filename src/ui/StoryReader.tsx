@@ -1,10 +1,11 @@
 import {
-  useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, useSyncExternalStore,
+  useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState,
   type PointerEvent, type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
 import { focusReturningLauncher, type bulletinStoryRoute } from '../app/storyOrigin';
 import { useToast } from '../app/Toast';
+import { useReducedMotion } from './useReducedMotion';
 import { Atlas } from './Atlas';
 import s from './StoryReader.module.css';
 
@@ -12,14 +13,6 @@ export interface StoryPage {
   key: string;
   title: string;
   content: ReactNode;
-}
-
-const reducedQuery = '(prefers-reduced-motion: reduce)';
-const reduced = () => matchMedia(reducedQuery).matches;
-function subscribeMotion(notify: () => void) {
-  const media = matchMedia(reducedQuery);
-  media.addEventListener('change', notify);
-  return () => media.removeEventListener('change', notify);
 }
 
 interface ReaderProps {
@@ -66,7 +59,7 @@ function StoryStage({ pages, embedded, focusOnOpen, showDraft, close }: Omit<Rea
   const [position, setPosition] = useState({ key: 'cover', preceding: [] as string[] });
   const [playing, setPlaying] = useState(false);
   const [held, setHeld] = useState(false);
-  const reduce = useSyncExternalStore(subscribeMotion, reduced);
+  const reduce = useReducedMotion();
   const { setStoryHost } = useToast();
   const dialog = useRef<HTMLDialogElement>(null);
   const stage = useRef<HTMLElement>(null);

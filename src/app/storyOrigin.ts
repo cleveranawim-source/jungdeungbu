@@ -32,7 +32,8 @@ export function focusReturningLauncher(button: HTMLButtonElement | null) {
 
 export function bulletinStoryRoute(base: string, sub?: string) {
   return {
-    open: sub === 'read' || (sub !== undefined && isDateId(sub)),
+    open: (sub === 'read' || (sub !== undefined && isDateId(sub))) &&
+      location.hash.replace(/\/+$/, '') === base + '/' + sub,
     launch() {
       const to = base + '/read';
       origin = { from: location.hash, to, launcher: true };
