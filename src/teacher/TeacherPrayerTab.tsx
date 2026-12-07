@@ -167,7 +167,6 @@ function PrayerSection({
               <ConfirmAction
                 quiet
                 label="삭제"
-                icon="trash"
                 message={confirmMessage}
                 confirmLabel="삭제하기"
                 onConfirm={() => onDelete(p)}

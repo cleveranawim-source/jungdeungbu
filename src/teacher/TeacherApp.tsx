@@ -8,7 +8,7 @@ import { teacherHref } from '../app/router';
 import { TabBar, type TabItem } from '../app/TabBar';
 import { describeError, useToast } from '../app/Toast';
 import { useAuthRole, type AuthUser } from '../app/useAuthRole';
-import { useTodaySunday } from '../app/useTodaySunday';
+import { useChurchDay } from '../app/useTodaySunday';
 import { inAppBrowser, isAndroidKakao, kakaoOpenExternalHref } from '../lib/inAppBrowser';
 import type { Teacher } from '../types';
 import { Button, LinkButton } from '../ui/Button';
@@ -347,7 +347,7 @@ function Ready({
   const teacherName = withTitle(teacher.name, teacher.title);
   const section = current.key === 'admin' ? findAdminSection(sub) : undefined;
   // "이번 주" = 가장 가까운 주일. 날이 바뀌거나 화면이 다시 보일 때만 다시 계산
-  const thisSunday = useTodaySunday();
+  const { sunday: thisSunday, greeting } = useChurchDay();
   const props: TeacherTabProps = { uid: user.uid, teacher, thisSunday, sub };
   const navigate = useGuardedNavigate();
 
@@ -371,7 +371,7 @@ function Ready({
     <Screen
       layout={current.key === 'admin' ? 'admin' : 'reading'}
       title={isHome ? `${teacherName}, 반가워요` : section?.label ?? current.label}
-      sub={isHome ? '이번 주도 함께 예배해요.' : undefined}
+      sub={isHome ? greeting : undefined}
       tabBar={
         <TabBar
           items={items}

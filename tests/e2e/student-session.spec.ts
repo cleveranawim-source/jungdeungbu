@@ -131,7 +131,7 @@ test('홈 화면 앱처럼 링크 없이 첫 화면으로 열면 "내 화면 열
   await page.goto('#/');
   await page.getByRole('button', { name: '다른 링크로 들어왔어요' }).click();
   await expect(page.getByRole('link', { name: '내 화면 열기' })).toHaveCount(0);
-  await expect(page.getByText('학생은 선생님이 보내준 링크로 들어와요')).toBeVisible();
+  await expect(page.getByText('학생은 선생님이 보내준 링크로 들어와요', { exact: false })).toContainText('링크를 잃어버렸다면 반 선생님께 말해 주세요.');
   await page.reload();
   await expect(page.getByRole('link', { name: '내 화면 열기' })).toHaveCount(0);
 });

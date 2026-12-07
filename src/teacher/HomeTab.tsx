@@ -46,9 +46,7 @@ function Attendance({ classes, sunday }: { classes: Cls[]; sunday: string }) {
     return (
       <div className={s.totals}>
         <p>전체 <strong>{present} / {total}명</strong></p>
-        <p>출석 입력한 반 {recordedClasses} / {data.length}
-          {remaining > 0 && <span> · 미입력 {remaining}개 반</span>}
-        </p>
+        <p>{remaining ? `${data.length}개 반 중 ${remaining}개 반이 입력 전이에요.` : `${data.length}개 반 모두 입력했어요.`}</p>
       </div>
     );
   }
@@ -115,7 +113,7 @@ function WeeklyOverview({ teacher, thisSunday, prayerCache }: HomeProps) {
           : <p>관리자에게 담당 반을 정해 달라고 해 주세요.</p>
       )}
       <div className={s.grid}>
-        <OverviewLink tab="attendance" title="우리 반 출석" icon="attendance">
+        <OverviewLink tab="attendance" title={teacher.role === 'admin' ? '전체 출석' : '우리 반 출석'} icon="attendance">
           {available?.length ? <Attendance classes={available} sunday={thisSunday} /> : <p>{classStatus}</p>}
         </OverviewLink>
         <OverviewLink tab="bulletin" title="이번 주 주보" icon="bulletin">

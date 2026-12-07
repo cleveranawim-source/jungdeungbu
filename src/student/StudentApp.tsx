@@ -4,7 +4,7 @@ import { InvalidLink } from '../app/InvalidLink';
 import { studentHref, type StudentTab } from '../app/router';
 import { TabBar, type TabItem } from '../app/TabBar';
 import { useLoader } from '../app/useLoader';
-import { useTodaySunday } from '../app/useTodaySunday';
+import { useChurchDay } from '../app/useTodaySunday';
 import { getStudent } from '../data/students';
 import { db } from '../lib/firebase';
 import { clearLastStudentToken, setLastStudentToken } from '../lib/lastStudentToken';
@@ -43,7 +43,7 @@ export function StudentApp({ token, tab, sub }: StudentAppProps) {
   } = useLoader(useCallback(() => getStudent(db, token), [token]));
   const session = useStudentSession(token, student?.active === true);
   // "이번 주" = 가장 가까운 주일. 날이 바뀌거나 화면이 다시 보일 때만 다시 계산
-  const sundayId = useTodaySunday();
+  const { sunday: sundayId, greeting } = useChurchDay();
 
   // 홈 화면 앱(start_url)이 링크를 잃어도 랜딩에서 다시 들어오게 기억한다. 닫힌 링크면 잊는다.
   // 선생님 기기(등록된 교사가 학생 링크를 열어 봄)에서는 기억하지 않는다: 공용 기기에 학생 링크를 남기지 않게.
@@ -93,7 +93,7 @@ export function StudentApp({ token, tab, sub }: StudentAppProps) {
   return (
     <Screen
       title={current.key === 'home' ? `${student.name}, 반가워요` : current.label}
-      sub={current.key === 'home' ? '함께 예배하는 주일이에요.' : undefined}
+      sub={current.key === 'home' ? greeting : undefined}
       layout="reading"
       tabBar={
         <TabBar

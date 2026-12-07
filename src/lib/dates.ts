@@ -2,7 +2,7 @@ const DATE_ID_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-function fromDateId(id: string): Date {
+export function fromDateId(id: string): Date {
   const [y, m, d] = id.split('-').map(Number);
   return new Date(y, m - 1, d);
 }
@@ -91,4 +91,11 @@ export function formatAgo(atMs: number, nowMs: number): string {
   const day = Math.floor(hr / 24);
   if (day < 7) return `${day}일 전`;
   return formatMonthDay(toDateId(new Date(atMs)));
+}
+
+export function homeGreeting(today: Date): string {
+  const weekday = today.getDay();
+  if (weekday === 0) return '오늘은 함께 예배하는 주일이에요.';
+  const next = addDays(today, 7 - weekday);
+  return `다음 주일은 ${formatMonthDay(toDateId(next))}이에요.`;
 }

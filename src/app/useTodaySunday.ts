@@ -1,7 +1,7 @@
 // "이번 주" 주일(yyyy-mm-dd). 화면이 열려 있는 동안은 고정이지만, 날이 바뀌거나
 // 잠들었던 화면이 다시 보이면(휴대폰을 다시 켬) 다시 계산한다. 같은 값이면 다시 그리지 않는다.
 import { useEffect, useState } from 'react';
-import { nearestSunday, toDateId } from '../lib/dates';
+import { fromDateId, homeGreeting, nearestSunday, toDateId } from '../lib/dates';
 
 /** 지금 시각의 "이번 주" 주일 ID. */
 export function sundayIdAt(now: Date): string {
@@ -14,13 +14,13 @@ export function msUntilNextDay(now: Date): number {
   return next.getTime() - now.getTime() + 1000;
 }
 
-export function useTodaySunday(): string {
-  const [id, setId] = useState(() => sundayIdAt(new Date()));
+export function useChurchDay() {
+  const [id, setId] = useState(() => toDateId(new Date()));
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const refresh = () => {
-      setId(sundayIdAt(new Date()));
+      setId(toDateId(new Date()));
       clearTimeout(timer);
       timer = setTimeout(refresh, msUntilNextDay(new Date()));
     };
@@ -33,5 +33,6 @@ export function useTodaySunday(): string {
     };
   }, []);
 
-  return id;
+  const today = fromDateId(id);
+  return { sunday: sundayIdAt(today), greeting: homeGreeting(today) };
 }

@@ -60,19 +60,7 @@
   align-items: center;
   gap: var(--space-2);
 }
-.student {
-  display: flex;
-  gap: var(--space-3);
-  align-items: center;
-  padding: var(--space-5);
-  background: var(--community-bg);
-  color: var(--community-ink);
-  border-radius: var(--radius-lg);
-}
-.studentMark {
-  display: grid;
-  flex-shrink: 0;
-}
+.student { color: var(--ink); line-height: var(--leading-body); }
 @media (min-width: 900px) {
   .page {
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);

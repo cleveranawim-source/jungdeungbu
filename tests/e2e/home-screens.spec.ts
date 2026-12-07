@@ -117,10 +117,9 @@ test('세 반을 보는 관리자는 첫 화면에서 전체 출석·입력한 �
     }
   });
   await loginAsEmu(page, email, '한이솔');
-  const attendance = page.getByRole('link', { name: /우리 반 출석/ });
+  const attendance = page.getByRole('link', { name: /전체 출석/ });
   await expect(attendance).toContainText('전체 1 / 2명');
-  await expect(attendance).toContainText('출석 입력한 반 2 / 3');
-  await expect(attendance).toContainText('미입력 1개 반');
+  await expect(attendance).toContainText('3개 반 중 1개 반이 입력 전이에요.');
   await expect(attendance).not.toContainText('새봄');
   const prayer = page.getByRole('link', { name: /새 기도 제목/ });
   await expect(prayer).toContainText('새 기도 없음');
