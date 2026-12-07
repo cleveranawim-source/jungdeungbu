@@ -218,6 +218,7 @@ test('지난 주 가져오기는 순서·찬양만, 기본 순서는 일어서�
   await page.getByRole('button', { name: '기본 순서 저장', exact: true }).click();
   await page.getByRole('button', { name: '기본 순서로 적용' }).click();
   await expectToast(page, '기본 순서를 저장했어요');
+  await expect(page.getByRole('button', { name: '기본 순서 저장', exact: true })).toBeFocused();
   await page.getByRole('button', { name: '초안 저장', exact: true }).click();
   await expectToast(page, '초안을 저장했어요');
   await page.getByRole('group', { name: '주보 날짜' }).getByRole('button', { name: '다음 주일' }).click();

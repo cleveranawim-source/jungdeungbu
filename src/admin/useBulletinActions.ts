@@ -48,11 +48,11 @@ export function useBulletinActions({
           publishedAt: edit?.publishedAt?.toMillis() ?? null,
         };
   const hasPublished = meta.status === 'published' || meta.status === 'published-with-draft';
-  async function save(published: boolean) {
+  async function save(published: boolean): Promise<void | false> {
     const sent = readForm(draft.value!);
     if (sent.errors) {
       focusProblem();
-      return;
+      return false;
     }
     setBusy(published ? 'publish' : 'draft');
     try {
@@ -71,6 +71,7 @@ export function useBulletinActions({
       onSaved(published);
       show(published ? '게시했어요' : '초안을 저장했어요');
     } catch (e) {
+      if (published) throw e;
       show(describeError(e), 'error');
     } finally {
       setBusy(null);
@@ -81,8 +82,6 @@ export function useBulletinActions({
     try {
       await saveTemplate(db, { order: toOrder(draft.value!.order) });
       show('기본 순서를 저장했어요');
-    } catch (e) {
-      show(describeError(e), 'error');
     } finally {
       setBusy(null);
     }

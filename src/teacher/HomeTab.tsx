@@ -6,7 +6,6 @@ import { getBulletin } from '../data/content';
 import { getChurchInfo } from '../data/info';
 import { listClassPrayers, listTeacherPrayers } from '../data/prayers';
 import { listStudents } from '../data/students';
-import { formatMonthDay } from '../lib/dates';
 import { db } from '../lib/firebase';
 import { Icon, type IconName } from '../ui/icons';
 import { ThemeVerseHero } from '../ui/ThemeVerseHero';
@@ -84,7 +83,7 @@ function RecentPrayers({ classes, sunday, cache }: { classes: Cls[]; sunday: str
   return <p>{data.count ? `최근 7일 새 기도 ${data.count}개${data.limited ? ' 이상' : ''}` : '새 기도 없음'}</p>;
 }
 
-type HomeProps = Pick<TeacherTabProps, 'teacher' | 'thisSunday'> & { prayerCache: HomePrayerCache };
+type HomeProps = Pick<TeacherTabProps, 'teacher' | 'thisSunday'> & { prayerCache: HomePrayerCache; sundayLabel: string };
 
 export function HomeTab(props: HomeProps) {
   const church = useLoader(useCallback(() => getChurchInfo(db), []));
@@ -98,7 +97,7 @@ export function HomeTab(props: HomeProps) {
   );
 }
 
-function WeeklyOverview({ teacher, thisSunday, prayerCache }: HomeProps) {
+function WeeklyOverview({ teacher, thisSunday, prayerCache, sundayLabel }: HomeProps) {
   const bulletin = useLoader(useCallback(() => getBulletin(db, thisSunday), [thisSunday]));
   const classes = useMyClasses(teacher);
   const available = classes.error ? undefined : classes.data;
@@ -106,7 +105,7 @@ function WeeklyOverview({ teacher, thisSunday, prayerCache }: HomeProps) {
   const classStatus = classes.error ? '불러오지 못했어요' : classes.data ? empty : '불러오는 중이에요';
   return (
     <section className={s.overview}>
-      <header><h2>이번 주 한눈에</h2><p>{formatMonthDay(thisSunday)} 주일</p></header>
+      <header><h2>이번 주 한눈에</h2><p>{sundayLabel}</p></header>
       {classes.data?.length === 0 && !classes.error && (
         teacher.role === 'admin'
           ? <a className={s.manage} href={teacherHref('admin', 'classes')}>반 만들기</a>

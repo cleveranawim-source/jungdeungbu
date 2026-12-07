@@ -23,7 +23,8 @@
   font-size: var(--text-sm);
   line-height: var(--leading-tight);
 }
-.state > svg { color: var(--ok); }
+.stateLabel { display: inline-flex; align-items: center; gap: var(--space-2); }
+.stateLabel > svg { color: var(--ok); }
 .dot {
   width: 10px;
   height: 10px;

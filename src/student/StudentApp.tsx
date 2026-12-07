@@ -43,7 +43,7 @@ export function StudentApp({ token, tab, sub }: StudentAppProps) {
   } = useLoader(useCallback(() => getStudent(db, token), [token]));
   const session = useStudentSession(token, student?.active === true);
   // "이번 주" = 가장 가까운 주일. 날이 바뀌거나 화면이 다시 보일 때만 다시 계산
-  const { sunday: sundayId, greeting } = useChurchDay();
+  const { sunday: sundayId, greeting, sundayLabel } = useChurchDay();
 
   // 홈 화면 앱(start_url)이 링크를 잃어도 랜딩에서 다시 들어오게 기억한다. 닫힌 링크면 잊는다.
   // 선생님 기기(등록된 교사가 학생 링크를 열어 봄)에서는 기억하지 않는다: 공용 기기에 학생 링크를 남기지 않게.
@@ -84,7 +84,7 @@ export function StudentApp({ token, tab, sub }: StudentAppProps) {
     retrySession: session.retry,
   };
   const body: Record<StudentTab, ReactNode> = {
-    home: <HomeTab {...props} />,
+    home: <HomeTab sundayLabel={sundayLabel} {...props} />,
     bulletin: <BulletinTab {...props} />,
     sermon: <SermonTab {...props} />,
     prayer: <PrayerTab {...props} />,

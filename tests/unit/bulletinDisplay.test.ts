@@ -13,3 +13,11 @@ it('명단은 가운뎃점으로 나누고 호칭과 단체명은 유지한다',
   expect(peopleLabel('예배 인도')).toBe('예배 인도');
   expect(peopleLabel('리조이스 찬양팀')).toBe('리조이스 찬양팀');
 });
+
+it('직분과 단체명이 이어지는 공백은 유지하고 짧은 인명 목록만 나눈다', () => {
+  for (const group of ['예배위원 안내위원', '청년부 대표단', '서기 위원', '한마음 선교회', '새가족 안내팀']) {
+    expect(peopleLabel(group)).toBe(group);
+  }
+  expect(peopleLabel('윤봄 문솔')).toBe('윤봄 · 문솔');
+  expect(peopleLabel('청년부 대표단, 예배위원 안내위원')).toBe('청년부 대표단 · 예배위원 안내위원');
+});

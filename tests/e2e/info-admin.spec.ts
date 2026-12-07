@@ -324,6 +324,7 @@ test('주소는 두 줄에서 늘고 넓은 화면의 위 메뉴와 아래 저�
   const menu = page.getByRole('tablist');
   const address = page.getByLabel('주소', { exact: true });
   await expect(address).toHaveAttribute('rows', '2');
+  await expect(address).toHaveCSS('field-sizing', 'content');
   const short = (await address.boundingBox())!.height;
   await address.fill(Array.from({ length: 7 }, (_, i) => `교회 건물 안내 ${i + 1}`).join('\n'));
   expect((await address.boundingBox())!.height).toBeGreaterThan(short);
@@ -338,6 +339,30 @@ test('주소는 두 줄에서 늘고 넓은 화면의 위 메뉴와 아래 저�
   await admin.focus();
   await admin.press('Home');
   await expect(menu.getByRole('tab', { name: '홈' })).toHaveAttribute('aria-selected', 'true');
+  const home = menu.getByRole('tab', { name: '홈' });
+  await expect(home).toBeFocused();
+  const nav = page.getByRole('navigation', { name: '교사 메뉴' });
   await page.setViewportSize({ width: 390, height: 800 });
+  await expect(nav).toHaveCSS('position', 'fixed');
   expect((await menu.boundingBox())!.y).toBeGreaterThan(700);
+  await expect(home).toBeFocused();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(nav).toHaveCSS('position', 'sticky');
+  await expect(home).toBeFocused();
+});
+
+test('큰 화면은 저장 알림 중에도 오프라인 띠에 윗자리를 내어 준다', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openInfoAdmin(page);
+  await page.getByLabel('표어', { exact: true }).fill('다시 만나는 주일');
+  await page.getByRole('button', { name: '모든 주보에 반영', exact: true }).click();
+  await expectToast(page, '모든 주보에 반영했어요');
+  const nav = page.getByRole('navigation', { name: '교사 메뉴' });
+  await expect(nav).toHaveCSS('position', 'sticky');
+  await context.setOffline(true);
+  await expect(page.getByText('오프라인이에요. 연결되면 저장돼요')).toBeVisible();
+  await expect(page.getByRole('button', { name: '알림 닫기' })).toBeVisible();
+  await expect(nav).toHaveCSS('position', 'static');
+  await context.setOffline(false);
+  await expect(nav).toHaveCSS('position', 'sticky');
 });

@@ -42,6 +42,7 @@ export function Button({ variant, size, block, icon, busy, disabled, className, 
 
 export interface LinkButtonProps extends Look, AnchorHTMLAttributes<HTMLAnchorElement> {
   href: string;
+  ref?: Ref<HTMLAnchorElement>;
 }
 
 /** 다른 화면으로 옮겨 가는 행동은 <a>로(해시 주소). 모양은 Button 과 같다. */

@@ -99,3 +99,11 @@ export function homeGreeting(today: Date): string {
   const next = addDays(today, 7 - weekday);
   return `다음 주일은 ${formatMonthDay(toDateId(next))}이에요.`;
 }
+
+/** 홈에서 실제로 조회한 주일과 오늘의 관계를 읽어 준다. 토요일에는 내일 자료를 쓴다. */
+export function homeSundayLabel(sundayId: string, todayId: string): string {
+  const date = formatMonthDay(sundayId);
+  if (sundayId < todayId) return `지난 주일 ${date}`;
+  if (sundayId > todayId) return `다가오는 주일 ${date}`;
+  return `${date} 주일`;
+}

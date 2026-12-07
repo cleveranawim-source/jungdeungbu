@@ -10,8 +10,9 @@ import s from './EditorBar.module.css';
  * 저장 안 한 내용이 있으면 왼쪽 점과 문구로 알리고(색만으로 알리지 않는다),
  * 앱 안 메뉴로 나가려 하면 이 자리가 "저장하지 않은 내용이 있어요" 확인으로 바뀐다.
  */
-export function EditorBar({ dirty, note, validation, leave, children }: {
+export function EditorBar({ dirty, statusId, note, validation, leave, children }: {
   dirty: boolean;
+  statusId?: string;
   /** 저장 줄 위 짧은 안내(예: "초안 저장은 학생이 보는 주보를 바꾸지 않아요") */
   note?: ReactNode;
   validation?: ReactNode;
@@ -39,11 +40,11 @@ export function EditorBar({ dirty, note, validation, leave, children }: {
       ) : (
         <>
           <p className={s.state} aria-live="polite">
-            {dirty ? (
+            <span id={statusId} className={s.stateLabel}>{dirty ? (
               <><span className={s.dot} aria-hidden="true" />저장 안 한 내용이 있어요</>
             ) : (
               <><Icon name="check" size={16} />저장된 내용과 같아요</>
-            )}
+            )}</span>
             {note && <span className={s.note}>{note}</span>}
           </p>
           {validation}
