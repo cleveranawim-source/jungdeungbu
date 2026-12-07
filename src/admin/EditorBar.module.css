@@ -115,3 +115,6 @@
 /* 게시를 확인하는 동안은 그 선택과 취소만 한 줄에 둔다. */
 .buttons:has(> [role="group"]) > button,
 .bar:has(> .buttons > [role="group"]) .note { display: none; }
+.bar { bottom: calc(var(--nav-bottom) + var(--safe-bottom)); border: 0; border-top: 2px solid var(--line-strong); border-radius: 0; background: var(--cover-bg); color: var(--cover-ink); }
+.head { border: 0; border-radius: 0; padding: 0; background: transparent; }
+@media (min-width: 900px) { .head > div { grid-template-columns: minmax(180px, 1fr) minmax(0, 1fr); } }

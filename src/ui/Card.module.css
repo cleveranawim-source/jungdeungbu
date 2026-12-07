@@ -1,8 +1,8 @@
 .card {
   background: var(--card);
-  border: 1px solid var(--line);
+  border: 0;
   min-width: 0;
-  border-radius: var(--radius-lg);
+  border-radius: 0;
   box-shadow: var(--shadow-card);
   padding: var(--space-5);
 }
@@ -26,6 +26,9 @@
   margin-top: var(--space-3);
 }
 .work > .title {
+  background: var(--paper); color: var(--ink);
+  margin: calc(-1 * var(--space-5)) calc(-1 * var(--space-5)) 0;
+  padding: 14px var(--space-5);
   font-family: var(--font-body);
   font-size: var(--text-md);
   font-weight: var(--weight-semibold);

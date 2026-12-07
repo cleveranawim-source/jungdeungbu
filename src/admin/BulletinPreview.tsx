@@ -20,7 +20,7 @@ export function BulletinPreview({
   announcements: WithId<Announcement>[];
   info?: { church: ChurchInfo; members: MemberInfo | null };
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(() => window.matchMedia('(min-width: 1100px)').matches);
   const [publicPreview, setPublicPreview] = useState(false);
   return (
     <div className={s.reviewPanel}>

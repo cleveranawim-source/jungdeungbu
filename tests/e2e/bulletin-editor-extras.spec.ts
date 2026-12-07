@@ -59,7 +59,7 @@ async function loadExtras(page: Page): Promise<void> {
 
 test('새 주보: 종이 주보 순서와 다음 호수로 시작한다', async ({ page }) => {
   await openEditor(page);
-  await expect(page.getByLabel('호수')).toHaveValue('2026-42호');
+  await expect(page.getByRole('textbox', { name: '호수', exact: true })).toHaveValue('2026-42호');
   await expect(page.locator('#editor-order [data-order-summary]')).toHaveCount(12);
   await expect(page.getByLabel('2번 일어서서', { exact: true })).toBeChecked();
   await expect(page.getByLabel('1번 일어서서', { exact: true })).not.toBeChecked();
@@ -182,7 +182,7 @@ test('다시 열어도 그대로이고, 출석 지우기로 뺄 수 있다', asy
   await expect(page.locator('#editor-extras').getByLabel('새 친구', { exact: true })).toHaveValue('새봄');
   await expect(page.getByLabel('1학년 1반 출석')).toHaveValue('2');
   await expect(page.getByLabel('인도자')).toHaveValue('정한결 선생님');
-  await expect(page.getByLabel('호수')).toHaveValue('2026-42호');
+  await expect(page.getByRole('textbox', { name: '호수', exact: true })).toHaveValue('2026-42호');
   await expect(page.getByLabel('1번 일어서서', { exact: true })).toBeChecked();
   await expect(page.getByLabel('1번 이름', { exact: true })).toHaveValue('한가람 학생');
   await expect(page.locator('#editor-extras').getByLabel('이번 달 생일', { exact: true })).toHaveValue(`${BIRTHDAY} 새봄`);
