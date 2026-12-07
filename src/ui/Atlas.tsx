@@ -77,7 +77,8 @@ export function Atlas({ scene, panoramic = false }: { scene: AtlasScene; panoram
   return (
     <span className={s.responsive} aria-hidden="true">
       <span className={s.detail}><MapDetail scene={scene} /></span>
-      <svg className={s.panorama} viewBox="0 0 1080 320" preserveAspectRatio="xMidYMid slice">
+      <svg className={s.panorama} viewBox="0 0 1080 320"
+        preserveAspectRatio={scene === 'bank' ? 'xMidYMax slice' : 'xMidYMid slice'}>
         <rect width="1080" height="320" fill="var(--map-sky)" />
         <circle className={s.day} cx="844" cy="60" r="40" fill="var(--map-disk)" />
         <path className={s.night} d="M848 20a40 40 0 1 0 34 59 36 36 0 0 1-34-59Z" fill="var(--map-disk)" />
