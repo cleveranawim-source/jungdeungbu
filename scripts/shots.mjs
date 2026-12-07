@@ -187,6 +187,15 @@ try {
      h1:(document.querySelector('dialog[open]') ?? document).querySelectorAll('h1').length,
      classIdsInDom: ids.some(id => document.documentElement.outerHTML.includes(id)),
     }), CLASSES.map(([id]) => id));
+    if (name === 'story-order') {
+     Object.assign(check, await p.getByRole('table',{name:'예배 순서'}).evaluate(table => {
+      const rows = table.tBodies[0].rows;
+      const last = rows[rows.length-1].getBoundingClientRect();
+      const reader = table.closest('[data-story]');
+      const footer = reader.querySelector('footer').getBoundingClientRect();
+      return { stops:rows.length, lastStopFits:last.bottom <= footer.top };
+     }));
+    }
     const file=`${name}-${width}-${scheme}.png`;
     checks.push({file,...check});
     const vp=p.viewportSize();
@@ -251,7 +260,14 @@ try {
      await t.getByRole('button',{name:/게시 전 미리보기/}).click();
      const preview = t.locator('[data-story]:visible');
      await preview.getByRole('button',{name:'다음 장'}).click();
-     await preview.scrollIntoViewIfNeeded(); await shot(t,'admin-story-preview');
+     await preview.evaluate(el => el.parentElement.scrollIntoView({block:'start'}));
+     const next = preview.getByRole('button',{name:'다음 장'});
+     const reachable = await next.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+     });
+     if (!reachable) throw new Error('관리 미리보기의 다음 장이 저장 줄에 가려졌어요.');
+     await shot(t,'admin-story-preview');
     }
 
    }
@@ -285,5 +301,5 @@ try {
  writeFileSync(`${outDir}/layout-checks.json`,JSON.stringify(checks,null,2));
 }
 console.log(`찍었어요: ${outDir} (${checks.length}장)`);
-const failures=checks.filter(x=>x.scrollWidth>x.width || x.h1!==1 || x.classIdsInDom);
+const failures=checks.filter(x=>x.scrollWidth>x.width || x.h1!==1 || x.classIdsInDom || ('stops' in x && (x.stops!==12 || !x.lastStopFits)));
 if(failures.length) { console.error('확인할 화면:',failures); process.exitCode=1; }

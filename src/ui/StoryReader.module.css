@@ -15,10 +15,11 @@
 .foot { display: flex; justify-content: space-between; padding: 8px var(--space-4) calc(8px + var(--safe-bottom)); background: inherit; }
 .foot button { padding: 0 var(--space-4); }
 .foot button:disabled { opacity: .55; }
-.frame { height: min(760px, 85dvh); min-height: 320px; overflow: clip; border: 1px solid var(--line-strong); border-radius: var(--radius-lg); }
-.launch { width: 100%; display: grid; grid-template-columns: minmax(80px, 34%) 1fr; align-items: center; gap: 18px; text-align: left; padding: 0; overflow: hidden; border-radius: var(--radius-lg); border: 1px solid var(--cover-line); background: var(--cover-bg); color: var(--cover-ink); }
-.thumb { height: 118px; }
-.launch strong { display: block; font-size: var(--text-lg); }
+.frame { height: min(720px, calc(100dvh - var(--tabbar-h) - var(--toast-lift, 0px) - var(--safe-top) - var(--safe-bottom) - var(--space-8))); min-height: min(220px, 40dvh); scroll-margin-block: var(--space-2) var(--toast-lift, 0px); overflow: clip; border: 1px solid var(--line-strong); border-radius: var(--radius-lg); }
+.launch { width: 100%; max-width: 650px; margin-inline: auto; display: flex; flex-direction: column; text-align: left; padding: 0; overflow: hidden; border-radius: var(--radius-cover); border: 1px solid var(--cover-line); background: var(--cover-bg); color: var(--cover-ink); }
+.issueDate { padding: var(--space-5) var(--space-5) 0; font-size: clamp(24px, 6.8vw, 38px); font-weight: var(--weight-heading); letter-spacing: -.045em; }
+.thumb { width: 100%; height: clamp(190px, 32dvh, 300px); }
+.launch strong { width: 100%; padding: 12px var(--space-5); display: flex; align-items: center; justify-content: space-between; font-size: var(--text-lg); background: var(--section-bg); color: var(--section-ink); }
 .stage[data-story="cover"] { background: var(--cover-bg); color: var(--cover-ink); }
 .stage[data-story="cover"] .title { font-size: clamp(44px, 11vw, 72px); max-width: 8em; white-space: pre-line; }
 .stage[data-story="word"] { background: var(--section-soft); color: var(--section-soft-ink); }
@@ -29,3 +30,13 @@
 .stage[data-story="cover"] .title { padding-inline: var(--space-6); margin-bottom: 12px; }
 .stage[data-story="cover"] .foot { background: var(--map-field); }
 .stage[data-story="info"] .sheet { background: var(--section-soft); }
+
+/* 좁은 편집기 틀에서는 일어서기 별을 정류점에 붙여 한 줄을 따로 차지하지 않게 해요. */
+.frame [data-standing-mark] {
+  position: absolute;
+  left: 10px;
+  top: calc(50% - 17px);
+  font-size: 14px;
+  line-height: 1;
+  background: var(--card);
+}

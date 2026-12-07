@@ -47,7 +47,7 @@
 .notice li h2, .notice li h3 { font-size: var(--text-lg); }
 .notice li p { font-size: var(--text-md); }
 .meadow { width: 100%; display: block; margin-top: 8px; }
-.destination { float: right; margin: -58px 8px 4px; height: 72px; }
+.destination { display: block; margin: -58px 8px 12px auto; height: 72px; }
 .servers { margin-top: var(--space-7); background: var(--card); color: var(--ink); padding: 0 20px 12px; border-radius: 32px 32px 8px 8px; }
 .pairs > div { padding-block: 10px; border-bottom: 1px dashed var(--line-strong); }
 .counts p { padding: 20px 12px; border-radius: 40% 40% 12px 12px; background: var(--community-bg); color: var(--community-ink); text-align: center; }

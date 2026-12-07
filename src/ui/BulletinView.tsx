@@ -128,7 +128,7 @@ export function BulletinView({
                     <th scope="row">
                       {r.standing && (
                         <>
-                          <span className={s.star} aria-hidden="true">
+                          <span className={s.star} data-standing-mark aria-hidden="true">
                             *{' '}
                           </span>
                           <span className="sr-only">일어서서 </span>

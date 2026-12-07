@@ -211,13 +211,11 @@ export function StoryReader({
           aria-label={label + ' 열기'}
           onClick={() => setOpen(true)}
         >
+          <span className={s.issueDate}>{label}</span>
           <span className={s.thumb}>
             <Atlas scene="entry" />
           </span>
-          <span>
-            {label}
-            <strong>주보 열기 ↗</strong>
-          </span>
+          <strong>주보 열기 <span aria-hidden="true">↗</span></strong>
         </button>
       )}
       {open &&
