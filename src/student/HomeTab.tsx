@@ -28,14 +28,13 @@ export function HomeTab({
 }: StudentTabProps & { sundayLabel: string; weekday: boolean; greeting: string }) {
   const { data, error, reload } = useLoader(
     useCallback(async () => {
-      const [bulletin, announcements] = await Promise.all([
-        getBulletin(db, sundayId),
-        activeAnnouncements(db, sundayId),
-      ]);
-      // 미게시 주보는 학생에게 없는 것과 같아요. 공개 안내 실패는 홈을 막지 않아요.
-      return { sundayId, bulletin: bulletin?.published ? bulletin : null, announcements };
+      const bulletin = await getBulletin(db, sundayId);
+      return { sundayId, bulletin: bulletin?.published ? bulletin : null };
     }, [sundayId]),
   );
+  const news = useLoader(useCallback(async () => ({
+    sundayId, items: await activeAnnouncements(db, sundayId),
+  }), [sundayId]));
   const pastWord = useLoader(
     useCallback(async () => {
       if (!weekday) return null;
@@ -54,7 +53,7 @@ export function HomeTab({
   const streak = activeStreak(student, sundayId);
   const loaded = data?.sundayId === sundayId;
   const bulletin = loaded && data.bulletin;
-  const news = loaded ? data.announcements : [];
+  const items = news.data?.sundayId === sundayId ? news.data.items : [];
   function visitNews() {
     const target = document.getElementById('home-news');
     target?.focus({ preventScroll: true });
@@ -70,14 +69,16 @@ export function HomeTab({
         <div className={s.map} data-weekday={weekday} data-published={Boolean(bulletin)}>
           {weekday ? <Atlas scene="weekday" /> : <Atlas scene="home" />}
           <a className={s.pin} href={studentHref(token, 'me')}>
-            {streak ? `함께한 ${streak}주` : '나의 지도'} ↗
+            {streak ? `함께한 ${streak}주` : '나의 지도'} <span aria-hidden="true">↗</span>
           </a>
           <a className={s.word} href={wordHref}>
-            {weekday ? '지난 주일 말씀' : '말씀'} ↗
+            {weekday ? '지난 주일 말씀' : '말씀'} <span aria-hidden="true">↗</span>
           </a>
-          <button className={s.newsPin} onClick={visitNews}>
-            이번 주 소식 ↓
-          </button>
+          {items.length > 0 && (
+            <button className={s.newsPin} onClick={visitNews}>
+              이번 주 소식 <span aria-hidden="true">↓</span>
+            </button>
+          )}
         </div>
         <div className={s.dock}>
           {bulletin ? (
@@ -109,14 +110,11 @@ export function HomeTab({
       </ThemeVerseHero>
       <div className={s.stops}>
         {banner}
-        {news.length ? (
-          <NewsSection id="home-news" items={news} />
-        ) : (
-          <section tabIndex={-1} id="home-news" className={s.emptyNews}>
-            <h2>이번 주 소식</h2>
-            <p>{loaded ? '아직 올라온 소식이 없어요.' : '소식을 확인하고 있어요.'}</p>
-          </section>
-        )}
+        {news.error ? (
+          <NewsSection id="home-news" items={items}>
+            <LoadError error={news.error} onRetry={news.reload} audience="student" />
+          </NewsSection>
+        ) : items.length > 0 && <NewsSection id="home-news" items={items} />}
         {church && (
           <PlaceInfo info={church} title="주일에 여기서 만나요" level={2} className={s.meeting} />
         )}

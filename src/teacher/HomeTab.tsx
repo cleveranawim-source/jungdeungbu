@@ -42,6 +42,7 @@ function Attendance({ classes, sunday }: { classes: Cls[]; sunday: string }) {
   }, [classes, sunday]));
   if (!data || error) return <p>{error ? '불러오지 못했어요' : '불러오는 중이에요'}</p>;
   const { present, total, recordedClasses } = attendanceTotals(data);
+  const countLabel = !total ? '학생 없음' : recordedClasses ? `${present} / ${total}명` : '아직 출석 전';
   const remaining = data.length - recordedClasses;
   const today = toDateId(new Date());
   const label = sunday === today ? '오늘 출석' : sunday < today ? '지난 주일 출석' : '다가오는 주일 출석';
@@ -51,13 +52,13 @@ function Attendance({ classes, sunday }: { classes: Cls[]; sunday: string }) {
         <Atlas scene="home" panoramic />
         <div className={s.sign}>
           <span>{label}</span>
-          <strong>{present} / {total}명</strong>
-          <b>출석 부르기 →</b>
+          <strong>{countLabel}</strong>
+          <b>출석 부르기 <span aria-hidden="true">→</span></b>
         </div>
       </div>
       {data.length >= 3 ? (
         <div className={s.totals}>
-          <p>전체 <strong>{present} / {total}명</strong></p>
+          <p>전체 <strong>{countLabel}</strong></p>
           <p>{remaining ? `${data.length}개 반 중 ${remaining}개 반이 입력 전이에요.` : `${data.length}개 반 모두 입력했어요.`}</p>
         </div>
       ) : (

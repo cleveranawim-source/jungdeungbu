@@ -36,6 +36,7 @@ export function Button({ variant, size, block, icon, busy, disabled, className, 
     >
       {busy ? <span className={s.spinner} aria-hidden="true" /> : icon}
       {children}
+      {busy && <span className={s.busyText}>처리 중</span>}
     </button>
   );
 }

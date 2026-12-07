@@ -43,7 +43,7 @@ export function AttendanceTrail({ weeks }: { weeks: number }) {
             '함께 걸을 길'
           )}
         </h2>
-        {weeks > 0 && <button onClick={() => setPlay((p) => p + 1)}>다시 보기 ↻</button>}
+        {weeks > 0 && <button onClick={() => setPlay((p) => p + 1)}>다시 보기 <span aria-hidden="true">↻</span></button>}
       </div>
       {weeks ? (
         <svg

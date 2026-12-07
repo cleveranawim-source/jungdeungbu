@@ -27,6 +27,8 @@ test('360px 첫 화면에 표어·말씀 전체와 장절이 있고 이번 주�
   await expect(face.getByText(motto.ref)).toBeInViewport({ ratio: 1 });
   const next = page.getByRole('heading', { name: '이번 주 주보가 아직 없어요' });
   await expect(next).toBeVisible();
+  await expect(page.getByRole('button', { name: '이번 주 소식' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: '이번 주 소식' })).toHaveCount(0);
   const nav = await page.getByRole('tablist').boundingBox();
   const citation = await face.getByText(motto.ref).boundingBox();
   expect(citation!.y + citation!.height).toBeLessThan(nav!.y);
@@ -68,6 +70,7 @@ test('교사 홈의 세 카드는 담당 반 합계로 열리고 출석을 찍�
   const attendance = page.getByRole('link', { name: /우리 반 출석/ });
   await expect(attendance).toContainText('새싹반아직 출석 전 · 전체 1명');
   await expect(attendance).toContainText('햇살반학생 없음');
+  await expect(attendance).not.toContainText('0 / 1명');
   await expect(attendance).toHaveAccessibleName('우리 반 출석');
   await expect(attendance).toHaveAccessibleDescription(/새싹반.*전체 1명.*햇살반.*학생 없음/);
   await expect(attendance).not.toContainText('다른반');

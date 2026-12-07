@@ -49,6 +49,11 @@
   border: 2.5px solid currentColor;
   border-right-color: transparent;
   border-radius: 50%;
-  animation: spin var(--dur-base) var(--ease-out);
+  animation: spin 850ms linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
+.busyText { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation: none; }
+  .busyText { display: inline; }
+}

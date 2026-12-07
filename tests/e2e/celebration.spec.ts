@@ -88,9 +88,14 @@ for (const weeks of [0, 1, 8, 35]) {
     if (weeks) {
       const pieces = trail.locator('svg > g > g[style]');
       await expect(pieces).toHaveCount(Math.min(weeks, 8));
-      await replay.click();
+      await expect(replay).toHaveCount(0);
       await expect(pieces.first()).toHaveCSS('animation-name', 'none');
       await expect(pieces.first()).toHaveCSS('opacity', '1');
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      const original = await pieces.first().elementHandle();
+      await replay.click();
+      expect(await original!.evaluate(el => el.isConnected)).toBe(false);
+      await expect(pieces).toHaveCount(Math.min(weeks, 8));
     } else await expect(replay).toHaveCount(0);
   });
 }

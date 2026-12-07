@@ -7,7 +7,7 @@
 .layout > section > header h2 { font-size: clamp(52px, 14vw, 80px); }
 .map { height: clamp(296px, 55dvh, 510px); position: relative; background: var(--map-field); }
 .pin, .word, .newsPin {
-  position: absolute; display: flex; align-items: center; min-height: var(--touch-min);
+  position: absolute; display: flex; align-items: center; gap: 4px; min-height: var(--touch-min);
   text-decoration: none; font-weight: var(--weight-bold); font-size: var(--text-md);
   padding: 6px 15px; border: 1px solid var(--cover-line); border-radius: 3px 17px 17px 3px;
   box-shadow: 0 4px 0 var(--cover-line);
@@ -24,12 +24,11 @@
 .scripture { grid-column: 1; font-size: var(--text-sm); }
 .action { grid-column: 2; grid-row: 2 / span 2; min-height: var(--touch); display: flex; align-items: center; gap: 4px; padding: 6px 13px; font-weight: var(--weight-bold); font-size: var(--text-sm); background: var(--accent); color: var(--accent-ink); text-decoration: none; border-radius: var(--radius-pill); }
 .dock > div { padding: 0; background: transparent; }
-.stops > *, .emptyNews, .meeting { margin: 0; border-radius: 0; border: 0; }
-.emptyNews, .meeting, .stops > aside { padding: 22px max(20px, calc((100% - 1060px) / 2)); }
-.emptyNews { background: var(--paper); color: var(--ink); }
+.stops > *, .meeting { margin: 0; border-radius: 0; border: 0; }
+.meeting, .stops > aside { padding: 22px max(20px, calc((100% - 1060px) / 2)); }
 .meeting { background: var(--community-bg); color: var(--community-ink); }
 .stops > section > h2, .stops > section > div { padding-inline: max(20px, calc((100% - 1060px) / 2)); }
-.stops .meeting > *, .stops .emptyNews > * { padding-inline: 0; }
+.stops .meeting > * { padding-inline: 0; }
 @media (min-width: 900px) {
   .layout { position: relative; }
   .layout > section > header, .sky { position: absolute; z-index: 1; left: 0; padding-left: max(36px,calc((100% - 1120px) / 2)); padding-right: 20px; background: none; max-width: 52%; }
