@@ -126,8 +126,8 @@ test('관리자가 주보를 게시하면 학생 홈에 보인다', async ({ pag
   await page.getByLabel('성경 본문').fill('누가복음 24:13-35');
   await page.getByLabel('한 줄 요약').fill('엠마오로 가는 길에 예수님이 함께 걸으셨어요.');
   await page.getByLabel('적용 질문 1').fill('이번 주 누구와 함께 걸을까요?');
-  await page.getByRole('button', { name: '저장', exact: true }).click();
-  await expectToast(page, '설교를 저장했어요');
+  await page.getByRole('button', { name: '학생에게 올리기', exact: true }).click();
+  await expectToast(page, '학생에게 올렸어요');
 
   // 주보: 템플릿 순서로 시작, 설교 제목은 설교에서 가져오기 → 게시
   await page.getByRole('link', { name: '관리 메뉴' }).click();
@@ -138,6 +138,7 @@ test('관리자가 주보를 게시하면 학생 홈에 보인다', async ({ pag
   await page.getByRole('button', { name: /찬양 목록 고치기/ }).click();
   await page.getByLabel('찬양 1').fill(HYMN);
   await page.getByRole('button', { name: '게시', exact: true }).click();
+  await page.getByRole('button', { name: '지금 게시하기', exact: true }).click();
   await expectToast(page, '게시했어요');
   await expect(page.getByText('방금 게시')).toBeVisible();
 

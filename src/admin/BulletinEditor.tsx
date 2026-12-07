@@ -15,6 +15,7 @@ import { db } from '../lib/firebase';
 import { EMPTY_BULLETIN_EXTRAS, type Bulletin, type BulletinEditStatus } from '../types';
 import { AnnouncementList } from '../ui/AnnouncementList';
 import { Button, LinkButton } from '../ui/Button';
+import { ConfirmAction } from '../ui/ConfirmAction';
 import { Disclosure } from '../ui/Disclosure';
 import { Field, TextArea } from '../ui/Field';
 import { LoadError } from '../ui/LoadError';
@@ -143,6 +144,15 @@ export function BulletinEditor({
       titleRef.current?.focus();
     }
   }, [busy]);
+  useEffect(() => {
+    function shortcut(e: KeyboardEvent) {
+      if ((!e.metaKey && !e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 's' || e.isComposing) return;
+      e.preventDefault();
+      if (!e.repeat && !busy && loaded && draft.value && !draft.pending && (draft.dirty || meta.status === 'new')) void save(false);
+    }
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  }, [busy, loaded, draft, meta.status, save]);
   const form = draft.value;
   if (!loaded || !form)
     return one.error && !one.loading ? (
@@ -167,6 +177,7 @@ export function BulletinEditor({
       >
         {STATUS[meta.status]}
       </StateBadge>
+      {hasPublished && !draft.dirty && <LinkButton variant="ghost" size="sm" href={teacherHref('bulletin', date)}>학생 화면으로 보기</LinkButton>}
       <span>
         {meta.draftAt
           ? `${formatAgo(meta.draftAt, now)} 초안 저장`
@@ -284,16 +295,11 @@ export function BulletinEditor({
               >
                 지난 주에서 가져오기
               </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                busy={busy === 'template'}
-                disabled={busy !== null}
-                onClick={saveAsTemplate}
-              >
-                기본 순서 저장
-              </Button>
+              <ConfirmAction key={date} tone="action" quiet label="기본 순서 저장"
+                message={`다음 새 주보부터 이 ${read.doc.order.length}줄로 시작해요. 기본 순서를 바꿀까요?`}
+                confirmLabel="기본 순서로 적용" disabled={busy !== null} onConfirm={saveAsTemplate} />
             </div>
+            {!source && <p className={s.hint}>{past.loading ? '지난 주보를 찾고 있어요.' : past.error ? '지난 주보를 불러오지 못했어요.' : '이 날짜보다 앞서 게시한 주보가 없어 가져올 순서가 없어요.'}</p>}
             {copied?.date === date && (
               <p role="status" className={s.note}>
                 {formatMonthDay(copied.from)} 주보의 순서와 찬양을 가져왔어요.
@@ -418,14 +424,16 @@ export function BulletinEditor({
         <Button
           variant="secondary"
           busy={busy === 'draft'}
-          disabled={busy !== null}
+          disabled={busy !== null || (!draft.dirty && meta.status !== 'new')}
+          aria-keyshortcuts="Control+S Meta+S"
           onClick={() => save(false)}
         >
           초안 저장
         </Button>
-        <Button busy={busy === 'publish'} disabled={busy !== null} onClick={() => save(true)}>
-          게시
-        </Button>
+        <ConfirmAction key={date} tone="action" label="게시"
+          message="학생 화면에 바로 보여요. 게시할까요?" confirmLabel="지금 게시하기"
+          disabled={busy !== null || (meta.status === 'published' && !draft.dirty)}
+          onConfirm={() => save(true)} />
       </EditorBar>
     </div>
   );

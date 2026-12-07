@@ -93,7 +93,7 @@ export function SermonEditor({ thisSunday }: { thisSunday: string }) {
       await saveSermon(db, { date, ...doc });
       draft.saved(fromDoc(doc));
       setSavedDate(date);
-      show('설교를 저장했어요');
+      show('학생에게 올렸어요');
     } catch (e) {
       show(describeError(e), 'error');
     } finally {
@@ -186,7 +186,7 @@ export function SermonEditor({ thisSunday }: { thisSunday: string }) {
         leave={pending?.kind === 'nav' ? { onStay: draft.stay, onLeave: draft.leave } : null}
       >
         <Button busy={busy} onClick={save}>
-          저장
+          학생에게 올리기
         </Button>
       </EditorBar>
     </div>

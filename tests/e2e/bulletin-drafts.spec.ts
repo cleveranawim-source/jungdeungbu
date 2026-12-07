@@ -32,6 +32,7 @@ async function published(page: Page) {
   await editor(page);
   await page.getByLabel('설교 제목').fill(BEFORE);
   await page.getByRole('button', { name: '게시', exact: true }).click();
+  await page.getByRole('button', { name: '지금 게시하기', exact: true }).click();
   await expectToast(page, '게시했어요');
 }
 async function draft(page: Page) {
@@ -57,6 +58,7 @@ test('게시본은 초안 저장 뒤에도 그대로이고, 다시 게시해야 
   await expect(student.getByRole('cell', { name: BEFORE, exact: true })).toBeVisible();
   await expect(student.getByText(AFTER)).toHaveCount(0);
   await page.getByRole('button', { name: '게시', exact: true }).click();
+  await page.getByRole('button', { name: '지금 게시하기', exact: true }).click();
   await expectToast(page, '게시했어요');
   await expect(page.getByText('게시 중', { exact: true })).toBeVisible();
   await student.reload();
@@ -148,4 +150,21 @@ test('다른 탭의 저장이 복구본보다 새로우면 알리고 서버 내�
   await page.getByRole('button',{name:'되돌리기',exact:true}).click();
   await expect(page.getByLabel('설교 제목')).toHaveValue('다른 탭의 최근 내용');
   await other.close();
+});
+
+test('게시 확인을 취소할 수 있고 저장 단축키는 초안만 바꾼다', async ({ page, browser }) => {
+  await published(page);
+  const publish = page.getByRole('button', { name: '게시', exact: true });
+  await expect(publish).toBeDisabled();
+  const view = page.getByRole('link', { name: '학생 화면으로 보기' });
+  await expect(view).toHaveAttribute('href', /#\/t\/bulletin\/\d{4}-\d{2}-\d{2}$/);
+  await page.getByLabel('설교 제목').fill(AFTER);
+  await publish.click();
+  await expect(page.getByText('학생 화면에 바로 보여요. 게시할까요?')).toBeVisible();
+  await page.getByRole('group', { name: '게시', exact: true }).getByRole('button', { name: '취소' }).click();
+  await page.keyboard.press('Control+s');
+  await expectToast(page, '초안을 저장했어요');
+  await expect(page.getByText('게시 중 · 고친 초안 있음', { exact: true })).toBeVisible();
+  const { page: student } = await openStudent(browser, `#/s/${TOKEN}/bulletin`);
+  await expect(student.getByRole('cell', { name: BEFORE, exact: true })).toBeVisible();
 });

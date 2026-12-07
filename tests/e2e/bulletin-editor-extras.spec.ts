@@ -88,6 +88,7 @@ test('불러오기 → 고치기 → 게시하면 학생에게 보인다', async
   await page.getByLabel('교사 전체').fill('15');
 
   await page.getByRole('button', { name: '게시', exact: true }).click();
+  await page.getByRole('button', { name: '지금 게시하기', exact: true }).click();
   await expectToast(page, '게시했어요');
 
   // 누구나 읽는 주보 문서에는 반 이름·인원만 — 반 ID(그 반 기도 제목을 여는 열쇠)는 없다
@@ -170,6 +171,7 @@ test('다시 열어도 그대로이고, 출석 지우기로 뺄 수 있다', asy
   await page.getByLabel('1번 이름', { exact: true }).fill('한가람 학생');
   await loadExtras(page);
   await page.getByRole('button', { name: '게시', exact: true }).click();
+  await page.getByRole('button', { name: '지금 게시하기', exact: true }).click();
   await expectToast(page, '게시했어요');
 
   await page.reload();
@@ -185,6 +187,7 @@ test('다시 열어도 그대로이고, 출석 지우기로 뺄 수 있다', asy
   await page.getByRole('button', { name: '출석 지우기' }).click();
   await expect(page.getByLabel('1-1 출석')).toHaveCount(0);
   await page.getByRole('button', { name: '게시', exact: true }).click();
+  await page.getByRole('button', { name: '지금 게시하기', exact: true }).click();
   await expectToast(page, '게시했어요');
 
   const { page: student } = await openStudent(browser, `#/s/${TOKEN_GA}/bulletin`);
@@ -208,6 +211,8 @@ test('지난 주 가져오기는 순서·찬양만, 기본 순서는 일어서�
   await expect(page.getByLabel('설교 제목')).toHaveValue('이번 제목');
   await expect(page.getByLabel('인도자')).toHaveValue('이번 인도자');
   await page.getByRole('button', { name: '기본 순서 저장', exact: true }).click();
+  await expect(page.getByText(/다음 새 주보부터 이 \d+줄로/)).toBeVisible();
+  await page.getByRole('button', { name: '기본 순서로 적용' }).click();
   await expectToast(page, '기본 순서를 저장했어요');
   await page.getByRole('button', { name: '초안 저장', exact: true }).click();
   await expectToast(page, '초안을 저장했어요');

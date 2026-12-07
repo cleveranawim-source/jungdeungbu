@@ -39,7 +39,7 @@ async function openInfoAdmin(page: Page): Promise<void> {
 
 test('관리자가 안내를 저장하면 학생 주보 탭에 보인다', async ({ page, browser }) => {
   await openInfoAdmin(page);
-  const save = page.getByRole('button', { name: '저장', exact: true });
+  const save = page.getByRole('button', { name: '모든 주보에 반영', exact: true });
   await expect(save).toBeDisabled(); // 바뀐 것이 없으면 비활성
 
   await page.getByLabel('표어', { exact: true }).fill('동행하는 자');
@@ -60,7 +60,7 @@ test('관리자가 안내를 저장하면 학생 주보 탭에 보인다', async
 
   await expect(save).toBeEnabled();
   await save.click();
-  await expectToast(page, '저장했어요');
+  await expectToast(page, '모든 주보에 반영했어요');
   await expect(save).toBeDisabled(); // 저장한 내용이 새 기준
 
   const { page: student } = await openStudent(browser, `#/s/${TOKEN}/bulletin`);
@@ -87,7 +87,7 @@ test('관리자가 안내를 저장하면 학생 주보 탭에 보인다', async
   await contacts.getByRole('button', { name: /고하람 목사님.*010-0000-0000/ }).click();
   await expect(page.getByRole('group', { name: '연락처', exact: true }).getByLabel('1번 전화번호', { exact: true }))
     .toHaveValue('010-0000-0000');
-  await expect(page.getByRole('button', { name: '저장', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: '모든 주보에 반영', exact: true })).toBeDisabled();
 });
 
 test('지도 링크가 https 주소가 아니면 저장하지 않는다', async ({ page, browser }) => {
@@ -95,7 +95,7 @@ test('지도 링크가 https 주소가 아니면 저장하지 않는다', async 
   await page.getByLabel('표어', { exact: true }).fill('동행하는 자');
   const map = page.getByLabel('지도 링크', { exact: true });
   await map.fill('javascript:alert(1)');
-  await page.getByRole('button', { name: '저장', exact: true }).click();
+  await page.getByRole('button', { name: '모든 주보에 반영', exact: true }).click();
 
   const error = page.getByText('https:// 로 시작하는 주소를 붙여 넣어 주세요');
   await expect(error).toBeVisible();
@@ -105,7 +105,7 @@ test('지도 링크가 https 주소가 아니면 저장하지 않는다', async 
   await page.getByLabel('표어', { exact: true }).focus();
   await page.getByRole('button', { name: '지도 링크를 확인해 주세요 — 고칠 곳으로' }).click();
   await expect(map).toBeFocused();
-  await expect(page.getByRole('status').filter({ hasText: '저장했어요' })).toHaveCount(0);
+  await expect(page.getByRole('status').filter({ hasText: '모든 주보에 반영했어요' })).toHaveCount(0);
 
   // 아무것도 저장되지 않았다
   const before = await openStudent(browser, `#/s/${TOKEN}/bulletin`);
@@ -113,8 +113,8 @@ test('지도 링크가 https 주소가 아니면 저장하지 않는다', async 
   await expect(before.page.getByText('동행하는 자')).toHaveCount(0);
 
   await map.fill('https://example.com/map');
-  await page.getByRole('button', { name: '저장', exact: true }).click();
-  await expectToast(page, '저장했어요');
+  await page.getByRole('button', { name: '모든 주보에 반영', exact: true }).click();
+  await expectToast(page, '모든 주보에 반영했어요');
   await expect(error).toHaveCount(0);
 
   const { page: student } = await openStudent(browser, `#/s/${TOKEN}/bulletin`);
@@ -176,8 +176,8 @@ test('요약 줄을 펼쳐 고친 내용은 접어도 남고 전체 저장·새�
   expect((await readRaw('memberInfo/main'))?.servants).toEqual([
     { role: '담당', names: '고하람' }, { role: '교사', names: '문새봄' },
   ]);
-  await page.getByRole('button', { name: '저장', exact: true }).click();
-  await expectToast(page, '저장했어요');
+  await page.getByRole('button', { name: '모든 주보에 반영', exact: true }).click();
+  await expectToast(page, '모든 주보에 반영했어요');
   await expect(servants.getByText('저장 전', { exact: true })).toHaveCount(0);
   await expect(contacts.getByText('저장 전', { exact: true })).toHaveCount(0);
   await page.reload();
@@ -186,7 +186,7 @@ test('요약 줄을 펼쳐 고친 내용은 접어도 남고 전체 저장·새�
   await contacts.getByRole('button', { name: /서가온.*010-0000-0000/ }).click();
   await expect(contacts.getByLabel('1번 이름', { exact: true })).toHaveValue('서가온');
   await expect(contacts.getByLabel('1번 전화번호', { exact: true })).toHaveValue('010-0000-0000');
-  await expect(page.getByRole('button', { name: '저장', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: '모든 주보에 반영', exact: true })).toBeDisabled();
 });
 
 test('안내 행은 키보드로 한 줄씩 열고 추가·접기·삭제 뒤 초점을 돌려준다', async ({ page }) => {
@@ -265,8 +265,8 @@ test('요약 행도 한 칸만 채운 줄은 저장하고 양쪽 빈 줄만 제�
   await expect(servants.getByRole('button', { name: /직분 없음.*고하람.*문새봄/ })).toBeVisible();
   await expect(contacts.getByRole('button', { name: /서가온.*전화번호 없음/ })).toBeVisible();
   await expect(contacts.getByRole('button', { name: /이름 없음.*010-0000-0000/ })).toBeVisible();
-  await page.getByRole('button', { name: '저장', exact: true }).click();
-  await expectToast(page, '저장했어요');
+  await page.getByRole('button', { name: '모든 주보에 반영', exact: true }).click();
+  await expectToast(page, '모든 주보에 반영했어요');
   const expected = {
     servants: [{ role: '담당', names: '' }, { role: '', names: '고하람\n문새봄' }],
     contacts: [{ label: '서가온', phone: '' }, { label: '', phone: '010-0000-0000' }],
@@ -282,13 +282,13 @@ test('요약 행도 한 칸만 채운 줄은 저장하고 양쪽 빈 줄만 제�
   await expect(contacts.getByRole('button', { name: /서가온.*전화번호 없음/ })).toBeVisible();
   await expect(contacts.getByRole('button', { name: /이름 없음.*010-0000-0000/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /내용 없음/ })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '저장', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: '모든 주보에 반영', exact: true })).toBeDisabled();
 });
 
 test('안내 행 삭제는 저장 전 변경이며 저장·새로고침 뒤에도 삭제된 목록을 유지한다', async ({ page }) => {
   await seedPeople();
   await openInfoAdmin(page);
-  const save = page.getByRole('button', { name: '저장', exact: true });
+  const save = page.getByRole('button', { name: '모든 주보에 반영', exact: true });
   await expect(save).toBeDisabled();
   const contactsSection = page.locator('#info-contacts');
   await expect(contactsSection.getByText('학생 링크를 받은 사람과 선생님만 볼 수 있어요', { exact: true })).toBeVisible();
@@ -306,7 +306,7 @@ test('안내 행 삭제는 저장 전 변경이며 저장·새로고침 뒤에�
     expect(await readRaw('memberInfo/main')).toEqual(expected); // 삭제만으로는 서버에 쓰지 않는다.
     expected[key].splice(0, 1);
     await save.click();
-    await expectToast(page, '저장했어요');
+    await expectToast(page, '모든 주보에 반영했어요');
     await expect(save).toBeDisabled();
     expect(await readRaw('memberInfo/main')).toEqual(expected);
     await page.reload();
