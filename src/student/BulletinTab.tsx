@@ -1,4 +1,5 @@
-import { useCallback } from 'react';
+import { focusReturningStoryLink, rememberStoryOrigin, returnToStoryOrigin } from '../app/storyOrigin';
+import { useCallback, useState } from 'react';
 import { BULLETIN_BRAND } from '../app/brand';
 import { studentHref } from '../app/router';
 import { useLoader } from '../app/useLoader';
@@ -22,13 +23,14 @@ import s from './BulletinTab.module.css';
 /** 주보: 이번 주(또는 주소의 날짜) 주보 한 장 + 중등부 안내 + 지난 주보 날짜 목록. */
 export function BulletinTab({ token, sundayId, sub, sessionState }: StudentTabProps) {
   const date = sub && isDateId(sub) ? sub : sundayId;
+  const [archiveOpen, setArchiveOpen] = useState(false);
   const isThisWeek = date === sundayId;
 
   const one = useLoader(useCallback(async () => {
     const [bulletin, sermon, announcements] = await Promise.all([
       getBulletin(db, date), getSermon(db, date), activeAnnouncements(db, date),
     ]);
-    return { bulletin: bulletin?.published ? bulletin : null, sermon, announcements };
+    return { date, bulletin: bulletin?.published ? bulletin : null, sermon, announcements };
   }, [date]));
   // 지난 주보 목록은 따로: 실패해도 이번 주보는 보인다
   const past = useLoader(useCallback(() => listBulletins(db), []));
@@ -41,11 +43,11 @@ export function BulletinTab({ token, sundayId, sub, sessionState }: StudentTabPr
     ? <InfoCard info={church.data} members={members.info} /> : undefined;
 
   let main;
-  if (one.data === undefined) {
+  if (one.data?.date !== date) {
     main = one.error ? <LoadError error={one.error} onRetry={one.reload} audience="student" /> : <Loading />;
   } else if (one.data.bulletin) {
     main = (
-      <BulletinView coverLabel={BULLETIN_BRAND.label} coverDescription={BULLETIN_BRAND.description}
+      <BulletinView initialOpen={Boolean(sub)} onExit={returnToStoryOrigin} coverLabel={BULLETIN_BRAND.label} coverDescription={BULLETIN_BRAND.description}
         bulletin={one.data.bulletin}
         sermon={one.data.sermon}
         announcements={one.data.announcements}
@@ -80,11 +82,11 @@ export function BulletinTab({ token, sundayId, sub, sessionState }: StudentTabPr
       {main}
       {(one.error || (one.data && !one.data.bulletin)) && information}
       {past.data === undefined ? (past.error ? <LoadError error={past.error} onRetry={past.reload} audience="student" /> : null) : pastList.length > 0 && (
-        <Disclosure title="지난 주보" level={2}>
+        <Disclosure title="지난 주보" level={2} open={archiveOpen} onOpenChange={setArchiveOpen}>
           <ul className={s.list}>
             {pastList.map((b) => (
               <li key={b.date}>
-                <a className={s.row} href={studentHref(token, 'bulletin', b.date)}>
+                <a ref={focusReturningStoryLink} onClick={rememberStoryOrigin} className={s.row} href={studentHref(token, 'bulletin', b.date)}>
                   <span className={s.rowText}>
                     <span className={s.rowDate}>{formatMonthDay(b.date)}</span>
                     {b.sermonTitle && <span className={s.rowMeta}>{b.sermonTitle}</span>}

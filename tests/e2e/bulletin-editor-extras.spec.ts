@@ -3,7 +3,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { doc, setDoc } from 'firebase/firestore';
 import { addDays, nearestSunday, toDateId } from '../../src/lib/dates';
-import { closeStudents, expectToast, loginAsEmu, openStudent } from './helpers';
+import { storyPage, closeStudents, expectToast, loginAsEmu, openStudent } from './helpers';
 import { clear, readRaw, seed, seedAdmin } from './seed';
 
 const ADMIN = 'admin@example.com';
@@ -98,12 +98,17 @@ test('불러오기 → 고치기 → 게시하면 학생에게 보인다', async
   expect(saved).not.toContain('classId');
 
   const { page: student } = await openStudent(browser, `#/s/${TOKEN_GA}/bulletin`);
+  await storyPage(student, 'order');
   await expect(student.getByText('인도: 정한결 선생님')).toBeVisible();
+  await storyPage(student, 'word');
   await expect(student.getByText('요 4:24')).toBeVisible();
-  await student.getByRole('button', { name: /다음 주 예배위원/ }).click();
+  await storyPage(student, 'servers');
+  await student.getByRole('button', { name: /예배위원 보기/ }).click();
   await expect(student.getByText('한가람 학생')).toBeVisible();
+  await storyPage(student, 'attendance');
   await expect(student.getByText('학생 2 / 3명')).toBeVisible();
   await expect(student.getByText('교사 13 / 15명')).toBeVisible();
+  await storyPage(student, 'people');
   await expect(student.getByRole('region', { name: '새 친구' }).getByText('새봄')).toBeVisible();
   await expect(student.getByRole('region', { name: '이번 달 생일' }).getByText('새봄')).toBeVisible();
 });
@@ -191,8 +196,10 @@ test('다시 열어도 그대로이고, 출석 지우기로 뺄 수 있다', asy
   await expectToast(page, '게시했어요');
 
   const { page: student } = await openStudent(browser, `#/s/${TOKEN_GA}/bulletin`);
+  await storyPage(student, 'people');
   await expect(student.getByRole('region', { name: '새 친구' }).getByText('새봄')).toBeVisible();
   await expect(student.getByText('지난 주 함께한 인원')).toHaveCount(0);
+  await storyPage(student, 'order');
   await expect(student.getByText('인도: 정한결 선생님')).toBeVisible();
 });
 

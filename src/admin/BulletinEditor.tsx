@@ -1,3 +1,4 @@
+import { focusReturningStoryLink, rememberStoryOrigin } from '../app/storyOrigin';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { teacherHref } from '../app/router';
 import { useLoader } from '../app/useLoader';
@@ -412,7 +413,7 @@ export function BulletinEditor({
         dirty={draft.dirty}
         note={
           meta.status === 'published' && !draft.dirty
-            ? <LinkButton ref={publishedLink} variant="ghost" size="sm" href={teacherHref('bulletin', date)}>학생 화면으로 보기</LinkButton>
+            ? <LinkButton onClick={rememberStoryOrigin} ref={el => { publishedLink.current = el; focusReturningStoryLink(el); }} variant="ghost" size="sm" href={teacherHref('bulletin', date)}>학생 화면으로 보기</LinkButton>
             : hasPublished
             ? '초안 저장은 학생이 보는 주보를 바꾸지 않아요.'
             : '게시해야 학생에게 보여요.'

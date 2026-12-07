@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test } from 'vitest';
 
 const css = readFileSync('src/ui/theme.css', 'utf8');
@@ -63,6 +64,25 @@ for (const surface of ['--bg','--card','--card-raised','--section-soft','--commu
 }
 BODY.push(['--ok','--bg'],['--danger','--bg'],['--cover-muted','--cover-bg']);
 UI.push(['--cover-line','--community-bg'],['--cover-line','--section-soft'],['--cover-line','--card']);
+
+// 새 부품에 글자·바탕을 함께 선언하면 그 쌍도 자동으로 대비 검증에 들어간다.
+function pairedDeclarations(dir: string): [string, string][] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return pairedDeclarations(path);
+    if (!path.endsWith('.module.css')) return [];
+    const rules = readFileSync(path, 'utf8').matchAll(/\{([^{}]*)\}/g);
+    const pairs: [string, string][] = [];
+    for (const [, body] of rules) {
+      const fg = body.match(/(?:^|;)\s*color:\s*var\((--[\w-]+)\)/)?.[1];
+      const bg = body.match(/(?:^|;)\s*background(?:-color)?:\s*var\((--[\w-]+)\)/)?.[1];
+      if (fg && bg) pairs.push([fg, bg]);
+    }
+    return pairs;
+  });
+}
+BODY.push(...pairedDeclarations('src'));
+UI.push(['--focus','--map-field'], ['--line-strong','--map-field']);
 
 function failures(mode: 'light' | 'dark', pairs: [string, string][], min: number): string[] {
   const t = readTokens(css, mode);

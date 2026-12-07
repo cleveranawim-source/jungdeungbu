@@ -3,7 +3,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { doc, setDoc } from 'firebase/firestore';
 import { nearestSunday, toDateId } from '../../src/lib/dates';
-import { closeStudents, expectToast, loginAsEmu, openStudent } from './helpers';
+import { storyPage, closeStudents, expectToast, loginAsEmu, openStudent } from './helpers';
 import { clear, readRaw, seed, seedAdmin } from './seed';
 
 const ADMIN = 'admin@example.com';
@@ -64,6 +64,7 @@ test('관리자가 안내를 저장하면 학생 주보 탭에 보인다', async
   await expect(save).toBeDisabled(); // 저장한 내용이 새 기준
 
   const { page: student } = await openStudent(browser, `#/s/${TOKEN}/bulletin`);
+  await storyPage(student, 'info');
   const card = student.locator('section').filter({ has: student.getByRole('heading', { name: '중등부 안내' }) });
   await expect(card.getByText('동행하는 자')).toBeVisible();
   await card.getByRole('button', { name: /섬기는 분들/ }).click();
@@ -109,6 +110,7 @@ test('지도 링크가 https 주소가 아니면 저장하지 않는다', async 
 
   // 아무것도 저장되지 않았다
   const before = await openStudent(browser, `#/s/${TOKEN}/bulletin`);
+  await storyPage(before.page, 'order');
   await expect(before.page.getByRole('heading', { name: '예배 순서', exact: true })).toBeVisible();
   await expect(before.page.getByText('동행하는 자')).toHaveCount(0);
 
@@ -118,6 +120,7 @@ test('지도 링크가 https 주소가 아니면 저장하지 않는다', async 
   await expect(error).toHaveCount(0);
 
   const { page: student } = await openStudent(browser, `#/s/${TOKEN}/bulletin`);
+  await storyPage(student, 'info');
   await expect(student.getByRole('link', { name: '지도 보기' })).toHaveAttribute('href', 'https://example.com/map');
 });
 

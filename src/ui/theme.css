@@ -1,6 +1,7 @@
 /* 주일 산책지도 · 낮의 들판과 밤의 예배실 */
 :root {
   color-scheme: light dark;
+  --map-grid: color-mix(in srgb, var(--section-soft-ink) 8%, transparent);
   --map-sky: #B4EBDE;
   --map-ridge: #ADBDE2;
   --map-far: #7FBCBA;
@@ -26,7 +27,7 @@
   --ink: #173E3B;
   --muted: #445F59;
   --line: #CFDCD0;
-  --line-strong: #637E74;
+  --line-strong: #59786C;
   --accent: #146257;
   --accent-press: #104C43;
   --accent-ink: #FFFFFF;

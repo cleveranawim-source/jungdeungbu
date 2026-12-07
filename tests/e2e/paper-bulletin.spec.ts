@@ -3,7 +3,7 @@
 import { expect, test } from '@playwright/test';
 import { doc, setDoc } from 'firebase/firestore';
 import { addDays, nearestSunday, toDateId } from '../../src/lib/dates';
-import { closeStudents, loginAsEmu, openStudent } from './helpers';
+import { storyPage, closeStory, closeStudents, loginAsEmu, openStudent } from './helpers';
 import { clear, seed, seedAdmin } from './seed';
 
 const ADMIN = 'admin@example.com';
@@ -27,7 +27,7 @@ const FULL_BULLETIN = {
     { type: '경배와 찬양', title: '', detail: '리조이스 찬양팀' },
     { type: '신앙고백', title: '사도신경', detail: '다함께', standing: true },
     { type: '성경봉독', title: '', detail: '다함께' },
-    { type: '설교', title: '', detail: '이승열 목사님' },
+    { type: '설교', title: '', detail: '고하람 목사님' },
   ],
   hymns: [], scripture: SCRIPTURE, sermonTitle: SERMON_TITLE,
   nextServers: [{ role: '인도', name: '한가람 학생' }, { role: '기도', name: '서다온 학생' }],
@@ -54,11 +54,11 @@ async function seedFull(): Promise<void> {
       },
       etiquette: ['예배시작은 9:30이며, 9:15부터 찬양이 시작됩니다.'],
       place: { name: '명지대학교교회', address: '서울 서대문구', mapUrl: 'https://example.com/map' },
-      churchPhone: '02-303-2501',
+      churchPhone: '02-000-0000',
     });
     await setDoc(doc(db, 'memberInfo', 'main'), {
-      servants: [{ role: '담당', names: '이승열 목사' }],
-      contacts: [{ label: '이승열 목사님', phone: '010-0000-0000' }],
+      servants: [{ role: '담당', names: '고하람 목사' }],
+      contacts: [{ label: '고하람 목사님', phone: '010-0000-0000' }],
     });
   });
 }
@@ -80,10 +80,11 @@ test('학생 주보: 종이 주보와 같은 순서표와 덧붙임이 보인다
   await seedFull();
   const { page } = await openStudent(browser, `#/s/${TOKEN}/bulletin`);
 
+  await storyPage(page, 'cover');
+  await expect(page.getByText(/2026-41호/)).toBeVisible();
+  await storyPage(page, 'order');
   await expect(page.getByRole('heading', { name: '예배 순서', exact: true })).toBeVisible();
-  await expect(page.getByText('2026-41호')).toBeVisible();
   await expect(page.getByText('인도: 정한결 선생님')).toBeVisible();
-  await expect(page.getByText(/요 4:24/)).toBeVisible();
 
   // 순서표: 4줄, 둘째 줄은 일어서는 순서
   const order = page.getByRole('table', { name: '예배 순서' });
@@ -97,17 +98,21 @@ test('학생 주보: 종이 주보와 같은 순서표와 덧붙임이 보인다
 
   // 설교 줄 안의 설교 링크, 성경봉독 줄의 본문
   await expect(rows.nth(3).getByRole('link', { name: SERMON_TITLE })).toBeVisible();
-  await expect(rows.nth(3)).toContainText('이승열 목사님');
+  await expect(rows.nth(3)).toContainText('고하람 목사님');
   await expect(rows.nth(2)).toContainText(SCRIPTURE);
   // 순서표에 다 나왔으므로 말씀 구역은 없다
   await expect(page.getByRole('heading', { name: '말씀', exact: true })).toHaveCount(0);
   await expect(page.getByText(SERMON_TITLE, { exact: true })).toHaveCount(1);
   await expect(page.getByText(SCRIPTURE, { exact: true })).toHaveCount(1);
 
+  await storyPage(page, 'word');
+  await expect(page.getByText(/요 4:24/)).toBeVisible();
+  await storyPage(page, 'servers');
   await expect(page.getByRole('heading', { name: '다음 주 예배위원' })).toBeVisible();
   await expect(page.getByText('한가람 학생')).toBeHidden();
-  await page.getByRole('button', { name: /다음 주 예배위원/ }).click();
+  await page.getByRole('button', { name: /예배위원 보기/ }).click();
   await expect(page.getByText('한가람 학생')).toBeVisible();
+  await storyPage(page, 'attendance');
   await expect(page.getByRole('heading', { name: '지난 주 함께한 인원' })).toBeVisible();
   await expect(page.getByText('학생 33 / 55명')).toBeVisible();
   await expect(page.getByText('교사 13 / 15명')).toBeVisible();
@@ -117,6 +122,7 @@ test('학생 주보: 종이 주보와 같은 순서표와 덧붙임이 보인다
   await expect(page.getByRole('table', { name: '반별 출석' }).getByRole('row', { name: '1학년 1반 5명 8명' })).toBeVisible();
 
   // 잠긴 구역: 세션이 준비되면 나타난다
+  await storyPage(page, 'people');
   await expect(page.getByRole('heading', { name: '새 친구' })).toBeVisible();
   await expect(page.getByText('윤새봄')).toBeVisible();
   // 생일 구역의 이름(학생 이름이 화면 머리에도 있어서 구역 안에서 찾는다)
@@ -125,14 +131,15 @@ test('학생 주보: 종이 주보와 같은 순서표와 덧붙임이 보인다
   await expect(birthdays.getByText('김하늘')).toBeVisible();
   await expect(birthdays).toContainText('11월 20일');
 
+  await storyPage(page, 'info');
   // 중등부 안내
   await expect(page.getByRole('heading', { name: '중등부 안내' })).toBeVisible();
   await expect(page.getByText('동행하는 자')).toBeVisible();
   await page.getByRole('button', { name: /섬기는 분들/ }).click();
   await expect(page.getByText('담당', { exact: true })).toBeVisible();
-  await expect(page.getByText('이승열 목사', { exact: true })).toBeVisible();
+  await expect(page.getByText('고하람 목사', { exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: '지도 보기' })).toHaveAttribute('href', 'https://example.com/map');
-  await expect(page.getByRole('link', { name: /02-303-2501/ })).toHaveAttribute('href', 'tel:023032501');
+  await expect(page.getByRole('link', { name: /02-000-0000/ })).toHaveAttribute('href', 'tel:020000000');
   await page.getByRole('button', { name: /선생님 연락처/ }).click();
   await expect(page.getByRole('link', { name: /010-0000-0000/ })).toBeVisible();
 });
@@ -148,16 +155,22 @@ test('세션을 못 만든 기기: 잠긴 구역만 빠지고 나머지는 보�
     await context.route('**/127.0.0.1:9099/**', (r) => r.abort()); // Auth 에뮬레이터
     const page = await context.newPage();
     await page.goto(`#/s/${TOKEN}/bulletin`);
+    await storyPage(page, 'order');
     await expect(page.getByRole('heading', { name: '예배 순서', exact: true })).toBeVisible();
 
+    await closeStory(page);
     // 세션이 정말 실패했는지 기도 탭에서 확인한다(failed 면 올리기를 누를 수 있다)
     await page.getByRole('tab', { name: '기도' }).click();
     await expect(page.getByRole('button', { name: '올리기' })).toBeEnabled({ timeout: 12000 });
     await page.getByRole('tab', { name: '주보' }).click();
 
+    await storyPage(page, 'order');
     await expect(page.getByRole('heading', { name: '예배 순서', exact: true })).toBeVisible();
+    await storyPage(page, 'attendance');
     await expect(page.getByRole('heading', { name: '지난 주 함께한 인원' })).toBeVisible();
-    await expect(page.getByText(/02-303-2501/)).toBeVisible();
+    await page.getByRole('button', { name: '다음 장' }).click();
+    await expect(page.locator('[data-story]')).toHaveAttribute('data-story','info');
+    await expect(page.getByText(/02-000-0000/)).toBeVisible();
     await expect(page.getByRole('heading', { name: '새 친구' })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: '이번 달 생일' })).toHaveCount(0);
     await expect(page.getByText('010-0000-0000')).toHaveCount(0);
@@ -174,9 +187,12 @@ test('선생님 주보 탭에서도 같은 내용이 보인다', async ({ page }
   await seedFull();
   await loginAsEmu(page, ADMIN, '관리자');
   await page.getByRole('tab', { name: '주보' }).click();
+  await storyPage(page, 'order');
   await expect(page.getByRole('heading', { name: '예배 순서', exact: true })).toBeVisible();
+  await storyPage(page, 'people');
   await expect(page.getByRole('heading', { name: '새 친구' })).toBeVisible();
   await expect(page.getByText('윤새봄')).toBeVisible();
+  await storyPage(page, 'info');
   await page.getByRole('button', { name: /선생님 연락처/ }).click();
   await expect(page.getByText(/010-0000-0000/)).toBeVisible();
 });
@@ -188,6 +204,7 @@ test('비어 있는 덧붙임은 구역을 그리지 않는다', async ({ browse
     order: [{ type: '설교', title: '', detail: '' }],
   }));
   const { page } = await openStudent(browser, `#/s/${TOKEN}/bulletin`);
+  await storyPage(page, 'order');
   await expect(page.getByRole('heading', { name: '예배 순서', exact: true })).toBeVisible();
   await expect(page.getByRole('table', { name: '예배 순서' }).getByText(SERMON_TITLE)).toBeVisible();
   await expect(page.getByText('다음 주 예배위원')).toHaveCount(0);
@@ -205,6 +222,7 @@ test('360px 다크 모드에서도 세 열을 읽고 키보드로 지난 주보�
   const { page } = await openStudent(browser, `#/s/${TOKEN}/bulletin`);
   await page.setViewportSize({ width: 360, height: 780 });
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await storyPage(page, 'order');
   const table = page.getByRole('table', { name: '예배 순서' });
   await expect(table).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
@@ -233,9 +251,11 @@ test('360px 다크 모드에서도 세 열을 읽고 키보드로 지난 주보�
 
   // 구역 이동은 앱의 hash 경로를 바꾸지 않고 초점을 옮긴다.
   const route = page.url();
-  await page.getByRole('button', { name: '중등부 안내', exact: true }).click();
-  await expect(page.getByRole('region', { name: '중등부 안내', exact: true })).toBeFocused();
+  await storyPage(page, 'info');
+  await expect(page.getByRole('region', { name: '중등부 안내', exact: true })).toBeVisible();
   expect(page.url()).toBe(route);
+  await closeStory(page);
+  await expect(page.getByRole('button', { name: /주일 주보 열기$/ })).toBeFocused();
 
   const archive = page.getByRole('button', { name: /지난 주보/ });
   const last = page.getByRole('link', { name: /함께 걷는 한 주/ });
@@ -244,8 +264,11 @@ test('360px 다크 모드에서도 세 열을 읽고 키보드로 지난 주보�
   await page.keyboard.press('Enter');
   await expect(last).toBeVisible();
   await last.click();
-  await expect(page.getByRole('link', { name: '이번 주 주보', exact: true })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: '주보 읽기' })).toBeVisible();
+  await storyPage(page, 'order');
   await expect(page.getByRole('table', { name: '예배 순서' })).toContainText('함께 걷는 한 주');
+  await closeStory(page);
+  await expect(last).toBeFocused();
 });
 
 test('학생 홈·주보·기도·나 화면의 HTML 에 반 ID 가 없다', async ({ browser }) => {
@@ -258,7 +281,13 @@ test('학생 홈·주보·기도·나 화면의 HTML 에 반 ID 가 없다', asy
     await page.getByRole('tab', { name: tab }).click();
     await expect(page.getByRole('tab', { name: tab })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByText('불러오는 중이에요')).toHaveCount(0);
-    if (tab === '주보') await expect(page.getByRole('heading', { name: '예배 순서', exact: true })).toBeVisible();
+    if (tab === '주보') {
+      for (const key of ['order', 'attendance', 'people', 'info']) {
+        await storyPage(page, key);
+        expect(await page.content()).not.toContain(CLASS_ID);
+      }
+      await closeStory(page);
+    }
     const html = await page.content();
     expect(html, `${tab} 화면에 반 ID`).not.toContain(CLASS_ID);
   }
@@ -270,6 +299,7 @@ test('장이 바뀌는 장절 범위도 한 묶음으로 읽는다', async ({ br
   await seed(db => setDoc(doc(db, 'bulletins', THIS_SUNDAY), { scripture: '누가복음 17:37–18:1' }, { merge: true }));
   const { page } = await openStudent(browser, '#/s/' + TOKEN + '/bulletin');
   await page.setViewportSize({ width: 360, height: 800 });
+  await storyPage(page, 'order');
   const range = page.getByRole('table', { name: '예배 순서' }).getByText('17:37–18:1', { exact: true });
   await expect(range).toHaveCSS('display', 'inline-block');
   expect(await range.evaluate(el => {
@@ -277,4 +307,74 @@ test('장이 바뀌는 장절 범위도 한 묶음으로 읽는다', async ({ br
     text.selectNodeContents(el);
     return text.getClientRects().length;
   })).toBe(1);
+});
+
+test('자료가 있는 장만 버튼과 화살표로 넘기고 줄인 움직임에서는 재생하지 않는다', async ({ page }) => {
+  await seed(db => setDoc(doc(db, 'bulletins', THIS_SUNDAY), {
+    ...FULL_BULLETIN, nextServers: [], attendance: null,
+  }));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(`#/s/${TOKEN}`);
+  const ticket = page.getByRole('link', { name: '이번 주 주보 보기' });
+  await ticket.click();
+  const reader = page.getByRole('dialog', { name: '주보 읽기' });
+  await expect(reader).toBeVisible();
+  await expect(reader.getByText('1 / 3', { exact: false })).toBeVisible();
+  await expect(reader.getByRole('button', { name: /자동 넘김/ })).toHaveCount(0);
+  await page.keyboard.press('ArrowRight');
+  await expect(reader.getByRole('table', { name: '예배 순서' })).toBeVisible();
+  await reader.getByRole('button', { name: '다음 장' }).click();
+  await expect(reader.getByRole('heading', { name: '오늘 말씀' })).toBeVisible();
+  await expect(reader.getByRole('button', { name: /다 읽었어요/ })).toBeVisible();
+  await reader.getByRole('button', { name: '이전 장' }).click();
+  await page.keyboard.press('ArrowLeft');
+  await expect(reader.getByRole('heading', { name: /주일예배/ })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(ticket).toBeFocused();
+});
+
+test('옆을 누르거나 가로로 밀어 이동하고 재생 중 꾹 누르면 장이 머문다', async ({ page }) => {
+  await seedFull();
+  await page.goto(`#/s/${TOKEN}/bulletin`);
+  await storyPage(page, 'cover');
+  const stage = page.locator('[data-story]');
+  const bounds = (await stage.boundingBox())!;
+  const spot = (fraction: number) => bounds.x + bounds.width * fraction;
+  const y = bounds.y + bounds.height * .54;
+  await page.mouse.click(spot(.88), y);
+  await expect(stage).toHaveAttribute('data-story', 'order');
+  await page.mouse.move(spot(.43), y);
+  await page.mouse.down();
+  await page.mouse.move(spot(.85), y, { steps: 6 });
+  await page.mouse.up();
+  await expect(stage).toHaveAttribute('data-story', 'cover');
+  await page.clock.install();
+  await page.clock.fastForward(7000);
+  await expect(stage).toHaveAttribute('data-story', 'cover');
+  await page.getByRole('button', { name: '자동 넘김 재생' }).click();
+  await page.mouse.move(spot(.52), y);
+  await page.mouse.down();
+  await page.clock.fastForward(7000);
+  await expect(stage).toHaveAttribute('data-story', 'cover');
+  await page.mouse.up();
+  await page.clock.fastForward(7000);
+  await expect(stage).toHaveAttribute('data-story', 'order');
+});
+
+test('관리 미리보기는 작성 화면 안에서 열리고 공개 범위를 바꾸면 개인 장이 빠진다', async ({ page }) => {
+  await seedFull();
+  await loginAsEmu(page, ADMIN, '관리자');
+  await page.goto('#/t/admin/bulletin');
+  await page.getByRole('button', { name: /게시 전 미리보기/ }).click();
+  await storyPage(page, 'people');
+  await expect(page.getByRole('region', { name: '새 친구', exact: true })).toContainText('윤새봄');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('radio', { name: '공개 안내만' }).check();
+  await expect(page.locator('[data-story]')).toHaveAttribute('data-story', 'cover');
+  await storyPage(page, 'attendance');
+  await page.getByRole('button', { name: '다음 장', exact: true }).click();
+  await expect(page.locator('[data-story]')).toHaveAttribute('data-story', 'info');
+  await expect(page.locator('[data-story]')).not.toContainText('고하람 목사님');
+  await closeStory(page);
+  await expect(page.getByRole('button', { name: /주일 주보 열기$/ })).toBeFocused();
 });
