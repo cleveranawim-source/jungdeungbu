@@ -1,5 +1,5 @@
 // 디자인 점검: 모든 화면 390px 밝음·어두움, 핵심 화면 360px, 읽기·관리 화면 1280px.
-// 고정 탭 바가 내용을 가리지 않게 긴 캡처는 실제 창 높이를 문서 높이로 늘린다.
+// 학생 장면은 실제 844px 창으로 찍고 긴 관리 양식은 문서 전체도 확인한다.
 // 준비: `npm run emu` 와 `VITE_USE_EMULATOR=1 npm run dev` 를 켠 상태에서
 //   node scripts/shots.mjs <저장할 폴더> [앱 주소, 기본 http://localhost:5173/jungdeungbu/]
 // 에뮬레이터 Firestore 를 비우고 보기 좋은 시드를 넣은 뒤 찍는다(운영 데이터와 무관).
@@ -131,7 +131,7 @@ async function seedAll() {
   await env.cleanup();
 }
 
-const settle = async (p) => { await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(900); };
+const settle = async (p) => { await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(300); };
 
 async function teacherPage(browser, opts) {
   const context = await browser.newContext(opts);
@@ -177,13 +177,14 @@ const browser = await chromium.launch();
 try {
  for (const scheme of ['light', 'dark']) {
   for (const width of [390,360,1280]) {
+   if (width === 1280 && scheme === 'dark') continue;
    const opts = { viewport:{width,height:844}, colorScheme:scheme, deviceScaleFactor:1, baseURL:base };
-   const shot = async (p, name, full=true) => {
+   const shot = async (p, name, full=false) => {
     await settle(p);
     await p.mouse.move(0,0);
     const check = await p.evaluate(ids => ({
      width:innerWidth, scrollWidth:document.documentElement.scrollWidth,
-     h1:document.querySelectorAll('h1').length,
+     h1:(document.querySelector('dialog[open]') ?? document).querySelectorAll('h1').length,
      classIdsInDom: ids.some(id => document.documentElement.outerHTML.includes(id)),
     }), CLASSES.map(([id]) => id));
     const file=`${name}-${width}-${scheme}.png`;
@@ -200,14 +201,42 @@ try {
     if(full) await p.setViewportSize(vp);
    };
    const anon=await browser.newContext(opts); const a=await anon.newPage();
+   await a.clock.setFixedTime(sunday);
    await a.goto('#/'); await shot(a,'landing');
    if(width===390) {
     await a.goto('#/s/abc'); await shot(a,'invalid');
    }
    await a.goto('#/t'); await shot(a,'login');
-   for(const tab of ['home','bulletin','sermon','prayer','me']) {
-    await a.goto(`#/s/${STUDENT}/${tab}`); await shot(a,`student-${tab}`);
+   for (const tab of ['home','bulletin','sermon','prayer','me']) {
+    await a.goto(`#/s/${STUDENT}/${tab}`);
+    if (tab === 'home') await a.getByRole('link',{name:'이번 주 주보 보기'}).waitFor();
+    if (tab === 'me') {
+     await a.getByRole('button',{name:/다시 보기/}).click();
+     await a.locator('svg g[style]').evaluateAll(nodes => Promise.all(nodes.flatMap(n => n.getAnimations().map(a => a.finished))));
+    }
+    await shot(a, `student-${tab}`);
+    if (tab === 'bulletin') {
+     await a.getByRole('button',{name:/주일 주보 열기$/}).click();
+     for (const key of ['cover','order','word','news','servers','attendance','people','info']) {
+      await a.locator('[data-story="' + key + '"]').waitFor();
+      if (key === 'servers') await a.getByRole('button',{name:/예배위원 보기/}).click();
+      if (key === 'attendance') await a.getByRole('button',{name:/반별 인원 보기/}).click();
+      await shot(a,'story-' + key);
+      if (key !== 'info') await a.getByRole('button',{name:'다음 장'}).click();
+     }
+     await a.getByRole('button',{name:'주보 닫기'}).click();
+    }
    }
+   if (width === 390) {
+    await a.goto('#/s/shotStudentC0000000000/me');
+    await a.getByRole('heading',{name:'함께 걸을 길'}).waitFor();
+    await shot(a,'student-me-first');
+   }
+   await a.clock.setFixedTime(addDays(sunday,2));
+   await a.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+   await a.goto(`#/s/${STUDENT}`);
+   await a.getByRole('link',{name:/지난 주일 말씀/}).waitFor();
+   await shot(a,'student-home-weekday');
    await a.goto(`#/s/${STUDENT}/sermon/${SUN}`); await shot(a,'student-sermon-detail');
    if(width===390) {
     await anon.setOffline(true); await shot(a,'state-offline',false); await anon.setOffline(false);
@@ -217,7 +246,14 @@ try {
    const {context:teacher,t}=await teacherPage(browser,opts);
    for(const [name,hash] of teacherRoutes) {
     if(width===360 && !keyTeacher.has(name)) continue;
-    await t.goto(hash); await shot(t,name);
+    await t.goto(hash); await shot(t,name,name.startsWith('admin-'));
+    if (name === 'admin-bulletin-editor' && width !== 360) {
+     await t.getByRole('button',{name:/게시 전 미리보기/}).click();
+     const preview = t.locator('[data-story]:visible');
+     await preview.getByRole('button',{name:'다음 장'}).click();
+     await preview.scrollIntoViewIfNeeded(); await shot(t,'admin-story-preview');
+    }
+
    }
    if(width===390) {
     await t.goto('#/t/admin/roster'); await settle(t);
