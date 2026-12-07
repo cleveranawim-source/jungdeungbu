@@ -198,7 +198,7 @@ function Roll({
                   </span>
                 )}
                 <span className={s.state} aria-hidden="true">
-                  {on && <Icon name="check" size={16} />}{on ? '출석' : '미출석'}
+                  {on && <Icon name="check" size={16} />}{on ? '출석' : '미표시'}
                 </span>
               </button>
             </li>

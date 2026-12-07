@@ -82,9 +82,7 @@ export function HomeTab({
         <div className={s.dock}>
           {bulletin ? (
             <section className={s.weekly}>
-              <p className={s.date}>
-                {bulletin.issue}
-              </p>
+              {bulletin.issue && <p className={s.date}>{bulletin.issue}</p>}
               <h2 className={s.title}>{bulletin.sermonTitle || '이번 주 주보'}</h2>
               {bulletin.scripture && <p className={s.scripture}>{bulletin.scripture}</p>}
               <a
