@@ -1,6 +1,6 @@
 .dialog { position: fixed; inset: 0; padding: 0; margin: auto; width: 100vw; height: 100dvh; max-width: none; max-height: none; border: 0; background: var(--section-soft); color: var(--ink); }
 .dialog::backdrop { background: var(--section-soft); }
-.stage { width: min(100%, 610px); height: 100%; margin: auto; isolation: isolate; position: relative; display: grid; grid-template-rows: 1fr auto; background: var(--card); color: var(--ink); }
+.stage { width: min(100%, 610px); height: 100%; margin: auto; isolation: isolate; position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto auto; background: var(--card); color: var(--ink); }
 .tools { position: absolute; z-index: 1; inset: var(--safe-top) 0 auto; pointer-events: none; padding: 12px var(--space-4) 0; }
 .progress { display: flex; gap: 4px; }
 .progress i { flex: 1; height: 5px; background: var(--card); border: 1px solid var(--line-strong); border-radius: 8px; }
