@@ -1,0 +1,7 @@
+textarea.growing {
+  field-sizing: content;
+  min-height: calc(2lh + var(--space-5));
+  max-height: min(48vh, 24rem);
+  overflow-y: auto;
+  resize: vertical;
+}

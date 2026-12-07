@@ -1,3 +1,4 @@
+import { GrowingTextarea } from '../ui/GrowingTextarea';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { describeError, useToast } from '../app/Toast';
 import { useLoader } from '../app/useLoader';
@@ -229,7 +230,7 @@ function QuestionEditor({
               <span className="sr-only">적용 질문 </span>
               {i + 1}
             </label>
-            <textarea
+            <GrowingTextarea
               id={`q-${q.k}`}
               data-q={q.k}
               className={ed.input}

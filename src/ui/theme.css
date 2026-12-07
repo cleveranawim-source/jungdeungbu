@@ -83,6 +83,7 @@
   --icon-sm: 18px;
   --icon-md: 24px;
   --tabbar-h: 56px;
+  --nav-bottom: var(--tabbar-h);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --shadow-card: none;
@@ -143,3 +144,5 @@
     --dur-base: 1ms;
   }
 }
+
+@media (min-width: 900px) { :root { --nav-bottom: 0px; } }

@@ -1,5 +1,13 @@
-import type { ReactNode } from 'react';
+import { useSyncExternalStore, type ReactNode } from 'react';
 import s from './Screen.module.css';
+
+const wideMenu = () => matchMedia('(min-width: 900px)');
+function subscribeMenu(callback: () => void) {
+  const query = wideMenu();
+  query.addEventListener('change', callback);
+  return () => query.removeEventListener('change', callback);
+}
+const menuAtTop = () => wideMenu().matches;
 
 export interface ScreenProps {
   /** 화면 제목(h1, 프리텐다드). 한 화면에 하나. */
@@ -17,8 +25,10 @@ export interface ScreenProps {
 
 /** 기본 640px, 읽기 화면은 넓을 때 1080px. 안전 영역과 탭 바 여백을 마련해요. */
 export function Screen({ title, sub, actions, tabBar, layout = 'default', children }: ScreenProps) {
+  const wide = useSyncExternalStore(subscribeMenu, menuAtTop);
   return (
     <>
+      {wide && tabBar}
       <div className={[s.screen, layout === 'reading' && s.reading, layout === 'admin' && s.admin, tabBar && s.withTabBar].filter(Boolean).join(' ')}>
         {(title || actions) && (
           <header className={s.head}>
@@ -31,7 +41,7 @@ export function Screen({ title, sub, actions, tabBar, layout = 'default', childr
         )}
         <main className={s.main}>{children}</main>
       </div>
-      {tabBar}
+      {!wide && tabBar}
     </>
   );
 }

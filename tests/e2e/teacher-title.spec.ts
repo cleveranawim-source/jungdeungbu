@@ -41,7 +41,7 @@ test('초대 때 정한 호칭으로 들어오고, 등록 뒤에도 이름·호�
   await expectToast(page, '초대했어요');
   await expect(page.getByRole('button', { name: /김전도 전도사님/ })).toBeVisible();
 
-  await page.getByRole('tab', { name: '관리', exact: true }).click();
+  await page.getByRole('link', { name: '관리 메뉴', exact: true }).click();
   await page.getByRole('button', { name: '로그아웃' }).click();
   await expect(page.getByRole('button', { name: '에뮬레이터 로그인' })).toBeVisible();
   await loginAsEmu(page, 'jeon@example.com', '김전도');

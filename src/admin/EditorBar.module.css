@@ -1,7 +1,7 @@
 /* 탭 바 바로 위에 붙는 저장 줄. 내용 흐름 안의 마지막 요소라 맨 아래까지 스크롤하면 제자리에 앉고 아무것도 가리지 않는다 */
 .bar {
   position: sticky;
-  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + var(--space-3));
+  bottom: calc(var(--nav-bottom) + var(--safe-bottom) + var(--space-3));
   z-index: var(--z-bar);
   display: flex;
   flex-direction: column;

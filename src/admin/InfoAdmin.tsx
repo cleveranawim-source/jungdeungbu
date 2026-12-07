@@ -175,7 +175,8 @@ export function InfoAdmin() {
               value={form.placeName}
               onChange={(e) => update({ placeName: e.target.value })}
             />
-            <Field
+            <TextArea
+              rows={2}
               label="주소"
               autoComplete="off"
               value={form.address}

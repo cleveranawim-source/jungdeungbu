@@ -1,3 +1,4 @@
+import { GrowingTextarea } from '../ui/GrowingTextarea';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/icons';
@@ -148,7 +149,7 @@ export function OrderEditor({
                     <label className={ed.mini} htmlFor={`${id}-title`}>
                       <span className="sr-only">{n}번 </span>내용
                     </label>
-                    <textarea
+                    <GrowingTextarea
                       id={`${id}-title`}
                       className={ed.input}
                       rows={2}

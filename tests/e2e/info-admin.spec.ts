@@ -317,3 +317,27 @@ test('안내 행 삭제는 저장 전 변경이며 저장·새로고침 뒤에�
     await expect(save).toBeDisabled();
   }
 });
+
+test('주소는 두 줄에서 늘고 넓은 화면의 위 메뉴와 아래 저장 줄을 함께 쓸 수 있다', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openInfoAdmin(page);
+  const menu = page.getByRole('tablist');
+  const address = page.getByLabel('주소', { exact: true });
+  await expect(address).toHaveAttribute('rows', '2');
+  const short = (await address.boundingBox())!.height;
+  await address.fill(Array.from({ length: 7 }, (_, i) => `교회 건물 안내 ${i + 1}`).join('\n'));
+  expect((await address.boundingBox())!.height).toBeGreaterThan(short);
+  await address.fill('');
+  expect((await address.boundingBox())!.height).toBeLessThanOrEqual(short + 1);
+  await page.getByRole('button', { name: '모든 주보에 반영' }).scrollIntoViewIfNeeded();
+  const top = await menu.boundingBox();
+  expect(top!.y).toBeLessThanOrEqual(1);
+  const save = await page.getByRole('button', { name: '모든 주보에 반영' }).boundingBox();
+  expect(save!.y).toBeGreaterThan(top!.y + top!.height);
+  const admin = menu.getByRole('tab', { name: '관리' });
+  await admin.focus();
+  await admin.press('Home');
+  await expect(menu.getByRole('tab', { name: '홈' })).toHaveAttribute('aria-selected', 'true');
+  await page.setViewportSize({ width: 390, height: 800 });
+  expect((await menu.boundingBox())!.y).toBeGreaterThan(700);
+});
