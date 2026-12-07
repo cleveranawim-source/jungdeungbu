@@ -56,6 +56,14 @@ const BODY: [fg: string, bg: string][] = [
 ];
 const UI: [fg: string, bg: string][] = [['--accent', '--section-soft'], ['--accent', '--cover-bg'], ['--accent', '--card'], ['--section-soft-ink', '--card'], ['--line-strong', '--card'], ['--line-strong', '--card-raised'], ['--accent-text', '--card'], ['--cover-line', '--cover-bg'], ['--cover-focus', '--cover-bg'], ['--focus', '--card'], ['--focus', '--bg'], ['--line-strong', '--bg'], ['--selected-mark', '--selected-bg']];
 
+// 글자와 조작이 올라가는 밝은 면 전체를 낮과 밤에 함께 검증한다.
+for (const surface of ['--bg','--card','--card-raised','--section-soft','--community-bg','--accent-soft','--cover-bg','--ok-soft','--danger-soft']) {
+  for (const ink of ['--ink', '--muted', '--accent-text']) BODY.push([ink, surface]);
+  for (const mark of ['--focus', '--line-strong']) UI.push([mark, surface]);
+}
+BODY.push(['--ok','--bg'],['--danger','--bg'],['--cover-muted','--cover-bg']);
+UI.push(['--cover-line','--community-bg'],['--cover-line','--section-soft'],['--cover-line','--card']);
+
 function failures(mode: 'light' | 'dark', pairs: [string, string][], min: number): string[] {
   const t = readTokens(css, mode);
   return pairs
@@ -76,15 +84,18 @@ test('햇살 시절 토큰이 지워졌다', () => {
   for (const t of ['--sun', '--sun-halo', '--dur-slow']) expect(css).not.toContain(`${t}:`);
 });
 
-test('코발트·라임과 차분한 어두운 제목 면이 설계서대로다', () => {
+test('산책지도의 낮과 밤이 팔레트와 그림에도 반영된다', () => {
   const light = readTokens(css, 'light');
   const dark = readTokens(css, 'dark');
-  expect(light['--bg']).toBe('#F4F7FF');
-  expect(light['--accent']).toBe('#244DCC');
-  expect(light['--cover-bg']).toBe('#DDF57F');
-  expect(light['--accent-text']).toBe('#244DCC');
-  expect(dark['--accent']).toBe('#B6F075');
-  expect(dark['--section-bg']).toBe('#293F96');
+  expect(light['--bg']).toBe('#F5F8F1');
+  expect(light['--accent']).toBe('#146257');
+  expect(light['--cover-bg']).toBe('#B4EBDE');
+  expect(light['--accent-text']).toBe('#11594F');
+  expect(light['--map-sky']).toBe(light['--cover-bg']);
+  expect(dark['--map-sky']).toBe('#203F50');
+  expect(dark['--map-window']).toBe('#FFE397');
+  expect(dark['--accent']).toBe('#B4E6B6');
+  expect(dark['--section-bg']).toBe('#245458');
   expect(dark['--selected-bg']).not.toBe(dark['--accent']);
 });
 

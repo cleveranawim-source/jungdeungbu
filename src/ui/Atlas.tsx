@@ -1,0 +1,73 @@
+import s from './Atlas.module.css';
+
+interface Landmark { x: number; y: number; scale?: number }
+export function Pine({ x, y, scale = 1 }: Landmark) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${scale})`}>
+      <ellipse cy="1" rx="10" ry="4" fill="var(--map-contour)" />
+      <path d="M0 1v-16" stroke="var(--map-tree-shadow)" strokeWidth="3" />
+      <path d="m0-37-10 17h4l-7 12h25l-7-12h5z" fill="var(--map-tree)" />
+      <path d="M0-37v29h12l-7-12h5z" fill="var(--map-tree-shadow)" />
+    </g>
+  );
+}
+
+export function Chapel({ x, y, scale = 1 }: Landmark) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${scale})`}>
+      <path d="m-47 14 59 17 57-25-52-13z" fill="var(--map-contour)" />
+      <path d="m-38-20 47 13v29l-47-15z" fill="var(--map-wall)" />
+      <path d="M9-7 50-27V4L9 22z" fill="var(--map-wall-side)" />
+      <path d="m-42-19 21-29L25-34 9-5z" fill="var(--map-roof)" />
+      <path d="m-21-48 46 14 30 10-38-15z" fill="var(--map-roof-side)" />
+      <path d="m9-5 17-29 29 10-5 3-23-8-14 25z" fill="var(--map-roof-side)" />
+      <path d="m-45-9 0-38 13-18 13 23v38z" fill="var(--map-wall)" />
+      <path d="m-47-46 15-26 16 31-16-10z" fill="var(--map-roof)" />
+      <path d="m-32-72 0-13m-5 6h10" stroke="var(--map-tree-shadow)" strokeWidth="2.8" />
+      <path d="M-38-10v-14q6-8 11 2v16z" fill="var(--map-window)" />
+      <g fill="var(--map-window)">
+        <path d="m-11-11 6 2v10l-6-2zM-1-8l6 2v10l-6-2zM20-8l7-4v11l-7 4zM35-15l7-4v11l-7 4z" />
+      </g>
+    </g>
+  );
+}
+
+const trees = [[28,166,.72],[45,171,.5],[71,155,.6],[116,204,.58],[138,210,.8],[213,163,.68],[226,169,.47],[348,158,.5],[375,154,.8],[25,366,.96],[50,374,.7],[80,386,.82],[249,367,.8],[268,361,.62],[365,307,.7],[381,314,.82],[175,460,.52],[186,462,.67]];
+const views = { home: '0 28 420 392', cover: '92 30 305 402', entry: '14 38 390 230', chapel: '158 60 223 127', hills: '0 95 420 130' };
+
+export function Atlas({ scene }: { scene: keyof typeof views }) {
+  if (scene === 'hills') return (
+    <svg className={s.map} aria-hidden="true" viewBox="0 0 420 124" preserveAspectRatio="xMidYMid slice">
+      <rect width="420" height="124" fill="var(--map-sky)" />
+      <circle className={s.day} cx="296" cy="39" r="24" fill="var(--map-disk)" />
+      <path className={s.night} d="M298 15a24 24 0 1 0 21 33 21 21 0 0 1-21-33Z" fill="var(--map-disk)" />
+      <path d="M0 60q66-40 126-4t104-4q32-34 94-7t96-6v85H0" fill="var(--map-ridge)" />
+      <path d="M0 79q62-36 118-5t132-10q40-33 91-8t79 2v66H0" fill="var(--map-far)" />
+      <path d="M0 100q67-35 118-9t117-6q62-37 115-7t70-3v49H0" fill="var(--map-field)" />
+      <Pine x={54} y={105} scale={.65} /><Pine x={76} y={98} scale={.45} />
+      <path d="M238 124q63-21 31-32t45-18" fill="none" stroke="var(--map-trail)" strokeWidth="7" />
+    </svg>
+  );
+  return <svg className={s.map} aria-hidden="true" viewBox={views[scene]} preserveAspectRatio="xMidYMid slice">
+    <rect width="420" height="495" fill="var(--map-sky)" />
+    <circle className={s.day} cx="319" cy="69" r="39" fill="var(--map-disk)" />
+    <path className={s.night} d="M335 36a33 33 0 1 0 22 50 29 29 0 0 1-22-50Z" fill="var(--map-disk)" />
+    <path d="M-10 123Q65 53 119 87q38 28 68 6 52-51 113-7t129-24v129H-10Z" fill="var(--map-ridge)" />
+    <path d="M-8 151q62-56 117-33t116 2q55-42 111-18t93-13v101H-8" fill="var(--map-far)" />
+    <path d="M-2 162q49-36 98-22t135-3q55-28 113-12t85-10v390H-2" fill="var(--map-field)" />
+    {Array.from({length:18}, (_, i) => <path key={i} d={`M-38 ${207+i*15}q69-74 142-48t133-2q71-62 209-48`} fill="none" stroke="var(--map-contour)" strokeWidth=".9" />)}
+    <path d="M438 181q-47 24-84 20t-59 19q-28 29-72 37t-79 34q-15 17-52 20t-105 44" fill="none" stroke="var(--map-bank)" strokeWidth="34" />
+    <path d="M438 181q-47 24-84 20t-59 19q-28 29-72 37t-79 34q-15 17-52 20t-105 44" fill="none" stroke="var(--map-water)" strokeWidth="24" />
+    <path d="M62 496q20-57 70-65t47-41q-1-21 34-39t-19-47q-61-35-3-63t48-34q7-18 44-26" fill="none" stroke="var(--map-trail)" strokeWidth="21" />
+    <path d="M62 496q20-57 70-65t47-41q-1-21 34-39t-19-47q-61-35-3-63t48-34q7-18 44-26" fill="none" stroke="var(--map-track)" strokeWidth="2.5" strokeDasharray="5 7" />
+    <g transform="translate(181 272) rotate(-28)"><path d="M-13-18h27v42h-27z" fill="var(--map-timber)" stroke="var(--map-track)" />
+    <path d="M-12-12h25m-25 8h25m-25 8h25m-25 8h25" stroke="var(--map-light)" strokeWidth="2" /></g>
+    {trees.map(([x,y,scale]) => <Pine key={x} x={x} y={y} scale={scale} />)}
+    <Chapel x={285} y={168} scale={.92} />
+    <g fill="var(--map-light)" stroke="var(--map-roof-side)" strokeWidth="1">{[[88,237],[103,241],[90,248],[302,405],[313,408],[328,400]].map(([x,y]) => <circle key={x} cx={x} cy={y} r="3" />)}</g>
+    <path d="m42 242 8-4 8 4v15h-16z" fill="var(--map-wall)" />
+    <path d="m38 243 12-15 13 14-13-4z" fill="var(--map-roof)" />
+    <path d="M105 0v495M211 0v495M316 0v495" fill="none" stroke="var(--map-wall)" opacity=".38" />
+    <path d="M106 0v495M317 0v495" stroke="var(--map-tree-shadow)" opacity=".18" />
+  </svg>;
+}

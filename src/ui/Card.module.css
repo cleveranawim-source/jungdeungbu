@@ -1,6 +1,7 @@
 .card {
   background: var(--card);
   border: 1px solid var(--line);
+  min-width: 0;
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
   padding: var(--space-5);
@@ -13,6 +14,7 @@
 .quiet {
   background: transparent;
   border-style: dashed;
+  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-sm) var(--radius-lg);
   border-color: var(--line-strong);
   box-shadow: none;
 }

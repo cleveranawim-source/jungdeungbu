@@ -1,46 +1,60 @@
-/*
- * 선명한 주일 — 코발트·라임, 프리텐다드의 굵은 제목, 각진 읽기 면.
- * 색은 이 파일에서만 선언해요. 제목·본문·경계의 실제 쌍은 theme-contrast 시험으로 지켜요.
- * 라임은 밝은 표지와 선택 상태에 집중하고, 어두운 모드의 큰 면은 푸른색으로 유지해요.
- * docs/design.md가 사용 규칙의 정본이에요.
- */
+/* 주일 산책지도 · 낮의 들판과 밤의 예배실 */
 :root {
   color-scheme: light dark;
-  --bg: #F4F7FF;
-  --card: #FFFFFF;
+  --map-sky: #B4EBDE;
+  --map-ridge: #ADBDE2;
+  --map-far: #7FBCBA;
+  --map-field: #B4DCA1;
+  --map-contour: #92BF93;
+  --map-water: #70C5D3;
+  --map-bank: #D8EBB4;
+  --map-trail: #FFF3C8;
+  --map-track: #A56455;
+  --map-tree: #217E70;
+  --map-tree-shadow: #236451;
+  --map-roof: #F37959;
+  --map-roof-side: #A94A48;
+  --map-wall: #FFF5D7;
+  --map-wall-side: #DABBB9;
+  --map-window: #536D75;
+  --map-timber: #A07A57;
+  --map-light: #FCE0A3;
+  --map-disk: #FFF4AB;
+  --bg: #F5F8F1;
+  --card: #FFFFF9;
   --card-raised: #FFFFFF;
-  --ink: #182751; /* --bg 위 13.53:1 */
-  --muted: #526180; /* --bg 위 5.80:1 */
-  --line: #D6DFEE;
-  --line-strong: #7788AA; /* --card 위 3.57:1 */
-  --accent: #244DCC; /* --card 위 6.98:1 */
-  --accent-press: #183DAF;
-  --accent-ink: #FFFFFF; /* --accent 위 6.98:1 */
-  --accent-text: #244DCC; /* --card 위 6.98:1 */
-  --accent-soft: #E8EEFF;
-  --ok: #277544; /* --ok-soft 위 4.92:1 */
-  --ok-soft: #E4F3E6;
-  --danger: #B62637; /* --danger-soft 위 5.35:1 */
-  --danger-soft: #FCE7EB;
-  --danger-ink: #FFFFFF; /* --danger 위 6.32:1 */
-  --notice-bg: #182751;
-  --notice-ink: #F4F7FF; /* --notice-bg 위 13.53:1 */
-  --focus: #244DCC; /* --bg 위 6.51:1 */
-  --cover-bg: #DDF57F;
-  --cover-ink: #172E4A; /* --cover-bg 위 11.43:1 */
-  --cover-muted: #3D5146; /* --cover-bg 위 7.08:1 */
-  --cover-line: #526180; /* --cover-bg 위 5.16:1 */
-  --cover-focus: #244DCC; /* --cover-bg 위 5.80:1 */
-  --section-bg: #244DCC;
-  --section-ink: #FFFFFF; /* --section-bg 위 6.98:1 */
-  --section-soft: #E6EDFF;
-  --section-soft-ink: #24438C; /* --section-soft 위 7.94:1 */
-  --community-bg: #E6F4DF;
-  --community-ink: #2D5735; /* --community-bg 위 7.27:1 */
-  --selected-bg: #244DCC;
-  --selected-ink: #FFFFFF; /* --selected-bg 위 6.98:1 */
+  --ink: #173E3B;
+  --muted: #445F59;
+  --line: #CFDCD0;
+  --line-strong: #637E74;
+  --accent: #146257;
+  --accent-press: #104C43;
+  --accent-ink: #FFFFFF;
+  --accent-text: #11594F;
+  --accent-soft: #E3F1DE;
+  --ok: #2D663F;
+  --ok-soft: #E6F4D9;
+  --danger: #A52A37;
+  --danger-soft: #FFE9E6;
+  --danger-ink: #FFFFFF;
+  --notice-bg: #163E3C;
+  --notice-ink: #F7F9ED;
+  --focus: #175C75;
+  --cover-bg: #B4EBDE;
+  --cover-ink: #163F39;
+  --cover-muted: #31574E;
+  --cover-line: #4D7164;
+  --cover-focus: #115569;
+  --section-bg: #175F55;
+  --section-ink: #FFFFFF;
+  --section-soft: #DBF0F4;
+  --section-soft-ink: #204C58;
+  --community-bg: #E4F3CD;
+  --community-ink: #295034;
+  --selected-bg: #145E53;
+  --selected-ink: #FFFFFF;
   --selected-mark: #FFFFFF;
-  --selected-mark-ink: #244DCC; /* --selected-mark 위 6.98:1 */
+  --selected-mark-ink: #145E53;
   --font-body: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --font-display: var(--font-body);
   --text-xs: 13px;
@@ -73,10 +87,10 @@
   --content-max: 640px;
   --reading-layout-max: 1080px;
   --admin-layout-max: 1248px;
-  --radius-sm: 3px;
-  --radius-md: 4px;
-  --radius-lg: 4px;
-  --radius-cover: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-cover: 24px;
   --radius-pill: 999px; /* 얇은 통계 막대의 끝 */
   --touch: 48px;
   --touch-min: 44px;
@@ -87,7 +101,11 @@
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --shadow-card: none;
-  --shadow-float: 0 4px 12px rgb(24 39 81 / 0.10), 0 16px 40px -16px rgb(24 39 81 / 0.30);
+  --shadow-float: 0 4px 12px rgb(20 60 54 / 0.10), 0 16px 40px -16px rgb(20 60 54 / 0.30);
+  --arrival: arrive;
+  --travel: 13px;
+  --tile-step: 220ms;
+  --tile-land: 380ms;
   --dur-press: 90ms;
   --dur-fast: 160ms;
   --dur-base: 240ms;
@@ -98,47 +116,69 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-  --bg: #111C35;
-  --card: #192745;
-  --card-raised: #243453;
-  --ink: #F2F5FF; /* --bg 위 15.53:1 */
-  --muted: #B5C3DF; /* --bg 위 9.54:1 */
-  --line: #394F77;
-  --line-strong: #8B9DBE; /* --card 위 5.41:1 */
-  --accent: #B6F075; /* --card 위 11.08:1 */
-  --accent-press: #CBFF91;
-  --accent-ink: #182C21; /* --accent 위 11.05:1 */
-  --accent-text: #B6F075; /* --card 위 11.08:1 */
-  --accent-soft: #273C32;
-  --ok: #B6F075; /* --ok-soft 위 8.59:1 */
-  --ok-soft: #243F30;
-  --danger: #FFB0C0; /* --danger-soft 위 7.51:1 */
-  --danger-soft: #452938;
-  --danger-ink: #301922; /* --danger 위 9.49:1 */
-  --notice-bg: #F2F5FF;
-  --notice-ink: #111C35; /* --notice-bg 위 15.53:1 */
-  --focus: #B6F075; /* --bg 위 12.66:1 */
-  --cover-bg: #293F96;
-  --cover-ink: #FFFFFF; /* --cover-bg 위 9.35:1 */
-  --cover-muted: #D1DDFF; /* --cover-bg 위 6.90:1 */
-  --cover-line: #A6B8DD; /* --cover-bg 위 4.69:1 */
-  --cover-focus: #B6F075; /* --cover-bg 위 7.00:1 */
-  --section-bg: #293F96;
-  --section-ink: #FFFFFF; /* --section-bg 위 9.35:1 */
-  --section-soft: #24375B;
-  --section-soft-ink: #DCE7FF; /* --section-soft 위 9.54:1 */
-  --community-bg: #243F30;
-  --community-ink: #D8F3D3; /* --community-bg 위 9.67:1 */
-  --selected-bg: #273C32;
-  --selected-ink: #B6F075; /* --selected-bg 위 8.83:1 */
-  --selected-mark: #B6F075;
-  --selected-mark-ink: #182C21; /* --selected-mark 위 11.05:1 */
+  --map-sky: #203F50;
+  --map-ridge: #3C4B69;
+  --map-far: #305761;
+  --map-field: #375E50;
+  --map-contour: #426D58;
+  --map-water: #397684;
+  --map-bank: #466A56;
+  --map-trail: #8D9B7C;
+  --map-track: #405E57;
+  --map-tree: #315F54;
+  --map-tree-shadow: #214B47;
+  --map-roof: #AB6056;
+  --map-roof-side: #764647;
+  --map-wall: #BCE0CC;
+  --map-wall-side: #81AA9C;
+  --map-window: #FFE397;
+  --map-timber: #6C7564;
+  --map-light: #BBC799;
+  --map-disk: #F6E7B1;
+  --bg: #10272F;
+  --card: #17343B;
+  --card-raised: #214047;
+  --ink: #ECF8E8;
+  --muted: #B9CCC2;
+  --line: #39565A;
+  --line-strong: #93AEA1;
+  --accent: #B4E6B6;
+  --accent-press: #D1F4CE;
+  --accent-ink: #123A34;
+  --accent-text: #B3E9CE;
+  --accent-soft: #24483E;
+  --ok: #BAE4AA;
+  --ok-soft: #253F37;
+  --danger: #FFB4AD;
+  --danger-soft: #4A3033;
+  --danger-ink: #321B20;
+  --notice-bg: #E4F3DD;
+  --notice-ink: #153437;
+  --focus: #B6E7EE;
+  --cover-bg: #203F50;
+  --cover-ink: #EDF8E8;
+  --cover-muted: #C7DDCF;
+  --cover-line: #ACC8B8;
+  --cover-focus: #D0F3E7;
+  --section-bg: #245458;
+  --section-ink: #F0FFF1;
+  --section-soft: #213F48;
+  --section-soft-ink: #D8F4EB;
+  --community-bg: #294335;
+  --community-ink: #D7EFBD;
+  --selected-bg: #294940;
+  --selected-ink: #CDF2CF;
+  --selected-mark: #B4E6B6;
+  --selected-mark-ink: #123A34;
   --shadow-float: 0 12px 32px -12px rgb(0 0 0 / 0.6);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root {
+    --travel: 0px;
+    --tile-land: 1ms;
+    --tile-step: 0ms;
     --dur-press: 1ms;
     --dur-fast: 1ms;
     --dur-base: 1ms;

@@ -1,5 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="16" fill="#244DCC"/>
-  <!-- 표지와 같은 굵은 길 모양. 교회 로고가 아닌 앱 아이콘이에요. -->
-  <rect x="180" y="76" width="152" height="360" rx="76" fill="none" stroke="#DDF57F" stroke-width="36" transform="rotate(32 256 256)"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+ <rect width="100" height="100" rx="16" fill="#b4ebde"/>
+ <circle cx="73" cy="22" r="12" fill="#fff4ab"/>
+ <path d="M0 65Q25 25 61 46T100 39V84H0" fill="#7fbcba"/>
+ <path d="M0 70Q23 52 58 60T100 52v48H0" fill="#b4dca1"/>
+ <path d="M25 100Q29 88 50 82T54 72q-12-6 8-13" fill="none" stroke="#fff3c8" stroke-width="11"/>
+ <path d="M47 43l12-10 19 7v24l-14 5-17-7z" fill="#fff5d7"/>
+ <path d="m43 45 14-19 25 12-15 14z" fill="#ef7659"/>
+ <path d="m64 50 18-12v24l-18 8z" fill="#217e70"/>
+ <path d="M54 26v-9m-4 4h8" stroke="#173e3b" stroke-width="3"/>
 </svg>

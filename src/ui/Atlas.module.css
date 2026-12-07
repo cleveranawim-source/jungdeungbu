@@ -1,0 +1,6 @@
+.map { width: 100%; height: 100%; display: block; pointer-events: none; }
+.night { display: none; }
+@media (prefers-color-scheme: dark) {
+  .day { display: none; }
+  .night { display: block; }
+}
