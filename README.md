@@ -84,4 +84,4 @@ GitHub Actions(`.github/workflows/pages.yml`)는 `main` 푸시 때 타입 검사
 ## 문서
 
 - [설계 문서](docs/superpowers/specs/2026-11-09-jungdeungbu-app-design.md): 목적, 데이터 모델, 보안 규칙, 화면, 배포
-- [디자인 기준](docs/design.md): 색·글꼴·간격과 컴포넌트 원칙
+- [주일 산책지도 디자인 기준](docs/design.md)에서 낮·밤 토큰과 지도, 스토리, 출석·편집 화면의 원칙을 설명해요.
