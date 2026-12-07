@@ -263,3 +263,18 @@ test('학생 홈·주보·기도·나 화면의 HTML 에 반 ID 가 없다', asy
     expect(html, `${tab} 화면에 반 ID`).not.toContain(CLASS_ID);
   }
 });
+
+
+test('장이 바뀌는 장절 범위도 한 묶음으로 읽는다', async ({ browser }) => {
+  await seedFull();
+  await seed(db => setDoc(doc(db, 'bulletins', THIS_SUNDAY), { scripture: '누가복음 17:37–18:1' }, { merge: true }));
+  const { page } = await openStudent(browser, '#/s/' + TOKEN + '/bulletin');
+  await page.setViewportSize({ width: 360, height: 800 });
+  const range = page.getByRole('table', { name: '예배 순서' }).getByText('17:37–18:1', { exact: true });
+  await expect(range).toHaveCSS('display', 'inline-block');
+  expect(await range.evaluate(el => {
+    const text = document.createRange();
+    text.selectNodeContents(el);
+    return text.getClientRects().length;
+  })).toBe(1);
+});

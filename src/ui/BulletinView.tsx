@@ -12,7 +12,7 @@ import s from './BulletinView.module.css';
 // 장·절은 한 덩어리로 줄을 바꾸고 긴 자유 입력은 그대로 흐르게 둔다.
 function scriptureText(value?: string | null) {
   if (!value) return null;
-  return value.split(/(\d+(?:장\s*|:)\d+(?:\s*[-~–]\s*\d+)?절?)/g).map((part, index) =>
+  return value.split(/((?:\d+(?:장\s*|:))?\d+절?\s*[-~–—]\s*(?:\d+(?:장\s*|:))?\d+절?|\d+(?:장\s*|:)\d+절?)/g).map((part, index) =>
     index % 2 ? <span className={s.range} key={index}>{part}</span> : part,
   );
 }
