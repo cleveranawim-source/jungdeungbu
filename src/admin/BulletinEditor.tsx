@@ -177,7 +177,6 @@ export function BulletinEditor({
       >
         {STATUS[meta.status]}
       </StateBadge>
-      {hasPublished && !draft.dirty && <LinkButton variant="ghost" size="sm" href={teacherHref('bulletin', date)}>학생 화면으로 보기</LinkButton>}
       <span>
         {meta.draftAt
           ? `${formatAgo(meta.draftAt, now)} 초안 저장`
@@ -290,6 +289,7 @@ export function BulletinEditor({
               <Button
                 variant="secondary"
                 size="sm"
+                aria-describedby={!source ? 'previous-bulletin-reason' : undefined}
                 disabled={!source || busy !== null}
                 onClick={() => source && copyFrom(source)}
               >
@@ -299,7 +299,7 @@ export function BulletinEditor({
                 message={`다음 새 주보부터 이 ${read.doc.order.length}줄로 시작해요. 기본 순서를 바꿀까요?`}
                 confirmLabel="기본 순서로 적용" disabled={busy !== null} onConfirm={saveAsTemplate} />
             </div>
-            {!source && <p className={s.hint}>{past.loading ? '지난 주보를 찾고 있어요.' : past.error ? '지난 주보를 불러오지 못했어요.' : '이 날짜보다 앞서 게시한 주보가 없어 가져올 순서가 없어요.'}</p>}
+            {!source && <p id="previous-bulletin-reason" className={s.hint}>{past.loading ? '지난 주보를 찾고 있어요.' : past.error ? '지난 주보를 불러오지 못했어요.' : '이 날짜보다 앞서 게시한 주보가 없어 가져올 순서가 없어요.'}</p>}
             {copied?.date === date && (
               <p role="status" className={s.note}>
                 {formatMonthDay(copied.from)} 주보의 순서와 찬양을 가져왔어요.
@@ -407,7 +407,9 @@ export function BulletinEditor({
       <EditorBar
         dirty={draft.dirty}
         note={
-          hasPublished
+          meta.status === 'published' && !draft.dirty
+            ? <LinkButton variant="ghost" size="sm" href={teacherHref('bulletin', date)}>학생 화면으로 보기</LinkButton>
+            : hasPublished
             ? '초안 저장은 학생이 보는 주보를 바꾸지 않아요.'
             : '게시해야 학생에게 보여요.'
         }

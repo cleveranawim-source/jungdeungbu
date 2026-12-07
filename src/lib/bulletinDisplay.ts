@@ -8,7 +8,7 @@ export function peopleLabel(value: string): string {
   const groups = value.trim().split(/\s*[,·\n]\s*/);
   return groups.map((group) => {
     const words = group.split(/\s+/);
-    if (words.every((word) => /^[가-힣]{2,4}$/.test(word) && !/(님|학생|선생|교사|팀|찬양|임원|함께)$/.test(word))) {
+    if (words.every((word) => /^[가-힣]{3,4}$/.test(word) && !/(님|학생|선생|교사|팀|찬양|임원|함께)$/.test(word))) {
       return words.join(' · ');
     }
     return group;

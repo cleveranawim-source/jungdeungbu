@@ -210,8 +210,12 @@ test('지난 주 가져오기는 순서·찬양만, 기본 순서는 일어서�
   await expect(page.getByLabel('찬양 1', { exact: true })).toHaveValue('지난 찬양');
   await expect(page.getByLabel('설교 제목')).toHaveValue('이번 제목');
   await expect(page.getByLabel('인도자')).toHaveValue('이번 인도자');
+  const previousTemplate = await readRaw('settings/bulletinTemplate');
   await page.getByRole('button', { name: '기본 순서 저장', exact: true }).click();
-  await expect(page.getByText(/다음 새 주보부터 이 \d+줄로/)).toBeVisible();
+  await expect(page.getByText(/다음 새 주보부터 이 1줄로/)).toBeVisible();
+  await page.getByRole('group', { name: '기본 순서 저장', exact: true }).getByRole('button', { name: '취소' }).click();
+  expect(await readRaw('settings/bulletinTemplate')).toEqual(previousTemplate);
+  await page.getByRole('button', { name: '기본 순서 저장', exact: true }).click();
   await page.getByRole('button', { name: '기본 순서로 적용' }).click();
   await expectToast(page, '기본 순서를 저장했어요');
   await page.getByRole('button', { name: '초안 저장', exact: true }).click();

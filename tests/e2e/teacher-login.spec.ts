@@ -138,7 +138,9 @@ test('저장되지 않은 출석이 있으면 로그아웃하지 않고 안내, 
   await expect(notice).toBeVisible({ timeout: 10000 });
   // 아직 로그인된 채: 탭 바와 찍은 출석이 그대로
   await expect(page.getByRole('tablist', { name: '교사 메뉴' })).toBeVisible();
+  await page.getByRole('tab', { name: '출석' }).click();
   await expect(sky).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('tab', { name: '관리' }).click();
   await expect(notice.getByRole('button', { name: '저장 안 하고 로그아웃' })).toBeVisible();
 
   // 연결이 돌아왔다 → 다시 시도 → 로그아웃(새로 불러오기)
