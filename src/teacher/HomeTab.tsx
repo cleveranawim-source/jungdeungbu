@@ -94,7 +94,7 @@ export function HomeTab(props: HomeProps) {
   const scope = JSON.stringify([props.thisSunday, props.teacher.role, props.teacher.classIds]);
   return (
     <>
-      <ThemeVerseHero loading={church.loading} motto={church.data?.motto} />
+      <ThemeVerseHero compact loading={church.loading} motto={church.data?.motto} />
       <WeeklyOverview key={scope} {...props} />
     </>
   );

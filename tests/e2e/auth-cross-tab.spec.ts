@@ -78,6 +78,7 @@ test('다른 탭에서 선생님이 로그아웃해도 학생 탭이 새로고�
   const teacher = await context.newPage();
   await loginAsEmu(teacher, EMAIL, '담당');
   await expect(student.getByText('선생님 계정으로 로그인된 기기예요')).toBeVisible();
+  await teacher.getByRole('tab', { name: '관리', exact: true }).click();
   await Promise.all([teacher.waitForEvent('load'), teacher.getByRole('button', { name: '로그아웃' }).click()]);
   await expect(teacher.getByRole('button', { name: '에뮬레이터 로그인' })).toBeVisible();
   // 학생 탭은 손대지 않는다: 주보가 열리고(끝없는 "불러오는 중이에요"가 아니라) 다시 익명 학생으로 올리기가 된다.
@@ -97,6 +98,7 @@ test('한 탭에서 로그아웃하면 다른 교사 탭도 다시 로그인할 
   const second = await context.newPage();
   await second.goto('#/t');
   await expectFirstScreen(second);
+  await first.getByRole('tab', { name: '관리', exact: true }).click();
   await Promise.all([first.waitForEvent('load'), first.getByRole('button', { name: '로그아웃' }).click()]);
   await expect(second.getByRole('button', { name: '에뮬레이터 로그인' })).toBeVisible();
   // 손대지 않은 두 번째 탭에서 바로 다시 로그인해도 교사 확인과 첫 화면이 된다.

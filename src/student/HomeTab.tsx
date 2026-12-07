@@ -61,16 +61,6 @@ export function HomeTab({ student, token, sundayId }: StudentTabProps) {
               {formatMonthDay(sundayId)} 주보가 올라오면 여기서 바로 볼 수 있어요.
             </EmptyState>
           )}
-          <nav className={s.quickLinks} aria-label="함께 나누기">
-            <a href={studentHref(token, 'sermon')}>
-              <Icon name="sermon" size={20} />
-              말씀 살펴보기
-            </a>
-            <a href={studentHref(token, 'prayer')}>
-              <Icon name="prayer" size={20} />
-              기도 나누기
-            </a>
-          </nav>
           {church && (
             <PlaceInfo info={church} title="주일에 여기서 만나요" level={2} className={s.meeting} />
           )}

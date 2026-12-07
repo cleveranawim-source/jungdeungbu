@@ -93,13 +93,7 @@ export function StudentApp({ token, tab, sub }: StudentAppProps) {
   return (
     <Screen
       title={current.key === 'home' ? `${student.name}, 반가워요` : current.label}
-      sub={
-        current.key === 'home'
-          ? '함께 예배하는 주일이에요.'
-          : current.key === 'bulletin'
-            ? undefined
-            : student.name
-      }
+      sub={current.key === 'home' ? '함께 예배하는 주일이에요.' : undefined}
       layout="reading"
       tabBar={
         <TabBar

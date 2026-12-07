@@ -3,10 +3,11 @@ import type { ChurchInfo } from '../types';
 import { SundayPath } from './SundayPath';
 import s from './ThemeVerseHero.module.css';
 
-export function ThemeVerseHero({ motto, loading }: { motto?: ChurchInfo['motto']; loading: boolean }) {
+export function ThemeVerseHero({ motto, loading, compact = false }: { motto?: ChurchInfo['motto']; loading: boolean; compact?: boolean }) {
   const heading = useId();
+  const hero = compact ? `${s.hero} ${s.compact}` : s.hero;
   if (loading) return (
-    <div className={`${s.hero} ${s.pending}`} aria-hidden="true">
+    <div className={`${hero} ${s.pending}`} aria-hidden="true">
       <div className={s.heading} />
       <div className={s.verse} />
     </div>
@@ -16,7 +17,7 @@ export function ThemeVerseHero({ motto, loading }: { motto?: ChurchInfo['motto']
   const subtitle = motto?.subtitle?.trim();
   const ref = motto?.ref?.trim();
   return (
-    <section className={s.hero} aria-labelledby={heading}>
+    <section className={hero} aria-labelledby={heading}>
       <header className={s.heading}>
         <span className={s.art} aria-hidden="true"><SundayPath /></span>
         <div className={s.words}>

@@ -99,7 +99,7 @@ test('교사 홈의 세 카드는 담당 반 합계로 열리고 출석을 찍�
 });
 
 test('세 반을 보는 관리자는 첫 화면에서 전체 출석·입력한 반·주보·기도를 확인한다', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 390, height: 800 });
   await seed(async db => {
     await setDoc(doc(db, 'invites', email), { name: '한이솔', role: 'admin', classIds: [] });
     const classIds = ['classA', 'classB', 'classC'];

@@ -371,8 +371,7 @@ function Ready({
     <Screen
       layout={current.key === 'admin' ? 'admin' : 'reading'}
       title={isHome ? `${teacherName}, 반가워요` : section?.label ?? current.label}
-      sub={isHome ? '이번 주도 함께 예배해요.' : teacherName}
-      actions={<SignOutButton onSignOut={onSignOut} onUnsynced={() => setUnsynced(true)} />}
+      sub={isHome ? '이번 주도 함께 예배해요.' : undefined}
       tabBar={
         <TabBar
           items={items}
@@ -382,8 +381,13 @@ function Ready({
         />
       }
     >
-      {unsynced && <UnsyncedNotice onSignOut={onSignOut} />}
       {body}
+      {(isAdmin ? current.key === 'admin' && !section : isHome) && (
+        <footer>
+          <SignOutButton variant="ghost" onSignOut={onSignOut} onUnsynced={() => setUnsynced(true)} />
+          {unsynced && <UnsyncedNotice onSignOut={onSignOut} />}
+        </footer>
+      )}
     </Screen>
   );
 }
