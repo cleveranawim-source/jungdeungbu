@@ -379,7 +379,11 @@ test('짧은 360px 화면에서 표지와 오늘 말씀의 설교 제목·본문
   }
 });
 
-for (const [book, ref] of [['누가복음', '17:37–18:1'], ['시편', '119편 105절 - 120편 7절']]) {
+for (const [book, ref] of [
+  ['누가복음', '17:37–18:1'],
+  ['시편', '119편 105절 - 120편 7절'],
+  ['시편', '119편 105절 - 120편 176절'],
+]) {
   test(`360px에서 ${book} ${ref} 범위가 옆 칸을 침범하지 않고 한 줄에 들어간다`, async ({ browser }) => {
     await seedFull();
     await seed(db => setDoc(doc(db, 'bulletins', THIS_SUNDAY), { scripture: book + ' ' + ref }, { merge: true }));
@@ -388,15 +392,44 @@ for (const [book, ref] of [['누가복음', '17:37–18:1'], ['시편', '119편 
     await storyPage(page, 'order');
     const range = page.getByRole('table', { name: '예배 순서' }).getByText(ref, { exact: true });
     await expect(range).toHaveCSS('display', 'inline-block');
-    expect(await range.evaluate(el => {
+    const sizes = await range.evaluate(el => {
       const cell = el.closest('td')!;
-      return cell.scrollWidth <= cell.clientWidth;
-    })).toBe(true);
-    expect(await range.evaluate(el => {
+      const box = cell.getBoundingClientRect();
       const text = document.createRange();
       text.selectNodeContents(el);
-      return text.getClientRects().length;
-    })).toBe(1);
+      const line = text.getBoundingClientRect();
+      const content = document.createRange();
+      content.selectNodeContents(cell);
+      const block = content.getBoundingClientRect();
+      return {
+        lines: text.getClientRects().length,
+        textWidth: line.width,
+        cellWidth: box.width,
+        within: line.left >= box.left && line.right <= box.right && cell.scrollWidth <= cell.clientWidth,
+        center: (block.left + block.right) / 2,
+        pageWidth: document.documentElement.scrollWidth,
+      };
+    });
+    expect(sizes.lines).toBe(1);
+    expect(sizes.within).toBe(true);
+    expect(sizes.textWidth).toBeLessThanOrEqual(sizes.cellWidth - 4);
+    expect(sizes.center).toBeCloseTo(180, 0);
+    expect(sizes.pageWidth).toBe(360);
+    if (ref.endsWith('176절')) {
+      // 글꼴 크기를 강제로 키워도 각 숫자를 온전히 남기고 옆 칸을 넘지 않는다.
+      const enlarged = await range.evaluate(el => {
+        el.style.fontSize = '16px';
+        const cell = el.closest('td')!;
+        const numbers = Array.from(el.textContent.matchAll(/\d+/g), match => {
+          const number = document.createRange();
+          number.setStart(el.firstChild!, match.index);
+          number.setEnd(el.firstChild!, match.index + match[0].length);
+          return number.getClientRects().length;
+        });
+        return { fits: cell.scrollWidth <= cell.clientWidth, numbers };
+      });
+      expect(enlarged).toEqual({ fits: true, numbers: [1, 1, 1, 1] });
+    }
   });
 }
 
