@@ -238,6 +238,32 @@ test('두 홈에서 다가올 주일 인사와 실제 조회한 주일을 구별
   }
 });
 
+test('손끝이 흔들린 탭은 주보를 열고 의도적으로 짧게 밀면 제자리로 돌아온다', async ({ page }) => {
+  await seed(db => setDoc(doc(db, 'bulletins', sunday), { date: sunday, published: true, sermonTitle: '함께 걷는 길' }));
+  await page.goto(`#/s/${token}`);
+  const paper = page.getByRole('link', { name: '이번 주 주보 보기' });
+  const dialog = page.getByRole('dialog', { name: '주보 읽기' });
+  await expect(paper).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const box = (await paper.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const touch = await page.context().newCDPSession(page);
+  async function move(dx: number) {
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - dx, y }] });
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  }
+  const clip = () => paper.locator('[style*="clip-path"]').first().evaluate(el => getComputedStyle(el).clipPath);
+  const resting = await clip();
+  await move(32);
+  await expect.poll(clip).toEqual(resting);
+  await expect(dialog).toHaveCount(0);
+  await move(8);
+  await touch.detach();
+  await expect(dialog).toBeVisible();
+});
+
 test('360px 첫 화면에서 주보가 가리지 않고 짧은 접기는 되돌아오며 밀기와 Enter로 열린다', async ({ page }) => {
   await seed(db => setDoc(doc(db, 'bulletins', sunday), { date: sunday, published: true, sermonTitle: '함께 걷는 길' }));
   await page.setViewportSize({ width: 360, height: 640 });

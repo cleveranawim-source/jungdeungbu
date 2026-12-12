@@ -67,7 +67,9 @@ export function bindFold(root: HTMLAnchorElement, face: HTMLElement, flap: HTMLE
   root.addEventListener('pointermove', e => {
     if (drag?.id !== e.pointerId) return;
     const dx = drag.x - e.clientX, dy = drag.y - e.clientY;
-    if (Math.hypot(dx, dy) > 6) dragged = true;
+    // 손끝이 조금 흔들린 탭은 링크의 기본 클릭에 맡긴다.
+    const threshold = e.pointerType === 'touch' ? 12 : 6;
+    if (Math.hypot(dx, dy) > threshold) dragged = true;
     if (dragged && !reduce) paint(Math.max(.04, Math.min(.92, rest + (dx + dy * .32) / root.clientWidth)));
   }, options);
   root.addEventListener('pointerup', e => {
