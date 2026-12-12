@@ -1,59 +1,75 @@
-.dialog { position: fixed; inset: 0; padding: 0; margin: auto; width: 100vw; height: 100dvh; max-width: none; max-height: none; border: 0; background: var(--section-soft); color: var(--ink); }
-.dialog::backdrop { background: var(--section-soft); }
-.stage { width: min(100%, 610px); height: 100%; margin: auto; isolation: isolate; position: relative; display: grid; grid-template-rows: minmax(0, 1fr); grid-auto-rows: auto; background: var(--card); color: var(--ink); }
-.tools { position: absolute; z-index: 1; inset: var(--safe-top) 0 auto; pointer-events: none; padding: 12px var(--space-4) 0; }
-.progress { display: flex; gap: 4px; }
-.progress i { flex: 1; height: 5px; background: var(--card); border: 1px solid var(--line-strong); border-radius: 8px; }
-.progress i[data-read="true"] { background: var(--accent); border-color: var(--accent); }
-.bar { display: flex; align-items: center; gap: 4px; margin-top: 5px; }
-.bar > span { margin-right: auto; font-size: var(--text-sm); font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; background: var(--card); color: var(--ink); border-radius: 20px; padding: 1px 10px; }
-.bar button, .foot button { pointer-events: auto; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); min-width: var(--touch-min); min-height: var(--touch-min); background: var(--card); color: var(--ink); line-height: 1; font-weight: var(--weight-bold); }
-.bar button { font-size: 24px; }
-.scroll { overflow-y: auto; overscroll-behavior: contain; min-height: 0; touch-action: pan-y pinch-zoom; }
-.sheet { min-height: 100%; position: relative; isolation: isolate; padding: calc(78px + var(--safe-top)) clamp(16px, 5vw, 36px) var(--space-6); animation: var(--arrival) var(--dur-base) var(--ease-out) both; }
-.title { font-family: var(--font-display); color: inherit; font-size: clamp(32px, 8vw, 52px); letter-spacing: -.055em; margin-bottom: var(--space-5); line-height: 1.13; }
-.foot { display: flex; justify-content: space-between; padding: 8px var(--space-4) calc(8px + var(--safe-bottom)); background: inherit; }
-.foot button { padding: 0 var(--space-4); }
-.foot button:disabled { opacity: .55; }
-.frame { height: min(720px, calc(100dvh - var(--tabbar-h) - var(--toast-lift, 0px) - var(--safe-top) - var(--safe-bottom) - var(--space-8))); min-height: min(220px, 40dvh); scroll-margin-block: var(--space-2) var(--toast-lift, 0px); overflow: clip; border: 1px solid var(--line-strong); border-radius: var(--radius-lg); }
-.launch { width: 100%; max-width: 650px; margin-inline: auto; display: flex; flex-direction: column; text-align: left; padding: 0; overflow: hidden; border-radius: var(--radius-cover); border: 1px solid var(--cover-line); background: var(--cover-bg); color: var(--cover-ink); }
-.issueDate { padding: var(--space-5) var(--space-5) 0; font-size: clamp(24px, 6.8vw, 38px); font-weight: var(--weight-heading); letter-spacing: -.045em; }
-.thumb { width: 100%; height: clamp(190px, 32dvh, 300px); }
-.launch strong { width: 100%; padding: 12px var(--space-5); display: flex; align-items: center; justify-content: space-between; font-size: var(--text-lg); background: var(--section-bg); color: var(--section-ink); }
+.dialog {
+  position: fixed; inset: 0; margin: auto; padding: 0;
+  width: 100%; height: 100dvh; max-width: none; max-height: none;
+  background: var(--grid), var(--bg); border: 0;
+}
+.dialog[open] { color: var(--ink);
+}
+.dialog::backdrop { background: var(--bg); }
+.stage {
+  width: min(100%, 650px); height: 100%; margin: auto; isolation: isolate; position: relative;
+  display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0, 1fr);
+  background: var(--paper); color: var(--ink); container-type: inline-size;
+}
 .stage[data-story="cover"] { background: var(--cover-bg); color: var(--cover-ink); }
-.stage[data-story="cover"] .title { font-size: clamp(44px, 11vw, 72px); max-width: 8em; white-space: pre-line; }
-.stage[data-story="word"] { background: var(--section-soft); color: var(--section-soft-ink); }
-.stage[data-story="news"], .stage[data-story="people"] { background: var(--community-bg); color: var(--community-ink); }
-.stage[data-story="servers"], .stage[data-story="attendance"] { background: var(--accent-soft); }
-@media (min-width: 900px) { .dialog { padding-block: min(3vh, 24px); background-image: repeating-radial-gradient(ellipse 110% 80% at -15% 120%, transparent 0 43px, var(--map-grid) 44px 45px, transparent 46px 71px); } .dialog .stage { border-radius: var(--radius-cover); overflow: clip; box-shadow: var(--shadow-float); } }
-.stage[data-story="cover"] .sheet { display: flex; flex-direction: column; padding-inline: 0; padding-bottom: 0; }
-.stage[data-story="cover"] .title { padding-inline: var(--space-6); margin-bottom: 12px; }
-.stage[data-story="cover"] .foot { background: var(--map-field); }
-.stage[data-story="info"] .sheet { background: var(--section-soft); }
-
-.stage[data-story="order"] .sheet { padding-inline: clamp(12px,4vw,24px); }
-.stage[data-story="order"] .title { margin-bottom: 5px; }
-.stage:is([data-story="word"],[data-story="news"],[data-story="servers"],[data-story="attendance"],[data-story="people"]) .sheet {
-  display: flex; flex-direction: column; padding-inline: 0; padding-bottom: 0;
+.tools { padding: calc(12px + var(--safe-top)) 16px 0; border-bottom: 2px solid; background: var(--paper); }
+.progress { display: flex; gap: 5px; }
+.progress i { flex: 1; height: 5px; background: var(--line); }
+.progress i[data-read="true"] { background: var(--accent-text); }
+.bar { display: flex; align-items: center; gap: 5px; margin-top: 3px; }
+.bar > span { margin-right: auto; font-size: 15px; line-height: 1.2; font-weight: 850; font-variant-numeric: tabular-nums; }
+.bar span[aria-hidden] { margin-left: 14px; font-weight: 650; }
+.bar button, .foot button {
+  border: none; border-radius: var(--radius-md); min-width: var(--touch-min); min-height: var(--touch-min);
+  background: transparent; color: var(--ink); line-height: 1.2; font-weight: 780;
 }
-.stage:is([data-story="word"],[data-story="news"],[data-story="servers"],[data-story="attendance"],[data-story="people"]) .title {
-  padding-inline: var(--space-5);
+.bar button { font-size: 24px; }
+.window { overflow: clip; touch-action: pan-y pinch-zoom; }
+.rail { position: relative; height: 100%; }
+.scroll { overflow-y: auto; overscroll-behavior: contain; height: 100%; touch-action: pan-y pinch-zoom; }
+.adjacent { position: absolute; top: 0; width: 100%; height: 100%; overflow: hidden; }
+.sheet {
+  min-height: 100%; display: flex; flex-direction: column; isolation: isolate;
+  background: var(--grid), var(--paper);
 }
-.stage[data-story="word"] { background: var(--apricot); color: var(--ink); }
-.stage[data-story="word"] .title { font-size: var(--text-md); margin-bottom: 6px; }
-.stage[data-story="word"] .foot, .stage[data-story="people"] .foot { background: var(--community-bg); }
-.stage[data-story="news"] { background: var(--paper); color: var(--ink); }
-.stage[data-story="news"] .foot { background: var(--map-field); }
-.stage[data-story="attendance"] .sheet > p { padding-inline: var(--space-5); }
-.launch { max-width: none; border: 0; border-radius: 0; }
-.issueDate { font-size: clamp(38px,9vw,64px); padding-block: 24px 8px; }
-.thumb { height: clamp(230px,40dvh,425px); }
-
-.frame { container-type: inline-size; }
-.frame .stage .title { font-size: clamp(26px,9cqw,40px); }
-.frame .stage[data-story="cover"] .title { font-size: clamp(34px,11cqw,52px); }
-.frame .stage[data-story="cover"] .sheet { padding-top: 70px; }
-.frame .stage[data-story="cover"] .title { padding-inline: 15px; }
-
-.draft { background: var(--notice-bg); color: var(--notice-ink); padding: 6px var(--space-4); font-size: var(--text-sm); text-align: center; }
+.sheet:focus-visible { outline-offset: -3px; }
+.title {
+  font-family: var(--font-display); font-size: clamp(28px, 8cqw, 40px);
+  padding-inline: 5px; font-weight: 900; line-height: 1.22;
+  align-self: flex-start; margin: 20px 5.5% 24px; rotate: -2deg; background-image: var(--highlight);
+}
+.sheet[data-page="cover"] .title, .sheet[data-page="word"] .title {
+  align-self: center; margin: 24px 6px 12px; text-align: center; font-size: clamp(17px,5.3cqw,26px);
+}
+.sheet[data-page="cover"] .title { font-size: clamp(15px,4.1cqw,23px); }
+.sheet[data-page="order"] { background: var(--paper); padding: 0 3% 10px; }
+.sheet[data-page="order"] .title { margin: 12px 0 8px; }
+.foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 16px calc(8px + var(--safe-bottom)); border-top: 2px solid; background: var(--paper); }
+.foot button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; }
+.foot button:last-child { min-width: 43%; padding: 5px 14px; background: var(--accent); color: var(--accent-ink); }
+.foot button:disabled { color: var(--muted); }
+.foot button span { font-size: 23px; }
+.frame { height: min(720px, calc(100dvh - var(--tabbar-h) - var(--toast-lift, 0px) - var(--safe-top) - var(--safe-bottom) - var(--space-8))); min-height: min(220px, 40dvh); scroll-margin-block: var(--space-2) var(--toast-lift, 0px); overflow: clip; border: 1px solid var(--line-strong); border-radius: var(--radius-lg); }
+.frame .stage { max-width: none; }
+.frame .tools { padding-top: 8px; }
+.frame .foot { padding-bottom: 6px; }
+.launch {
+  width: 100%; display: flex; flex-direction: column; text-align: left; padding: 0; border: 2px solid;
+  background: var(--sky); color: var(--pen); box-shadow: var(--sheet-shadow);
+}
+.issueDate { padding: 16px 20px 0; font-size: clamp(24px, 6.8vw, 38px); font-weight: 860; letter-spacing: -.045em; }
+.thumb { width: 100%; height: clamp(190px, 32dvh, 300px); }
+.launch strong { width: 100%; padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; font-size: 20px; background: var(--section-bg); color: var(--section-ink); }
+.draft { background: var(--notice-bg); color: var(--notice-ink); padding: 6px 16px; font-size: var(--text-sm); text-align: center; }
 .notifications { position: relative; }
+@media (min-width: 900px) {
+  .dialog { padding-block: min(2vh, 18px); }
+  .dialog .stage { max-height: 1000px; border: 2px solid; box-shadow: var(--sheet-shadow); }
+}
+@media (max-height: 720px) {
+  .tools { padding-top: calc(6px + var(--safe-top)); }
+  .foot { padding-block: 4px calc(4px + var(--safe-bottom)); }
+  .foot button { min-height: 44px; }
+  .sheet[data-page="order"] .title { margin-block: 6px; font-size: 26px; }
+  .sheet[data-page="cover"] .title, .sheet[data-page="word"] .title { margin-block: 12px 6px; }
+}

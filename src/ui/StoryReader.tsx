@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom';
 import { focusReturningLauncher, type bulletinStoryRoute } from '../app/storyOrigin';
 import { useToast } from '../app/Toast';
 import { useReducedMotion } from './useReducedMotion';
-import { Atlas } from './Atlas';
+import { InkArt } from './InkArt';
 import s from './StoryReader.module.css';
 
 export interface StoryPage {
@@ -49,7 +49,7 @@ export function StoryReader({ pages, label, embedded, focusOnOpen, showDraft, ro
         } else route?.launch();
       }}>
       <span className={s.issueDate}>{label}</span>
-      <span className={s.thumb}><Atlas scene="entry" panoramic /></span>
+      <span className={s.thumb}><InkArt scene="cover" /></span>
       <strong>주보 열기 <span aria-hidden="true">↗</span></strong>
     </button>
   );
@@ -65,6 +65,9 @@ function StoryStage({ pages, embedded, focusOnOpen, showDraft, close }: Omit<Rea
   const stage = useRef<HTMLElement>(null);
   const article = useRef<HTMLElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
+  const rail = useRef<HTMLDivElement>(null);
+  const motion = useRef<Animation | null>(null);
+  const [side, setSide] = useState(0);
   const gesture = useRef<{ x: number; y: number; at: number; id: number } | null>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const moveFocus = useRef(false);
@@ -76,6 +79,7 @@ function StoryStage({ pages, embedded, focusOnOpen, showDraft, close }: Omit<Rea
   const index = Math.max(0, visible.findIndex(p => p.key === position.key));
   const page = visible[index];
   const next = visible[index + 1];
+  const neighbor = side ? visible[index + side] : undefined;
   if (ordinal < 0) setPosition({ key: 'cover', preceding: [] });
 
   useLayoutEffect(() => {
@@ -126,9 +130,20 @@ function StoryStage({ pages, embedded, focusOnOpen, showDraft, close }: Omit<Rea
   }, [playing, held, reduce, page.key]);
   useLayoutEffect(() => {
     scroller.current?.scrollTo(0, 0);
+    const track = rail.current!;
+    const stopMotion = () => {
+      motion.current?.cancel();
+      motion.current = null;
+      track.style.transform = '';
+    };
+    stopMotion();
+    gesture.current = null;
+    setHeld(false);
+    setSide(0);
     if (moveFocus.current) article.current?.focus({ preventScroll: true });
     moveFocus.current = false;
-  }, [page.key]);
+    return stopMotion;
+  }, [page.key, reduce]);
 
   const handleKey = useEffectEvent((event: KeyboardEvent) => {
     if (event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
@@ -146,24 +161,52 @@ function StoryStage({ pages, embedded, focusOnOpen, showDraft, close }: Omit<Rea
     return () => document.removeEventListener('keydown', handleKey);
   }, []);
 
-  function cancelGesture() {
-    gesture.current = null;
-    setHeld(false);
+  // 옆 장은 손을 대고 있을 때만 함께 그린다. 스크롤·선택과 링크는 브라우저에 맡긴다.
+  function drag(event: PointerEvent<HTMLDivElement>) {
+    const start = gesture.current;
+    if (!start || start.id !== event.pointerId || event.pointerType === 'mouse' || reduce) return;
+    const dx = event.clientX - start.x;
+    const direction = dx < 0 ? 1 : -1;
+    const width = event.currentTarget.clientWidth;
+    if (Math.abs(dx) < 6 && !rail.current!.style.transform) return;
+    const offset = visible[index + direction] ? Math.min(Math.abs(dx), width) : 0;
+    setSide(offset ? direction : 0);
+    rail.current!.style.transform = `translateX(${-direction * offset}px)`;
   }
-  function release(event: PointerEvent<HTMLElement>) {
+
+  function settle(direction: number) {
+    gesture.current = null;
+    const track = rail.current!;
+    const finish = () => {
+      track.style.transform = '';
+      motion.current = null;
+      setHeld(false);
+      setSide(0);
+      if (direction) turn(direction);
+    };
+    if (!track.style.transform || reduce) return finish();
+    motion.current = track.animate([
+      { transform: track.style.transform },
+      { transform: `translateX(${-direction * 100}%)` },
+    ], { duration: 180, easing: 'ease-out' });
+    motion.current.onfinish = finish;
+  }
+
+  function release(event: PointerEvent<HTMLDivElement>) {
     const start = gesture.current;
     if (!start || start.id !== event.pointerId) return;
-    cancelGesture();
     const dx = event.clientX - start.x;
     const dy = event.clientY - start.y;
+    let change = 0;
     if (event.pointerType !== 'mouse' && Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-      turn(dx < 0 ? 1 : -1);
-    } else if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && performance.now() - start.at < 330) {
-      if (event.pointerType === 'mouse' && window.getSelection()?.isCollapsed === false) return;
+      change = dx < 0 ? 1 : -1;
+    } else if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && performance.now() - start.at < 330 &&
+      window.getSelection()?.isCollapsed !== false) {
       const box = event.currentTarget.getBoundingClientRect();
       const fraction = (event.clientX - box.left) / box.width;
-      if (fraction < 0.28 || fraction > 0.72) turn(fraction > 0.72 ? 1 : -1);
+      if (fraction < 0.28 || fraction > 0.72) change = fraction > 0.72 ? 1 : -1;
     }
+    settle(visible[index + change] ? change : 0);
   }
 
   const Heading = embedded ? 'h2' : 'h1';
@@ -175,7 +218,9 @@ function StoryStage({ pages, embedded, focusOnOpen, showDraft, close }: Omit<Rea
         </div>
         <div className={s.bar}>
           <span aria-live="polite" aria-atomic="true">
-            {index + 1} / {visible.length}<span className="sr-only">장 · {page.title}</span>
+            {index + 1} / {visible.length}
+            <span aria-hidden="true">{page.key === 'cover' ? '표지 · 옆으로 넘겨요' : page.title}</span>
+            <span className="sr-only">장 · {page.title}</span>
           </span>
           {!reduce && (
             <button type="button" aria-label={playing ? '자동 넘김 멈춤' : '자동 넘김 재생'}
@@ -186,20 +231,34 @@ function StoryStage({ pages, embedded, focusOnOpen, showDraft, close }: Omit<Rea
           <button ref={closeButton} type="button" aria-label="주보 닫기" onClick={close}>×</button>
         </div>
       </header>
-      <div ref={scroller} className={s.scroll}
+      <div className={s.window}
         onPointerDown={(e) => {
-          if (!e.isPrimary || e.button !== 0 ||
+          if (motion.current || !e.isPrimary || e.button !== 0 ||
             (e.target as Element).closest('a,button,summary,input,select,textarea')) return;
           gesture.current = { x: e.clientX, y: e.clientY, at: performance.now(), id: e.pointerId };
           if (e.pointerType !== 'mouse') e.currentTarget.setPointerCapture(e.pointerId);
           setHeld(true);
         }}
-        onPointerUp={release} onPointerCancel={cancelGesture}
-        onPointerLeave={e => { if (e.pointerType === 'mouse') cancelGesture(); }}>
-        <article ref={article} key={page.key} className={s.sheet} aria-labelledby={heading} tabIndex={-1}>
-          <Heading id={heading} className={s.title}>{page.title}</Heading>
-          {page.content}
-        </article>
+        onPointerMove={drag} onPointerUp={release}
+        onPointerCancel={e => { if (gesture.current?.id === e.pointerId) settle(0); }}
+        onPointerLeave={e => { if (e.pointerType === 'mouse' && gesture.current) settle(0); }}>
+        <div className={s.rail} ref={rail}>
+          <div ref={scroller} className={s.scroll}>
+            <article ref={article} key={page.key} className={s.sheet} data-page={page.key}
+              aria-labelledby={heading} tabIndex={-1}>
+              <Heading id={heading} className={s.title}>{page.title}</Heading>
+              {page.content}
+            </article>
+          </div>
+          {neighbor && (
+            <div className={s.adjacent} inert aria-hidden="true" style={{ left: side * 100 + '%' }}>
+              <div className={s.sheet} data-page={neighbor.key}>
+                <div className={s.title}>{neighbor.title}</div>
+                {neighbor.content}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
       {showDraft && <p className={s.draft}>임시저장 · 학생에게는 아직 보이지 않아요</p>}
       <footer className={s.foot}>
@@ -208,7 +267,7 @@ function StoryStage({ pages, embedded, focusOnOpen, showDraft, close }: Omit<Rea
         </button>
         {next ? (
           <button type="button" onClick={() => turn(1)} aria-label="다음 장">
-            다음 <span aria-hidden="true">→</span>
+            {next.title} <span aria-hidden="true">→</span>
           </button>
         ) : (
           <button type="button" onClick={close}>다 읽었어요 <span aria-hidden="true">✓</span></button>

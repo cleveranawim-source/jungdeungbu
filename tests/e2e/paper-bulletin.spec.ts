@@ -233,7 +233,7 @@ test('비어 있는 덧붙임은 구역을 그리지 않는다', async ({ browse
   await expect(page.getByText('* 표가 있는 순서에는 함께 일어서요.')).toHaveCount(0);
 });
 
-test('360px 다크 모드에서도 순서 아래 내용과 오른쪽 담당을 읽고 키보드로 지난 주보를 펼친다', async ({ browser }) => {
+test('360px 다크 모드에서도 왼쪽 순서·가운데 내용·오른쪽 담당을 읽고 키보드로 지난 주보를 펼친다', async ({ browser }) => {
   await seedFull();
   await seed((db) => setDoc(doc(db, 'bulletins', LAST_SUNDAY), { ...FULL_BULLETIN, date: LAST_SUNDAY, sermonTitle: '함께 걷는 한 주' }));
   const { page } = await openStudent(browser, `#/s/${TOKEN}/bulletin`);
@@ -249,8 +249,10 @@ test('360px 다크 모드에서도 순서 아래 내용과 오른쪽 담당을 �
   }));
   expect(cells).toHaveLength(3);
   expect(cells[0].width).toBeGreaterThan(0);
-  expect(cells[1].x).toBe(cells[0].x);
-  expect(cells[1].top).toBeGreaterThanOrEqual(cells[0].bottom);
+  expect(cells[1].x).toBeGreaterThanOrEqual(cells[0].right);
+  expect(cells[1].top).toBe(cells[0].top);
+  expect(cells[1].top).toBe(cells[2].top);
+  expect((cells[1].x + cells[1].right) / 2).toBeCloseTo(180, 0);
   expect(cells[2].x).toBeGreaterThanOrEqual(cells[1].right);
   for (const width of [360, 390]) {
     await page.setViewportSize({ width, height: 780 });
@@ -261,7 +263,13 @@ test('360px 다크 모드에서도 순서 아래 내용과 오른쪽 담당을 �
       text.selectNodeContents(el);
       return text.getClientRects().length;
     })).toBe(1);
-    await expect(page.getByRole('columnheader', { name: '내용' })).toHaveCSS('text-align', 'left');
+    await expect(page.getByRole('columnheader', { name: '내용' })).toHaveCSS('text-align', 'center');
+    for (const row of await table.locator('tbody tr').all()) {
+      const fields = row.locator('th,td');
+      expect(await fields.evaluateAll(els => els.map(el => getComputedStyle(el).textAlign)))
+        .toEqual(['left', 'center', 'right']);
+      expect(await fields.evaluateAll(els => els.every(el => el.scrollWidth <= el.clientWidth + 1))).toBe(true);
+    }
   }
   await page.setViewportSize({ width: 360, height: 780 });
   expect(cells[2].right).toBeLessThanOrEqual(360);
@@ -316,6 +324,19 @@ test('학생 홈·주보·기도·나 화면의 HTML 에 반 ID 가 없다', asy
   }
 });
 
+
+test('짧은 360px 화면에서 표지와 오늘 말씀의 설교 제목·본문은 가운데에 맞는다', async ({ page }) => {
+  await seedFull();
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto(`#/s/${TOKEN}/bulletin`);
+  for (const key of ['cover', 'word']) {
+    await storyPage(page, key);
+    const sheet = page.getByRole('article');
+    await expect(sheet.getByText(SERMON_TITLE, { exact: true })).toHaveCSS('text-align', 'center');
+    await expect(sheet.locator('p').filter({ hasText: SCRIPTURE })).toHaveCSS('text-align', 'center');
+    expect(await sheet.evaluate(el => el.scrollWidth)).toBeLessThanOrEqual(360);
+  }
+});
 
 test('장이 바뀌는 장절 범위도 한 묶음으로 읽는다', async ({ browser }) => {
   await seedFull();
@@ -391,6 +412,11 @@ test('옆을 누르거나 가로로 밀어 이동하고 재생 중 꾹 누르면
   const touch = await page.context().newCDPSession(page);
   await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: spot(.38), y }] });
   await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: spot(.84), y }] });
+  const adjacent = stage.locator('[inert] [data-page="cover"]');
+  await expect(adjacent).toBeAttached();
+  const sliding = await adjacent.boundingBox();
+  expect(sliding!.x).toBeCloseTo(spot(.46) - bounds.width, -1);
+  await expect(stage).toHaveAttribute('data-story', 'order');
   await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await touch.detach();
   await expect(stage).toHaveAttribute('data-story', 'cover');

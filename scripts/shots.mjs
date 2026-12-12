@@ -200,7 +200,14 @@ try {
       scroller.scrollTop += Math.max(0,last.bottom - footer.top + 2);
       const lastStopReachable = rows[rows.length-1].getBoundingClientRect().bottom <= footer.top + 1;
       scroller.scrollTop = start;
-      return {stops:rows.length, lastStopFits:last.bottom <= footer.top, lastStopReachable};
+      const aligned = [...rows].every(row => {
+       const [name, title, person] = row.cells;
+       const box = title.getBoundingClientRect();
+       return getComputedStyle(name).textAlign === 'left' && getComputedStyle(title).textAlign === 'center'
+        && getComputedStyle(person).textAlign === 'right' && Math.abs(box.left+box.width/2 - innerWidth/2)<1
+        && [...row.cells].every(c => c.scrollWidth <= c.clientWidth + 1);
+      });
+      return {stops:rows.length, aligned, lastStopFits:last.bottom <= footer.top, lastStopReachable};
      }));
     }
     const file=`${name}-${width}-${scheme}.png`;
@@ -330,5 +337,5 @@ try {
  writeFileSync(`${outDir}/layout-checks.json`,JSON.stringify(checks,null,2));
 }
 console.log(`찍었어요: ${outDir} (${checks.length}장)`);
-const failures=checks.filter(x=>x.scrollWidth>x.width || x.h1!==1 || x.classIdsInDom || ('stops' in x && (x.stops!==12 || !x.lastStopReachable || (x.width >= 390 && !x.lastStopFits))));
+const failures=checks.filter(x=>x.scrollWidth>x.width || x.h1!==1 || x.classIdsInDom || ('stops' in x && (x.stops!==12 || !x.aligned || !x.lastStopReachable || (x.width >= 390 && !x.lastStopFits))));
 if(failures.length) { console.error('확인할 화면:',failures); process.exitCode=1; }
