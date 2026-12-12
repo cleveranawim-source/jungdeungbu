@@ -223,7 +223,9 @@ function StoryStage({ pages, embedded, focusOnOpen, showDraft, close }: Omit<Rea
         <div className={s.bar}>
           <span aria-live="polite" aria-atomic="true">
             {index + 1} / {visible.length}
-            <span aria-hidden="true">{page.key === 'cover' ? '표지 · 옆으로 넘겨요' : page.title}</span>
+            <span aria-hidden="true">
+              {page.key === 'cover' ? <>표지<span className={s.swipeHint}> · 옆으로 넘겨요</span></> : page.title}
+            </span>
             <span className="sr-only">장 · {page.title}</span>
           </span>
           {!reduce && (

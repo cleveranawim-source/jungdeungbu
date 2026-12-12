@@ -531,6 +531,34 @@ test('옆을 누르거나 가로로 밀어 이동하고 재생 중 꾹 누르면
   await expect(stage).toHaveAttribute('data-story', 'order');
 });
 
+test('넓은 작성 화면의 좁은 미리보기는 쪽수·표지·조작 버튼이 한 줄이다', async ({ page }) => {
+  await seedFull();
+  await page.setViewportSize({ width: 1280, height: 844 });
+  await loginAsEmu(page, ADMIN, '관리자');
+  await page.goto('#/t/admin/bulletin');
+  const header = page.locator('[data-story="cover"] header');
+  await expect(header).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [1280, 1100]) {
+    await page.setViewportSize({ width, height: 844 });
+    const label = header.locator('[aria-live]');
+    const play = header.getByRole('button', { name: '자동 넘김 재생' });
+    const close = header.getByRole('button', { name: '주보 닫기' });
+    await expect(label.locator('[aria-hidden="true"]')).toBeVisible();
+    await expect(label.locator('[aria-hidden="true"]')).toHaveText('표지', { useInnerText: true });
+    expect(await label.evaluate(el =>
+      el.scrollWidth <= el.clientWidth && el.clientHeight <= parseFloat(getComputedStyle(el).lineHeight) + 1,
+    )).toBe(true);
+    const [a, b, c] = await Promise.all([label, play, close].map(el => el.boundingBox()));
+    expect(a!.x + a!.width).toBeLessThanOrEqual(b!.x);
+    expect(b!.x + b!.width).toBeLessThanOrEqual(c!.x);
+    // 등장 전환 중 소수점 좌표로 반올림되는 경계 상자와 별개로 실제 배치 크기를 확인한다.
+    for (const control of [play, close]) {
+      expect(await control.evaluate(el => Math.min(el.offsetWidth, el.offsetHeight))).toBeGreaterThanOrEqual(44);
+    }
+  }
+});
+
 test('관리 미리보기는 작성 화면 안에서 열리고 공개 범위를 바꾸면 개인 장이 빠진다', async ({ page }) => {
   await seedFull();
   await loginAsEmu(page, ADMIN, '관리자');
