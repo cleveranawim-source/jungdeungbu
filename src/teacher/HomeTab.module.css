@@ -1,28 +1,40 @@
-.overview { background: var(--cover-bg); color: var(--cover-ink); }
-.overview > header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; padding: 7px max(20px, calc((100% - 1000px)/2)); }
-.overview > header p { font-size: var(--text-sm); }
-.grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
-.card { display: block; min-width: 0; padding: 17px; background: var(--paper); color: var(--ink); text-decoration: none; }
-.card:last-child { background: var(--community-bg); color: var(--community-ink); }
-.card h3 { display: flex; align-items: center; gap: 6px; }
-.card h3 svg:last-child { margin-left: auto; }
-.card:first-child { grid-column: 1 / -1; padding: 0; background: var(--cover-bg); color: var(--cover-ink); }
-.card:first-child h3 { padding-inline: max(20px, calc((100% - 1000px)/2)); }
-.map { position: relative; height: clamp(220px,32dvh,310px); }
-.sign { position: absolute; left: max(20px,calc((100% - 1000px)/2)); bottom: 14px; padding: 10px 16px; display: grid; background: var(--paper); color: var(--ink); border-radius: 3px 22px 3px 3px; box-shadow: 0 4px 0 var(--map-timber); }
-.sign span { font-size: var(--text-sm); font-weight: var(--weight-bold); }
-.sign strong { font-size: var(--text-2xl); line-height: 1.14; font-variant-numeric: tabular-nums; }
-.sign b { background: var(--accent); color: var(--accent-ink); border-radius: var(--radius-pill); text-align: center; font-size: var(--text-sm); margin-top: 7px; padding: 3px 8px; }
-.totals, .classes { margin: 0; padding: 11px max(20px,calc((100% - 1000px)/2)); background: var(--card); color: var(--ink); font-size: var(--text-sm); }
-.classes div { display: flex; justify-content: space-between; gap: 12px; }
-.classes dd { margin: 0; }
-.description { font-variant-numeric: tabular-nums; } .description > p { font-size: var(--text-sm); }
-.manage { display: inline-flex; min-height: var(--touch-min); align-items: center; margin-inline: 20px; }
-.motto > section { border-radius: 0; }
+.overview { padding: 26px 0 0; }
+.feature {
+  width: calc(100% - 40px); max-width: 600px; margin: 0 auto 30px;
+  padding: 24px 18px; border: 2px solid; box-shadow: 4px 4px 0 var(--pen);
+  background: var(--sky); color: var(--pen); rotate: -1deg;
+}
+.feature header p { font-size: 15px; margin: 4px 0; font-weight: 620; }
+.feature h1 { display: inline; padding: 1px 7px; background: var(--white); font-size: clamp(23px, 6.8vw, 32px); font-weight: 900; box-decoration-break: clone; }
+.manage { display: inline-flex; align-items: center; min-height: var(--touch-min); color: inherit; }
+.roll, .card { text-decoration: none; color: inherit; }
+.roll { display: block; position: relative; }
+.roll:focus-visible, .manage:focus-visible { outline-color: var(--pen); }
+.roll h3 { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+.figure { display: grid; grid-template-columns: 48% 52%; min-height: 116px; align-items: center; }
+.figure p { font-size: var(--text-sm); font-weight: 620; }
+.figure strong { display: block; font-size: clamp(23px,6.8vw,36px); font-weight: 900; letter-spacing: -.05em; }
+.figure [data-ink] img { width: 100%; height: 100%; inset: 0; }
+.classes, .totals { font-size: 15px; margin: 0; font-weight: 600; }
+.classes div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.classes dd { margin: 0; text-align: right; }
+.cta { display: flex; align-items: center; justify-content: space-between; padding: 8px 16px; margin-top: 12px; min-height: 50px; background: var(--pen); color: var(--white); border-radius: var(--radius-md); }
+.cta span { font-size: 22px; }
+.grid { padding-inline: 20px; background: var(--paper); border-block: 2px solid; }
+.card { display: flex; align-items: center; gap: 8px; min-height: 76px; }
+.card + .card { border-top: 1px solid var(--line); }
+.card h3 { display: flex; align-items: center; gap: 8px; flex: 1; font-weight: 820; }
+.card svg { flex-shrink: 0; }
+.card .description { color: var(--muted); font-size: 15px; text-align: right; max-width: 48%; }
+.motto { max-width: 640px; margin: 25px auto; padding-inline: 20px; }
 @media (min-width: 900px) {
-  .map { height: 355px; }
-  .map { background: var(--cover-bg); }
-  .card:nth-child(2) { padding-left: max(22px,calc((100vw - 1000px)/2)); }
-  .card:last-child { padding-right: max(22px,calc((100vw - 1000px)/2)); }
-  .motto > section { display: grid; grid-template-columns: 1fr 1fr; }
+  .overview { max-width: 1100px; margin: auto; padding: 54px 30px; display: grid; grid-template-columns: 1.25fr 1fr; align-items: center; gap: 44px; }
+  .feature { width: 100%; margin: 0; padding: 32px; }
+  .figure { min-height: 185px; }
+  .card { min-height: 104px; }
+}
+@media (max-height: 710px) and (max-width: 899px) {
+  .feature { padding-block: 14px; margin-bottom: 22px; }
+  .figure { min-height: 96px; }
+  .card { min-height: 63px; }
 }

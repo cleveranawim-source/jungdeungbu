@@ -80,8 +80,8 @@
 .loginPage h2 { padding: var(--space-5); font-size: var(--text-2xl); }
 .loginPage [data-ink] { height: 170px; background: var(--sky); }
 .loginPage p { background: var(--community-bg); color: var(--community-ink); padding: var(--space-4); }
-.mapPage { min-width: 0; }
+.fullPage { min-width: 0; }
 .classPage, .workPage { width: 100%; max-width: 1060px; margin-inline: auto; padding: 0 clamp(14px,3vw,28px) 24px; }
 .workPage { max-width: var(--admin-layout-max); }
-.classPage > *, .mapPage > *, .workPage > * { min-width: 0; }
+.classPage > *, .fullPage > *, .workPage > * { min-width: 0; }
 .classPage :where(section, article) { border-radius: 0; }

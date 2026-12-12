@@ -50,4 +50,5 @@
 }
 .landscape .main { gap: 0; }
 .head:has(.headArt) { position: relative; isolation: isolate; align-items: center; min-height: 60px; padding-right: 32%; }
-.headArt { position: absolute; inset: 0 0 0 auto; width: min(30%, 160px); z-index: -1; background: var(--sky); rotate: 2deg; border: 1px solid var(--pen); box-shadow: 2px 2px var(--pen); }
+.landscape .head:has(.headArt) { padding-right: max(35%, calc((100% - 1060px) / 2 + 175px)); }
+.headArt { position: absolute; inset: 6px max(10px, calc((100% - 1060px) / 2)) 6px auto; width: min(30%, 160px); z-index: -1; background: var(--sky); rotate: 2deg; border: 1px solid var(--pen); box-shadow: 2px 2px var(--pen); }

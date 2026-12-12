@@ -1,26 +1,31 @@
-.layout { display: grid; gap: var(--space-4); align-items: start; }
-.controls { padding: 12px 0; display: grid; gap: 10px; }
+.layout { display: grid; gap: 12px; align-items: start; }
+.controls { display: grid; gap: 10px; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
 .roll { min-width: 0; }
-.head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.count { font-family: var(--font-body); font-size: var(--text-xl); font-variant-numeric: tabular-nums; }
-.number { display: inline-block; animation: rise var(--dur-base) var(--ease-out); }
-@keyframes rise { from { transform: translateY(.35em); opacity: .45; } to { transform: translateY(0); opacity: 1; } }
-.className, .hint { color: var(--muted); font-size: var(--text-sm); } .hint { margin-block: 4px 14px; }
-.grid { list-style: none; padding: 0; margin: 0; display: grid; gap: 3px 18px; }
-.grid li { min-width: 0; position: relative; }
-.grid li::before { content: ''; position: absolute; left: 24px; top: 0; bottom: -3px; width: 2px; background: var(--line-strong); }
-.grid li:first-child::before { top: 50%; } .grid li:last-child::before { bottom: 50%; }
-.student { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 55px; border: 0; border-radius: 0 7px 7px 0; padding: 6px 9px; background: transparent; color: var(--ink); text-align: left; user-select: none; touch-action: manipulation; }
-.student[aria-pressed='true'] { background: var(--accent-soft); color: var(--ink); }
-.tick { flex: 0 0 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--card); color: var(--muted); font-size: var(--text-sm); font-weight: var(--weight-bold); }
-.student[aria-pressed='true'] .tick { background: var(--selected-bg); color: var(--selected-ink); }
+.head { display: flex; flex-direction: row-reverse; align-items: baseline; justify-content: space-between; gap: 12px; }
+.count { font-family: var(--font-body); font-size: var(--text-md); font-weight: 620; font-variant-numeric: tabular-nums; }
+.number { font-size: 28px; font-weight: 900; color: var(--accent-text); }
+.className { font-size: 20px; font-weight: 820; }
+.hint { color: var(--muted); font-size: var(--text-sm); margin-block: 4px 14px; }
+.grid { list-style: none; padding: 0; display: grid; gap: 8px; }
+.student {
+  display: flex; align-items: center; gap: 9px; width: 100%; min-height: 62px; padding: 6px 12px;
+  border: 1px solid; border-radius: var(--radius-md); background: var(--paper); color: var(--ink);
+  text-align: left; user-select: none; touch-action: manipulation;
+}
+.student:active { scale: none; }
+.student[aria-pressed='true'] { background: var(--accent-soft); border-color: var(--accent-text); }
+.tick { flex: 0 0 2ch; font-size: var(--text-sm); color: var(--muted); font-weight: 800; font-variant-numeric: tabular-nums; }
 .student[aria-busy='true'] .tick { outline: 2px dotted var(--line-strong); outline-offset: 2px; }
-.name { font-size: var(--text-lg); font-weight: var(--weight-bold); flex: 1; min-width: 0; }
+.name { font-size: var(--text-lg); font-weight: 800; min-width: 0; }
 .marks, .state { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); font-size: var(--text-xs); }
-.state { min-width: 44px; justify-content: flex-end; font-weight: var(--weight-bold); }
-.student[aria-pressed='true'] .state { color: var(--accent-text); }
+.state { margin-left: auto; min-width: 60px; padding: 3px; justify-content: center; font-weight: 800; font-size: var(--text-sm); }
+.student[aria-pressed='true'] .state { background: var(--ink); color: var(--paper); rotate: -3deg; }
+@media (max-height: 720px) {
+  .layout, .grid { gap: 5px; }
+  .student { min-height: 50px; }
+  .hint { margin-bottom: 8px; }
+}
 @media (min-width: 900px) {
-  .layout { grid-template-columns: minmax(210px,.65fr) minmax(0,2fr); gap: 30px; padding-block: 20px; }
+  .layout { grid-template-columns: minmax(210px,.65fr) minmax(0,1.45fr); gap: 30px; padding-block: 20px; }
   .controls { position: sticky; top: calc(var(--tabbar-h) + 16px); background: var(--paper); padding: 18px; }
-  .grid[data-large="true"] { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }

@@ -356,7 +356,7 @@ function Ready({
         onProfileChanged={onProfileChanged}
       />
     );
-  else if (isHome) body = <HomeTab sundayLabel={sundayLabel} key={user.uid} {...props} prayerCache={prayerCache} />;
+  else if (isHome) body = <HomeTab name={teacherName} greeting={greeting} sundayLabel={sundayLabel} key={user.uid} {...props} prayerCache={prayerCache} />;
   else if (current.key === 'attendance') body = <AttendanceTab {...props} />;
   else if (current.key === 'class') body = <ClassTab {...props} />;
   else if (current.key === 'bulletin') body = <BulletinTab {...props} />;
@@ -367,8 +367,7 @@ function Ready({
       landscape
       headerArt={section && <InkArt scene={section.scene} />}
       layout={current.key === 'admin' ? 'admin' : 'reading'}
-      title={isHome ? `${teacherName}, 반가워요` : section?.label ?? current.label}
-      sub={isHome ? greeting : undefined}
+      title={isHome ? undefined : section?.label ?? current.label}
       tabBar={
         <TabBar
           items={items}
@@ -379,7 +378,7 @@ function Ready({
       }
     >
       {unsynced && <UnsyncedNotice onSignOut={onSignOut} />}
-      <div className={isDirectory || isHome || current.key === 'bulletin' || (current.key === 'admin' && !section) ? s.mapPage : current.key === 'admin' ? s.workPage : s.classPage}>{body}</div>
+      <div className={isDirectory || isHome || current.key === 'bulletin' || (current.key === 'admin' && !section) ? s.fullPage : current.key === 'admin' ? s.workPage : s.classPage}>{body}</div>
       {(isAdmin ? current.key === 'admin' && !section : isHome) && (
         <footer>
           <SignOutButton variant="ghost" onSignOut={onSignOut} onUnsynced={() => setUnsynced(true)} />

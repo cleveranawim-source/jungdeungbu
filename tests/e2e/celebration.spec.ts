@@ -78,7 +78,7 @@ for (const sample of [
 }
 
 for (const weeks of [0, 1, 8, 35]) {
-  test(`${weeks}주의 길은 실제 주 수와 최근 발자국과 날짜을 보여 줘요`, async ({ page }) => {
+  test(`${weeks}주의 길은 실제 주 수와 최근 발자국과 날짜를 보여 줘요`, async ({ page }) => {
     await seedStudent(weeks, weeks ? SUN : null, null);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(`#/s/${TOKEN}/me`);

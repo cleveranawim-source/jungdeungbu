@@ -58,7 +58,7 @@ const BODY: [fg: string, bg: string][] = [
 const UI: [fg: string, bg: string][] = [['--accent', '--section-soft'], ['--accent', '--cover-bg'], ['--accent', '--card'], ['--section-soft-ink', '--card'], ['--line-strong', '--card'], ['--line-strong', '--card-raised'], ['--accent-text', '--card'], ['--cover-line', '--cover-bg'], ['--cover-focus', '--cover-bg'], ['--focus', '--card'], ['--focus', '--bg'], ['--line-strong', '--bg'], ['--selected-mark', '--selected-bg']];
 
 // 글자와 조작이 올라가는 밝은 면 전체를 낮과 밤에 함께 검증한다.
-for (const surface of ['--bg','--paper','--apricot','--card','--card-raised','--section-soft','--community-bg','--accent-soft','--cover-bg','--ok-soft','--danger-soft']) {
+for (const surface of ['--bg','--paper','--card','--card-raised','--section-soft','--community-bg','--accent-soft','--cover-bg','--ok-soft','--danger-soft']) {
   for (const ink of ['--ink', '--muted', '--accent-text']) BODY.push([ink, surface]);
   for (const mark of ['--focus', '--line-strong']) UI.push([mark, surface]);
 }

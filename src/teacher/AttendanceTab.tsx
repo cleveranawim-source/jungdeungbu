@@ -161,7 +161,7 @@ function Roll({
         {className && <span className={s.className}>{className}</span>}
       </div>
       <p className={s.hint}>이름을 누르면 출석해요. 한 번 더 누르면 취소해요.</p>
-      <ul className={s.grid} data-large={rows.length >= 12}>
+      <ul className={s.grid}>
         {rows.map(({ st, on }, index) => {
           const busy = marks.pending(dateId, st.id);
           const streak = activeStreak({ ...st, ...marks.streak(st.id) }, thisSunday);

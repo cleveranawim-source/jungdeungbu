@@ -62,6 +62,9 @@ test('표지·홈·입구는 장면별 원화를 쓰고 이전 그림·글꼴은
     expect(statSync(`src/assets/${scene}.webp`).size).toBeLessThan(155000);
   }
   expect(readFileSync('src/app/Landing.tsx','utf8')).toContain('<InkArt scene="home"');
+  expect(hits(src.filter(p => /\.(css|tsx?)$/.test(p)), /\bAtlas\b|--map-/)).toEqual([]);
+  expect(readFileSync('src/student/Notebook.tsx', 'utf8')).toContain('<InkArt scene="home"');
+  expect(readFileSync('src/ui/BulletinView.tsx', 'utf8')).toContain('<InkArt scene="cover"');
   expect(existsSync('src/ui/SundayPath.tsx')).toBe(false);
   expect(existsSync('src/assets/walking-together')).toBe(false);
   expect(readFileSync('package.json', 'utf8')).not.toContain('gowun-batang');

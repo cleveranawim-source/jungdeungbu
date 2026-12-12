@@ -36,7 +36,7 @@ export function EditorLayout({
   return (
     <div className={[s.layout, preview && s.withPreview, bulletinRoute && s.bulletinRoute].filter(Boolean).join(' ')}>
       <div className={s.mobileNav}>
-        <Disclosure title="작성 구역" level={2} defaultOpen={bulletinRoute}>
+        <Disclosure title={`작성 구역 ${sections.length}개`} level={2}>
           <nav aria-label="작성 구역" className={s.links}>
             {links}
           </nav>
