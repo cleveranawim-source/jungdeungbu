@@ -17,10 +17,10 @@
   transition:
     background-color var(--dur-fast) var(--ease-out),
     border-color var(--dur-fast) var(--ease-out),
-    transform var(--dur-press) var(--ease-out);
+    scale var(--dur-base) cubic-bezier(.18,.9,.3,1.35);
 }
-.btn:active:not(:disabled) { transform: scale(0.97); }
-.btn:disabled { opacity: 0.5; }
+
+.btn:disabled { background: var(--section-soft); color: var(--muted); border-color: var(--line); }
 
 .block { display: flex; width: 100%; }
 .lg { min-height: 56px; font-size: var(--text-lg); border-radius: var(--radius-md); }
@@ -49,6 +49,11 @@
   border: 2.5px solid currentColor;
   border-right-color: transparent;
   border-radius: 50%;
-  animation: spin 0.8s linear infinite;
+  animation: spin 850ms linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
+.busyText { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation: none; }
+  .busyText { display: inline; }
+}

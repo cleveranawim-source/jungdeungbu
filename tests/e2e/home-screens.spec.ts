@@ -27,6 +27,8 @@ test('360px 첫 화면에 표어·말씀 전체와 장절이 있고 이번 주�
   await expect(face.getByText(motto.ref)).toBeInViewport({ ratio: 1 });
   const next = page.getByRole('heading', { name: '이번 주 주보가 아직 없어요' });
   await expect(next).toBeVisible();
+  await expect(page.getByRole('button', { name: '이번 주 소식' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: '이번 주 소식' })).toHaveCount(0);
   const nav = await page.getByRole('tablist').boundingBox();
   const citation = await face.getByText(motto.ref).boundingBox();
   expect(citation!.y + citation!.height).toBeLessThan(nav!.y);
@@ -68,6 +70,7 @@ test('교사 홈의 세 카드는 담당 반 합계로 열리고 출석을 찍�
   const attendance = page.getByRole('link', { name: /우리 반 출석/ });
   await expect(attendance).toContainText('새싹반아직 출석 전 · 전체 1명');
   await expect(attendance).toContainText('햇살반학생 없음');
+  await expect(attendance).not.toContainText('0 / 1명');
   await expect(attendance).toHaveAccessibleName('우리 반 출석');
   await expect(attendance).toHaveAccessibleDescription(/새싹반.*전체 1명.*햇살반.*학생 없음/);
   await expect(attendance).not.toContainText('다른반');
@@ -233,4 +236,62 @@ test('두 홈에서 다가올 주일 인사와 실제 조회한 주일을 구별
     await expect(page.getByText(/다가오는 주일 12월 13일/)).toBeVisible();
     if (role === '학생') await expect(page.getByRole('heading', { name: '함께 걷는 길' })).toHaveCount(0);
   }
+});
+
+test('손끝이 흔들린 탭은 주보를 열고 의도적으로 짧게 밀면 제자리로 돌아온다', async ({ page }) => {
+  await seed(db => setDoc(doc(db, 'bulletins', sunday), { date: sunday, published: true, sermonTitle: '함께 걷는 길' }));
+  await page.goto(`#/s/${token}`);
+  const paper = page.getByRole('link', { name: '이번 주 주보 보기' });
+  const dialog = page.getByRole('dialog', { name: '주보 읽기' });
+  await expect(paper).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const box = (await paper.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const touch = await page.context().newCDPSession(page);
+  async function move(dx: number) {
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - dx, y }] });
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  }
+  const clip = () => paper.locator('[style*="clip-path"]').first().evaluate(el => getComputedStyle(el).clipPath);
+  const resting = await clip();
+  await move(32);
+  await expect.poll(clip).toEqual(resting);
+  await expect(dialog).toHaveCount(0);
+  await move(8);
+  await touch.detach();
+  await expect(dialog).toBeVisible();
+});
+
+test('360px 첫 화면에서 주보가 가리지 않고 짧은 접기는 되돌아오며 밀기와 Enter로 열린다', async ({ page }) => {
+  await seed(db => setDoc(doc(db, 'bulletins', sunday), { date: sunday, published: true, sermonTitle: '함께 걷는 길' }));
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto(`#/s/${token}`);
+  const paper = page.getByRole('link', { name: '이번 주 주보 보기' });
+  const dialog = page.getByRole('dialog', { name: '주보 읽기' });
+  await expect(paper).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const box = (await paper.boundingBox())!;
+  expect(box.y + box.height).toBeLessThan((await page.getByRole('tablist').boundingBox())!.y);
+  const x = box.x + box.width - 36;
+  const y = box.y + box.height - 40;
+  const fold = () => paper.locator('[style*="clip-path"]').first().evaluate(el => getComputedStyle(el).clipPath);
+  const resting = await fold();
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 30, y, { steps: 4 });
+  expect(await fold()).not.toEqual(resting);
+  await page.mouse.up();
+  await expect.poll(fold).toEqual(resting);
+  await expect(dialog).toHaveCount(0);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 150, y, { steps: 6 });
+  await page.mouse.up();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(paper).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(dialog).toBeVisible();
 });

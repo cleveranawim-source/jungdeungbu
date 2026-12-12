@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { withTitle } from '../lib/korean';
+import { isToken } from '../lib/token';
 import { AdminTab } from '../admin/AdminTab';
 import { findAdminSection } from '../admin/sections';
 import { EmuLogin } from '../app/EmuLogin';
@@ -18,7 +19,7 @@ import { Field } from '../ui/Field';
 import { Icon } from '../ui/icons';
 import { Loading } from '../ui/Loading';
 import { Screen } from '../ui/Screen';
-import { BulletinCover } from '../ui/BulletinCover';
+import { InkArt } from '../ui/InkArt';
 import { HomeTab } from './HomeTab';
 import { createHomePrayerCache } from './homePrayerCache';
 import { AttendanceTab } from './AttendanceTab';
@@ -197,20 +198,11 @@ function SignIn({
   return (
     <Screen title="선생님 로그인" sub="초대받은 Google 계정으로 들어와요" layout="reading">
       <div className={s.loginLayout}>
-        <BulletinCover
-          quiet
-          title={
-            <>
-              함께
-              <br />
-              돌보는
-              <br />
-              중등부
-            </>
-          }
-        >
+        <section className={s.loginPage}>
+          <h2>함께 돌보는 중등부</h2>
+          <InkArt scene="teacher" />
           <p>아이들의 예배와 한 주를 함께 준비해요.</p>
-        </BulletinCover>
+        </section>
         <div className={s.loginActions}>
           {inApp ? (
             <InAppNotice kakao={inApp === 'kakao'} />
@@ -347,6 +339,7 @@ function Ready({
   const current = items.find((t) => t.key === tab) ?? ATTENDANCE;
   const isHome = current.key === 'home';
   const teacherName = withTitle(teacher.name, teacher.title);
+  const isDirectory = current.key === 'prayer' || (current.key === 'class' && !isToken(sub));
   const section = current.key === 'admin' ? findAdminSection(sub) : undefined;
   // "이번 주" = 가장 가까운 주일. 날이 바뀌거나 화면이 다시 보일 때만 다시 계산
   const { sunday: thisSunday, greeting, sundayLabel } = useChurchDay();
@@ -363,7 +356,7 @@ function Ready({
         onProfileChanged={onProfileChanged}
       />
     );
-  else if (isHome) body = <HomeTab sundayLabel={sundayLabel} key={user.uid} {...props} prayerCache={prayerCache} />;
+  else if (isHome) body = <HomeTab name={teacherName} greeting={greeting} sundayLabel={sundayLabel} key={user.uid} {...props} prayerCache={prayerCache} />;
   else if (current.key === 'attendance') body = <AttendanceTab {...props} />;
   else if (current.key === 'class') body = <ClassTab {...props} />;
   else if (current.key === 'bulletin') body = <BulletinTab {...props} />;
@@ -371,9 +364,10 @@ function Ready({
 
   return (
     <Screen
+      landscape
+      headerArt={section && <InkArt scene={section.scene} />}
       layout={current.key === 'admin' ? 'admin' : 'reading'}
-      title={isHome ? `${teacherName}, 반가워요` : section?.label ?? current.label}
-      sub={isHome ? greeting : undefined}
+      title={isHome ? undefined : section?.label ?? current.label}
       tabBar={
         <TabBar
           items={items}
@@ -384,7 +378,7 @@ function Ready({
       }
     >
       {unsynced && <UnsyncedNotice onSignOut={onSignOut} />}
-      {body}
+      <div className={isDirectory || isHome || current.key === 'bulletin' || (current.key === 'admin' && !section) ? s.fullPage : current.key === 'admin' ? s.workPage : s.classPage}>{body}</div>
       {(isAdmin ? current.key === 'admin' && !section : isHome) && (
         <footer>
           <SignOutButton variant="ghost" onSignOut={onSignOut} onUnsynced={() => setUnsynced(true)} />

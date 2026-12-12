@@ -5,7 +5,7 @@ import { addPrayer, deleteClassPrayer, listClassPrayers } from '../data/prayers'
 import { db } from '../lib/firebase';
 import { formatMonthDay, toDateId } from '../lib/dates';
 import { Button } from '../ui/Button';
-import { Card } from '../ui/Card';
+import { InkArt } from '../ui/InkArt';
 import { ChoiceChips, type Choice } from '../ui/ChoiceChips';
 import { ConfirmAction } from '../ui/ConfirmAction';
 import { TextArea } from '../ui/Field';
@@ -116,7 +116,10 @@ export function PrayerTab({
 
   return (
     <div className={s.layout}>
-      <Card title="작은 마음도 함께 나눠요" tone="feature">
+      <section className={s.clearing}>
+        <header className={s.grove}><h2>작은 마음도 함께 나눠요</h2>
+          <div className={s.groveArt}><InkArt scene="cover" /></div>
+        </header>
         <form className={s.form} onSubmit={submit} noValidate>
           <p className={s.hint}>기도 제목을 적고, 함께 볼 사람을 골라요.</p>
           <fieldset className={s.fields} disabled={teacherDevice || busy}>
@@ -170,9 +173,9 @@ export function PrayerTab({
             올리기
           </Button>
         </form>
-      </Card>
+      </section>
 
-      <Card title="우리 반 기도 제목">
+      <section className={s.shared}><h2>우리 반 기도 제목</h2>
         {list.data === undefined ? (
           list.error ? (
             <LoadError error={list.error} onRetry={list.reload} audience="student" />
@@ -216,7 +219,7 @@ export function PrayerTab({
             })}
           </ul>
         )}
-      </Card>
+      </section>
     </div>
   );
 }

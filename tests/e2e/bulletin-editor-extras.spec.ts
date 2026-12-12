@@ -3,7 +3,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { doc, setDoc } from 'firebase/firestore';
 import { addDays, nearestSunday, toDateId } from '../../src/lib/dates';
-import { closeStudents, expectToast, loginAsEmu, openStudent } from './helpers';
+import { storyPage, closeStudents, expectToast, loginAsEmu, openStudent } from './helpers';
 import { clear, readRaw, seed, seedAdmin } from './seed';
 
 const ADMIN = 'admin@example.com';
@@ -59,7 +59,7 @@ async function loadExtras(page: Page): Promise<void> {
 
 test('새 주보: 종이 주보 순서와 다음 호수로 시작한다', async ({ page }) => {
   await openEditor(page);
-  await expect(page.getByLabel('호수')).toHaveValue('2026-42호');
+  await expect(page.getByRole('textbox', { name: '호수', exact: true })).toHaveValue('2026-42호');
   await expect(page.locator('#editor-order [data-order-summary]')).toHaveCount(12);
   await expect(page.getByLabel('2번 일어서서', { exact: true })).toBeChecked();
   await expect(page.getByLabel('1번 일어서서', { exact: true })).not.toBeChecked();
@@ -98,12 +98,16 @@ test('불러오기 → 고치기 → 게시하면 학생에게 보인다', async
   expect(saved).not.toContain('classId');
 
   const { page: student } = await openStudent(browser, `#/s/${TOKEN_GA}/bulletin`);
+  await storyPage(student, 'cover');
+  await expect(student.getByRole('region', { name: '여는 말씀' })).toContainText('요 4:24');
+  await storyPage(student, 'order');
   await expect(student.getByText('인도: 정한결 선생님')).toBeVisible();
-  await expect(student.getByText('요 4:24')).toBeVisible();
-  await student.getByRole('button', { name: /다음 주 예배위원/ }).click();
+  await storyPage(student, 'servers');
   await expect(student.getByText('한가람 학생')).toBeVisible();
+  await storyPage(student, 'attendance');
   await expect(student.getByText('학생 2 / 3명')).toBeVisible();
   await expect(student.getByText('교사 13 / 15명')).toBeVisible();
+  await storyPage(student, 'people');
   await expect(student.getByRole('region', { name: '새 친구' }).getByText('새봄')).toBeVisible();
   await expect(student.getByRole('region', { name: '이번 달 생일' }).getByText('새봄')).toBeVisible();
 });
@@ -178,7 +182,7 @@ test('다시 열어도 그대로이고, 출석 지우기로 뺄 수 있다', asy
   await expect(page.locator('#editor-extras').getByLabel('새 친구', { exact: true })).toHaveValue('새봄');
   await expect(page.getByLabel('1학년 1반 출석')).toHaveValue('2');
   await expect(page.getByLabel('인도자')).toHaveValue('정한결 선생님');
-  await expect(page.getByLabel('호수')).toHaveValue('2026-42호');
+  await expect(page.getByRole('textbox', { name: '호수', exact: true })).toHaveValue('2026-42호');
   await expect(page.getByLabel('1번 일어서서', { exact: true })).toBeChecked();
   await expect(page.getByLabel('1번 이름', { exact: true })).toHaveValue('한가람 학생');
   await expect(page.locator('#editor-extras').getByLabel('이번 달 생일', { exact: true })).toHaveValue(`${BIRTHDAY} 새봄`);
@@ -191,8 +195,10 @@ test('다시 열어도 그대로이고, 출석 지우기로 뺄 수 있다', asy
   await expectToast(page, '게시했어요');
 
   const { page: student } = await openStudent(browser, `#/s/${TOKEN_GA}/bulletin`);
+  await storyPage(student, 'people');
   await expect(student.getByRole('region', { name: '새 친구' }).getByText('새봄')).toBeVisible();
   await expect(student.getByText('지난 주 함께한 인원')).toHaveCount(0);
+  await storyPage(student, 'order');
   await expect(student.getByText('인도: 정한결 선생님')).toBeVisible();
 });
 

@@ -33,13 +33,13 @@ export function EmuLogin({ onSignIn }: EmuLoginProps) {
   }
 
   return (
-    <Card tone="quiet" title="에뮬레이터 로그인">
+    <Card tone="tint" title="에뮬레이터 로그인">
       <p className={s.note}>개발용 화면이에요. 실제 주소에서는 보이지 않아요.</p>
       <form className={s.form} onSubmit={submit}>
         <Field label="이메일" type="email" inputMode="email" autoComplete="off" required
           value={email} onChange={(e) => setEmail(e.target.value)} placeholder="teacher@example.com" />
         <Field label="이름" autoComplete="off" required
-          value={name} onChange={(e) => setName(e.target.value)} placeholder="김선생" />
+          value={name} onChange={(e) => setName(e.target.value)} placeholder="이름" />
         {error && <p className={s.error} role="alert">{error}</p>}
         <Button type="submit" variant="secondary" block busy={busy}>에뮬레이터 로그인</Button>
       </form>

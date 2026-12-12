@@ -1,3 +1,4 @@
+import { focusReturningStoryLink, rememberStoryOrigin } from '../app/storyOrigin';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { teacherHref } from '../app/router';
 import { useLoader } from '../app/useLoader';
@@ -194,22 +195,17 @@ export function BulletinEditor({
   );
   return (
     <div className={s.stack} ref={rootRef}>
-      <EditorHead
-        label="주보 날짜"
-        date={date}
-        thisSunday={thisSunday}
-        latest={shiftDateId(thisSunday, 28)}
-        disabled={busy !== null}
-        onRequestDate={draft.requestDate}
-        confirmDate={pending?.kind === 'date' ? { onStay: draft.stay, onLeave: draft.leave } : null}
-        recovered={draft.recovered}
-        serverNewer={draft.serverNewer}
-        onRevert={draft.revert}
-        status={status}
-      />
       <div inert={busy === 'discard' || busy === 'unpublish'}>
         <EditorLayout
+          bulletinRoute
+          preview={
+            <section id="editor-preview" tabIndex={-1} className={s.previewSection}>
+              <BulletinPreview date={date} read={read} sermon={loaded.sermon} announcements={news.data ?? []} info={info.data} />
+              <PublishManagement hasPublished={hasPublished} hasDraft={meta.status === 'published-with-draft'} busy={busy !== null} takeDown={takeDown} discard={discard} />
+            </section>
+          }
           sections={[
+            { id: 'editor-date', title: '날짜·호수·상태' },
             { id: 'editor-word', title: '이번 주 말씀' },
             { id: 'editor-order', title: '예배 순서', summary: `${form.order.length}개 순서` },
             { id: 'editor-hymns', title: '찬양' },
@@ -219,6 +215,26 @@ export function BulletinEditor({
             { id: 'editor-preview', title: '게시 전 확인' },
           ]}
         >
+          <EditorSection id="editor-date" title="날짜·호수·상태">
+            <EditorHead
+              label="주보 날짜"
+              date={date}
+              thisSunday={thisSunday}
+              latest={shiftDateId(thisSunday, 28)}
+              disabled={busy !== null}
+              onRequestDate={draft.requestDate}
+              confirmDate={pending?.kind === 'date' ? { onStay: draft.stay, onLeave: draft.leave } : null}
+              recovered={draft.recovered}
+              serverNewer={draft.serverNewer}
+              onRevert={draft.revert}
+              status={status}
+            />
+            <Field
+              label="호수"
+              value={form.issue}
+              onChange={(e) => update({ issue: e.target.value })}
+            />
+          </EditorSection>
           <EditorSection
             id="editor-word"
             title="이번 주 말씀"
@@ -256,18 +272,11 @@ export function BulletinEditor({
               <p className={s.hint}>
                 순서표의 성경봉독·설교 내용을 비우면 여기 적은 말씀이 보여요.
               </p>
-              <div className={s.duo}>
-                <Field
-                  label="호수"
-                  value={form.issue}
-                  onChange={(e) => update({ issue: e.target.value })}
-                />
-                <Field
-                  label="인도자"
-                  value={form.leader}
-                  onChange={(e) => update({ leader: e.target.value })}
-                />
-              </div>
+              <Field
+                label="인도자"
+                value={form.leader}
+                onChange={(e) => update({ leader: e.target.value })}
+              />
               <div className={s.openingPair}>
                 <TextArea
                   label="여는 말씀"
@@ -401,10 +410,6 @@ export function BulletinEditor({
               onChange={(fn) => draft.set((f) => ({ ...f, ...fn(f) }))}
             />
           </EditorSection>
-          <section id="editor-preview" tabIndex={-1} className={s.previewSection}>
-            <BulletinPreview date={date} read={read} sermon={loaded.sermon} announcements={news.data ?? []} info={info.data} />
-            <PublishManagement hasPublished={hasPublished} hasDraft={meta.status === 'published-with-draft'} busy={busy !== null} takeDown={takeDown} discard={discard} />
-          </section>
         </EditorLayout>
       </div>
       <EditorBar
@@ -412,7 +417,7 @@ export function BulletinEditor({
         dirty={draft.dirty}
         note={
           meta.status === 'published' && !draft.dirty
-            ? <LinkButton ref={publishedLink} variant="ghost" size="sm" href={teacherHref('bulletin', date)}>학생 화면으로 보기</LinkButton>
+            ? <LinkButton onClick={rememberStoryOrigin} ref={el => { publishedLink.current = el; focusReturningStoryLink(el); }} variant="ghost" size="sm" href={teacherHref('bulletin', date)}>학생 화면으로 보기</LinkButton>
             : hasPublished
             ? '초안 저장은 학생이 보는 주보를 바꾸지 않아요.'
             : '게시해야 학생에게 보여요.'

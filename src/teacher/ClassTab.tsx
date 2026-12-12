@@ -13,6 +13,7 @@ import { EmptyState } from '../ui/EmptyState';
 import { Icon } from '../ui/icons';
 import { LoadError } from '../ui/LoadError';
 import { Loading } from '../ui/Loading';
+import layout from './ClassWorkspace.module.css';
 import { ClassPicker } from './ClassPicker';
 import { StudentDetail } from './StudentDetail';
 import type { TeacherTabProps } from './types';
@@ -60,14 +61,16 @@ export function ClassTab(props: TeacherTabProps) {
       <PageIntro title="한 사람씩, 함께 걸어요" icon="class">
         학생을 누르면 출석 기록과 생일을 보고, 개인 링크를 전할 수 있어요.
       </PageIntro>
-      <ClassPicker classes={classes.data} value={current} onChange={choose} />
-      <Roster
-        key={current}
-        classId={current}
-        className={klass.name}
-        thisSunday={thisSunday}
-        isAdmin={teacher.role === 'admin'}
-      />
+      <div className={layout.workspace}>
+        <ClassPicker classes={classes.data} value={current} onChange={choose} />
+        <Roster
+          key={current}
+          classId={current}
+          className={klass.name}
+          thisSunday={thisSunday}
+          isAdmin={teacher.role === 'admin'}
+        />
+      </div>
     </>
   );
 }

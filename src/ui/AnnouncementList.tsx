@@ -6,20 +6,23 @@ import s from './AnnouncementList.module.css';
 export function AnnouncementList({
   items,
   dates = false,
+  level = 3,
 }: {
   items: WithId<Announcement>[];
   dates?: boolean;
+  level?: 2 | 3;
 }) {
+  const Heading = level === 2 ? 'h2' : 'h3';
   return (
     <ul className={s.list}>
       {items.map((a) => (
         <li key={a.id} className={s.item}>
           <div className={s.content}>
-            <h3 className={s.title}>{a.title}</h3>
+            <Heading className={s.title}>{a.title}</Heading>
             {a.body && <p className={s.body}>{a.body}</p>}
             {dates && isDateId(a.endDate) && (
               <time className={s.date} dateTime={a.endDate}>
-                {formatMonthDay(a.endDate)}까지 알려요
+                게시 종료　{formatMonthDay(a.endDate)}
               </time>
             )}
           </div>

@@ -12,12 +12,14 @@ import { formatMonthDay, toDateId } from '../lib/dates';
 import { db } from '../lib/firebase';
 import type { Prayer, WithId } from '../types';
 import { LinkButton } from '../ui/Button';
+import { InkArt } from '../ui/InkArt';
 import { Card } from '../ui/Card';
 import { ConfirmAction } from '../ui/ConfirmAction';
 import { EmptyState } from '../ui/EmptyState';
 import { Icon } from '../ui/icons';
 import { LoadError } from '../ui/LoadError';
 import { Loading } from '../ui/Loading';
+import layout from './ClassWorkspace.module.css';
 import { ClassPicker } from './ClassPicker';
 import type { TeacherTabProps } from './types';
 import { useClassChoice, useMyClasses } from './useClassChoice';
@@ -60,8 +62,11 @@ export function TeacherPrayerTab({ teacher }: TeacherTabProps) {
   const klass = classes.data.find((c) => c.id === current)!;
   return (
     <>
-      <ClassPicker classes={classes.data} value={current} onChange={choose} />
-      <ClassPrayers key={current} classId={current} className={klass.name} />
+      <div className={s.water}><InkArt scene="cover" /></div>
+      <div className={layout.workspace}>
+        <ClassPicker classes={classes.data} value={current} onChange={choose} />
+        <ClassPrayers key={current} classId={current} className={klass.name} />
+      </div>
     </>
   );
 }

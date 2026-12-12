@@ -84,3 +84,9 @@
     grid-row: 2 / span 2;
   }
 }
+.layout { gap: 0; }
+.back { margin: 0; }
+@media (min-width: 900px) {
+  .layout { gap: 12px 24px; }
+  .layout > section:nth-of-type(2) { grid-row: auto; grid-column: 2; }
+}

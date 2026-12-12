@@ -1,46 +1,67 @@
-/*
- * 선명한 주일 — 코발트·라임, 프리텐다드의 굵은 제목, 각진 읽기 면.
- * 색은 이 파일에서만 선언해요. 제목·본문·경계의 실제 쌍은 theme-contrast 시험으로 지켜요.
- * 라임은 밝은 표지와 선택 상태에 집중하고, 어두운 모드의 큰 면은 푸른색으로 유지해요.
- * docs/design.md가 사용 규칙의 정본이에요.
- */
+/* 주일 낙서부 · 모눈과 종이는 기기 설정에 맞추고 펜화가 올라가는 면은 밝게 둔다. */
 :root {
   color-scheme: light dark;
-  --bg: #F4F7FF;
-  --card: #FFFFFF;
+  --pen: #172529;
+  --white: #FFFEF8;
+  --sky: #76DDFF;
+  --mint: #A3F2EE;
+  --lemon: #F3FF86;
+  --marker: #F1FF53;
+  --stamp: #F5FF4F;
+  --tape: #05A4C8;
+  --underlay: #1399B4;
+  --pencil: #008BAA;
+  --coral: #FF5247;
+  --curl: #A8DFEF;
+  --edge: #AFCCDA;
+  --dot: #036A922E;
+  --grid-line: #367DAE21;
+  --grid: linear-gradient(to right, var(--grid-line) 1px, transparent 1px) center / 22px 22px,
+          linear-gradient(var(--grid-line) 1px, transparent 1px) center / 22px 22px;
+  --letter-outline: 0;
+  --underline: var(--marker);
+  --highlight: linear-gradient(transparent 48%, var(--underline) 48% 95%, transparent 95%);
+  --tape-texture: repeating-linear-gradient(0deg, #EEEEFF50 0 1px, transparent 1px 3px), var(--tape);
+  --sheet-shadow: 4px 7px 12px #31173438;
+  --cut-shadow: 2px 4px 6px #35183447;
+  --paper: #FFFEF8;
+  --bg: #F0FAFF;
+  --card: var(--paper);
   --card-raised: #FFFFFF;
-  --ink: #182751; /* --bg 위 13.53:1 */
-  --muted: #526180; /* --bg 위 5.80:1 */
-  --line: #D6DFEE;
-  --line-strong: #7788AA; /* --card 위 3.57:1 */
-  --accent: #244DCC; /* --card 위 6.98:1 */
-  --accent-press: #183DAF;
-  --accent-ink: #FFFFFF; /* --accent 위 6.98:1 */
-  --accent-text: #244DCC; /* --card 위 6.98:1 */
-  --accent-soft: #E8EEFF;
-  --ok: #277544; /* --ok-soft 위 4.92:1 */
-  --ok-soft: #E4F3E6;
-  --danger: #B62637; /* --danger-soft 위 5.35:1 */
-  --danger-soft: #FCE7EB;
-  --danger-ink: #FFFFFF; /* --danger 위 6.32:1 */
-  --notice-bg: #182751;
-  --notice-ink: #F4F7FF; /* --notice-bg 위 13.53:1 */
-  --focus: #244DCC; /* --bg 위 6.51:1 */
-  --cover-bg: #DDF57F;
-  --cover-ink: #172E4A; /* --cover-bg 위 11.43:1 */
-  --cover-muted: #3D5146; /* --cover-bg 위 7.08:1 */
-  --cover-line: #526180; /* --cover-bg 위 5.16:1 */
-  --cover-focus: #244DCC; /* --cover-bg 위 5.80:1 */
-  --section-bg: #244DCC;
-  --section-ink: #FFFFFF; /* --section-bg 위 6.98:1 */
-  --section-soft: #E6EDFF;
-  --section-soft-ink: #24438C; /* --section-soft 위 7.94:1 */
-  --community-bg: #E6F4DF;
-  --community-ink: #2D5735; /* --community-bg 위 7.27:1 */
-  --selected-bg: #244DCC;
-  --selected-ink: #FFFFFF; /* --selected-bg 위 6.98:1 */
-  --selected-mark: #FFFFFF;
-  --selected-mark-ink: #244DCC; /* --selected-mark 위 6.98:1 */
+  --ink: var(--pen);
+  --muted: #33505A;
+  --line: #80B7C5;
+  --line-strong: #436876;
+  --accent: #0B4048;
+  --accent-press: #072E34;
+  --accent-ink: #FFFFFF;
+  --accent-text: #005867;
+  --accent-soft: #CFF5FA;
+  --ok: #186143;
+  --ok-soft: #DEF7E5;
+  --danger: #9A1841;
+  --danger-soft: #FFE9E6;
+  --danger-ink: #FFFFFF;
+  --notice-bg: var(--ink);
+  --notice-ink: var(--card);
+  /* 밤에도 밝은 그림 종이는 같은 초점색을 쓴다. */
+  --focus-art: #9A1841;
+  --focus: var(--focus-art);
+  --cover-bg: var(--bg);
+  --cover-ink: var(--ink);
+  --cover-muted: var(--muted);
+  --cover-line: var(--line-strong);
+  --cover-focus: var(--focus);
+  --section-bg: var(--accent);
+  --section-ink: var(--accent-ink);
+  --section-soft: #E2F3F6;
+  --section-soft-ink: var(--ink);
+  --community-bg: #EDF7CD;
+  --community-ink: var(--ink);
+  --selected-bg: var(--accent-soft);
+  --selected-ink: var(--accent-text);
+  --selected-mark: var(--ink);
+  --selected-mark-ink: var(--card);
   --font-body: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --font-display: var(--font-body);
   --text-xs: 13px;
@@ -53,7 +74,7 @@
   --text-cover: 44px;
   --text-cover-small: 39px;
   --text-cover-wide: 56px;
-  --leading-body: 1.65;
+  --leading-body: 1.55;
   --leading-tight: 1.25;
   --weight-regular: 400;
   --weight-medium: 500;
@@ -74,20 +95,24 @@
   --reading-layout-max: 1080px;
   --admin-layout-max: 1248px;
   --radius-sm: 3px;
-  --radius-md: 4px;
-  --radius-lg: 4px;
-  --radius-cover: 4px;
+  --radius-md: 5px;
+  --radius-lg: 6px;
+  --radius-cover: 2px;
   --radius-pill: 999px; /* 얇은 통계 막대의 끝 */
   --touch: 48px;
   --touch-min: 44px;
   --icon-sm: 18px;
   --icon-md: 24px;
-  --tabbar-h: 56px;
+  --tabbar-h: 66px;
   --nav-bottom: var(--tabbar-h);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --shadow-card: none;
-  --shadow-float: 0 4px 12px rgb(24 39 81 / 0.10), 0 16px 40px -16px rgb(24 39 81 / 0.30);
+  --shadow-card: 2px 5px 12px #3D1F4B12;
+  --shadow-float: 0 4px 12px rgb(20 60 54 / 0.10), 0 16px 40px -16px rgb(20 60 54 / 0.30);
+  --arrival: arrive;
+  --travel: 13px;
+  --tile-step: 200ms;
+  --tile-land: 380ms;
   --dur-press: 90ms;
   --dur-fast: 160ms;
   --dur-base: 240ms;
@@ -98,47 +123,38 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-  --bg: #111C35;
-  --card: #192745;
-  --card-raised: #243453;
-  --ink: #F2F5FF; /* --bg 위 15.53:1 */
-  --muted: #B5C3DF; /* --bg 위 9.54:1 */
-  --line: #394F77;
-  --line-strong: #8B9DBE; /* --card 위 5.41:1 */
-  --accent: #B6F075; /* --card 위 11.08:1 */
-  --accent-press: #CBFF91;
-  --accent-ink: #182C21; /* --accent 위 11.05:1 */
-  --accent-text: #B6F075; /* --card 위 11.08:1 */
-  --accent-soft: #273C32;
-  --ok: #B6F075; /* --ok-soft 위 8.59:1 */
-  --ok-soft: #243F30;
-  --danger: #FFB0C0; /* --danger-soft 위 7.51:1 */
-  --danger-soft: #452938;
-  --danger-ink: #301922; /* --danger 위 9.49:1 */
-  --notice-bg: #F2F5FF;
-  --notice-ink: #111C35; /* --notice-bg 위 15.53:1 */
-  --focus: #B6F075; /* --bg 위 12.66:1 */
-  --cover-bg: #293F96;
-  --cover-ink: #FFFFFF; /* --cover-bg 위 9.35:1 */
-  --cover-muted: #D1DDFF; /* --cover-bg 위 6.90:1 */
-  --cover-line: #A6B8DD; /* --cover-bg 위 4.69:1 */
-  --cover-focus: #B6F075; /* --cover-bg 위 7.00:1 */
-  --section-bg: #293F96;
-  --section-ink: #FFFFFF; /* --section-bg 위 9.35:1 */
-  --section-soft: #24375B;
-  --section-soft-ink: #DCE7FF; /* --section-soft 위 9.54:1 */
-  --community-bg: #243F30;
-  --community-ink: #D8F3D3; /* --community-bg 위 9.67:1 */
-  --selected-bg: #273C32;
-  --selected-ink: #B6F075; /* --selected-bg 위 8.83:1 */
-  --selected-mark: #B6F075;
-  --selected-mark-ink: #182C21; /* --selected-mark 위 11.05:1 */
-  --shadow-float: 0 12px 32px -12px rgb(0 0 0 / 0.6);
+    --bg: #202120;
+    --paper: #2B2B29;
+    --card-raised: #373836;
+    --ink: #FFFEF8;
+    --muted: #D1D3CF;
+    --line: #626561;
+    --line-strong: #ABAEA9;
+    --accent: #95E6FA;
+    --accent-press: #C2F6FF;
+    --accent-ink: var(--pen);
+    --accent-text: #A3F2EE;
+    --accent-soft: #284445;
+    --ok: #BCE9B4;
+    --ok-soft: #2C4032;
+    --danger: #FFB8BD;
+    --danger-soft: #4A3033;
+    --danger-ink: #321B20;
+    --focus: #FAFF79;
+    --section-soft: #343938;
+    --community-bg: #3B3E2C;
+    --grid-line: #FFFFFF10;
+    --letter-outline: 14;
+    --underline: #65691F;
+    --shadow-float: 0 12px 32px -12px #0009;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root {
+    --travel: 0px;
+    --tile-land: 1ms;
+    --tile-step: 0ms;
     --dur-press: 1ms;
     --dur-fast: 1ms;
     --dur-base: 1ms;
@@ -146,3 +162,5 @@
 }
 
 @media (min-width: 900px) { :root { --nav-bottom: 0px; } }
+
+@media (max-height: 720px) and (max-width: 899px) { :root { --tabbar-h: 58px; } }

@@ -71,3 +71,24 @@ export async function expectAnonymousStudent(page: Page): Promise<void> {
   await expect(page.getByRole('button', { name: '올리기' })).toBeEnabled();
   await expect(page.getByText('선생님 계정으로 로그인된 기기예요')).toHaveCount(0);
 }
+
+/** 주보의 실제 버튼으로 한 장씩 이동해 해당 내용을 검사한다. */
+export async function storyPage(page: Page, target: string) {
+  const stage = page.locator('[data-story]:visible');
+  const launcher = page.getByRole('button', { name: /주일 주보 열기$/ });
+  await expect(stage.or(launcher).first()).toBeVisible();
+  if (!await stage.count()) await launcher.click();
+  await expect(stage).toBeVisible();
+  const order = ['cover','order','word','news','servers','attendance','people','info'];
+  for (let i = 0; i < order.length; i++) {
+    const current = await stage.getAttribute('data-story');
+    if (current === target) return;
+    const forward = order.indexOf(current!) < order.indexOf(target);
+    await stage.getByRole('button', { name: forward ? '다음 장' : '이전 장' }).click();
+  }
+  await expect(stage).toHaveAttribute('data-story', target);
+}
+
+export async function closeStory(page: Page) {
+  await page.getByRole('button', { name: '주보 닫기' }).click();
+}

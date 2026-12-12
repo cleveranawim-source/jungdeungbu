@@ -1,3 +1,4 @@
+import { storyPage } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 import { doc, setDoc } from 'firebase/firestore';
 import { closeStudents, expectToast, loginAsEmu, openStudent } from './helpers';
@@ -49,12 +50,14 @@ test('게시본은 초안 저장 뒤에도 그대로이고, 다시 게시해야 
 }) => {
   await published(page);
   const { page: student } = await openStudent(browser, `#/s/${TOKEN}/bulletin`);
+  await storyPage(student, 'order');
   await expect(student.getByRole('cell', { name: BEFORE, exact: true })).toBeVisible();
   await draft(page);
   await page.reload();
   await expect(page.getByText('게시 중 · 고친 초안 있음', { exact: true })).toBeVisible();
   await expect(page.getByLabel('설교 제목')).toHaveValue(AFTER);
   await student.reload();
+  await storyPage(student, 'order');
   await expect(student.getByRole('cell', { name: BEFORE, exact: true })).toBeVisible();
   await expect(student.getByText(AFTER)).toHaveCount(0);
   await page.getByRole('button', { name: '게시', exact: true }).click();
@@ -62,6 +65,7 @@ test('게시본은 초안 저장 뒤에도 그대로이고, 다시 게시해야 
   await expectToast(page, '게시했어요');
   await expect(page.getByText('게시 중', { exact: true })).toBeVisible();
   await student.reload();
+  await storyPage(student, 'order');
   await expect(student.getByRole('cell', { name: AFTER, exact: true })).toBeVisible();
   await expect(student.getByText(BEFORE)).toHaveCount(0);
 });
@@ -90,6 +94,8 @@ test('게시 내리기는 학생에게 숨기고 작성 내용은 남긴다', as
   await expect(student.getByText(BEFORE)).toHaveCount(0);
   await page.getByRole('tab', { name: '주보' }).click();
   await expect(page.getByText('학생에게는 아직 보이지 않아요')).toBeVisible();
+  await storyPage(page, 'order');
+  await expect(page.getByRole('dialog').getByText(/학생에게는 아직 보이지 않아요/)).toBeVisible();
   await expect(page.getByRole('cell', { name: BEFORE, exact: true })).toBeVisible();
 });
 test('초안을 버리면 게시본으로 돌아가며 학생 화면은 유지된다', async ({ page, browser }) => {
@@ -105,6 +111,7 @@ test('초안을 버리면 게시본으로 돌아가며 학생 화면은 유지�
   await page.reload();
   await expect(page.getByLabel('설교 제목')).toHaveValue(BEFORE);
   const { page: student } = await openStudent(browser, `#/s/${TOKEN}/bulletin`);
+  await storyPage(student, 'order');
   await expect(student.getByRole('cell', { name: BEFORE, exact: true })).toBeVisible();
 });
 test('새 주보를 초안으로만 저장하면 학생에게 보이지 않는다', async ({ page, browser }) => {
@@ -167,6 +174,7 @@ test('게시 확인을 취소할 수 있고 저장 단축키는 초안만 바꾼
   await expect(saveDraft).toHaveAccessibleDescription('저장된 내용과 같아요');
   await expect(view).toHaveAttribute('href', /#\/t\/bulletin\/\d{4}-\d{2}-\d{2}$/);
   await view.click();
+  await storyPage(page, 'order');
   await expect(page.getByRole('cell', { name: BEFORE, exact: true })).toBeVisible();
   await page.goBack();
   await expect(publish).toBeDisabled();
@@ -184,6 +192,7 @@ test('게시 확인을 취소할 수 있고 저장 단축키는 초안만 바꾼
   await page.reload();
   await expect(page.getByLabel('설교 제목')).toHaveValue('다시 고친 초안');
   const { page: student } = await openStudent(browser, `#/s/${TOKEN}/bulletin`);
+  await storyPage(student, 'order');
   await expect(student.getByRole('cell', { name: BEFORE, exact: true })).toBeVisible();
 });
 

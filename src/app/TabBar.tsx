@@ -1,5 +1,6 @@
 import { useRef, type KeyboardEvent } from 'react';
 import { TabIcon, type TabIconName } from '../ui/TabIcon';
+import { useOnline } from './OfflineBar';
 import s from './TabBar.module.css';
 
 export interface TabItem<K extends string = string> {
@@ -18,8 +19,9 @@ export interface TabBarProps<K extends string = string> {
   label?: string;
 }
 
-/** 하단 고정 탭 바. 높이 56px + 아래 안전 영역. 탭 하나의 터치 영역은 최소 44×56px. */
+/** 하단 고정 탭 바. 하단 안전 영역을 비우고 각 탭은 최소 44px로 둔다. */
 export function TabBar<K extends string>({ items, current, onChange, label = '메뉴' }: TabBarProps<K>) {
+  const online = useOnline();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
 
   function onKeyDown(e: KeyboardEvent, i: number) {
@@ -36,7 +38,7 @@ export function TabBar<K extends string>({ items, current, onChange, label = '�
   }
 
   return (
-    <nav className={s.bar} aria-label={label}>
+    <nav className={s.bar} data-offline={!online || undefined} aria-label={label}>
       <div className={s.list} role="tablist" aria-label={label}>
         {items.map((it, i) => {
           const selected = it.key === current;

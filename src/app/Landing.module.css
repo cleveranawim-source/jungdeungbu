@@ -1,80 +1,37 @@
 .page {
-  width: 100%;
-  max-width: var(--reading-layout-max);
   min-height: 100dvh;
-  margin: 0 auto;
-  padding: calc(var(--safe-top) + var(--space-5)) var(--gutter)
-    calc(var(--safe-bottom) + var(--space-6));
-  display: grid;
-  gap: var(--space-6);
-  align-content: center;
+  max-width: 880px;
+  margin: auto;
+  padding: calc(var(--safe-top) + 30px) 22px calc(24px + var(--safe-bottom));
 }
 .hero {
-  display: flex;
-  flex-direction: column;
-  background: var(--cover-bg);
-  color: var(--cover-ink);
-  border-radius: var(--radius-cover);
-  overflow: hidden;
-}
-.title {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-7) var(--space-6) 0;
-}
-.church {
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
-}
-.group {
-  font-size: var(--text-display);
-  font-weight: var(--weight-display);
-  letter-spacing: -0.04em;
-  line-height: 1.1;
-}
-.art {
   position: relative;
-  overflow: hidden;
-  height: 180px;
+  border: 2px solid var(--pen);
+  box-shadow: 5px 6px var(--pen);
+  background: var(--sky);
+  color: var(--pen);
+  rotate: -1.5deg;
 }
-.art > span {
-  /* 회전한 길의 위쪽 곡선을 안에 두어 오른쪽에 작은 조각이 남지 않게 해요. */
-  right: calc(var(--space-8) + var(--space-2));
-  top: auto;
-  bottom: -84px;
+.hero::before {
+  content: '';
+  position: absolute;
+  top: -10px;
+  left: 8%;
+  width: 100px;
+  height: 26px;
+  rotate: -12deg;
+  background: var(--tape-texture);
 }
-.lead {
-  padding: 0 var(--space-6) var(--space-6);
-  color: var(--cover-ink);
-  font-size: var(--text-sm);
-}
-.actions {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-.resume {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-}
-.student { color: var(--ink); line-height: var(--leading-body); }
-@media (min-width: 900px) {
-  .page {
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
-    gap: var(--space-8);
-    padding: var(--space-7);
-    align-items: center;
-  }
-  .art {
-    height: 240px;
-  }
-  .title {
-    padding: var(--space-8) var(--space-7) 0;
-  }
-  .lead {
-    padding: 0 var(--space-7) var(--space-7);
-  }
+.title { padding: 32px 22px 0; display: grid; justify-items: start; }
+.church { font-size: var(--text-lg); }
+.group { background: linear-gradient(transparent 48%, var(--marker) 48% 95%, transparent 95%); font-size: clamp(54px,14vw,80px); font-weight: 900; letter-spacing: -.06em; }
+.art { height: clamp(165px,29dvh,320px); }
+.lead { font-weight: var(--weight-semibold); background: var(--pen); color: var(--white); padding: 10px 22px; }
+.actions { display: grid; gap: 14px; max-width: 540px; padding: 36px 0 0; margin: auto; }
+.resume { display: grid; justify-items: center; gap: 7px; }
+.student { color: var(--ink); }
+@media (min-width: 720px) {
+  .hero { display: grid; grid-template-columns: 44% 56%; align-items: center; }
+  .lead { grid-column: 1 / -1; }
+  .title { padding: 22px 0 22px 42px; }
 }

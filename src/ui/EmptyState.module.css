@@ -3,8 +3,9 @@
   gap: var(--space-4);
   align-items: flex-start;
   padding: var(--space-6);
-  background: var(--card);
-  border: 1px solid var(--line);
+  background: var(--section-soft);
+  color: var(--section-soft-ink);
+  border-left: 5px solid var(--tape);
   border-radius: var(--radius-lg);
 }
 .mark {
@@ -13,9 +14,10 @@
   width: var(--touch);
   height: var(--touch);
   flex-shrink: 0;
-  border-radius: var(--radius-md);
-  background: var(--community-bg);
-  color: var(--community-ink);
+  rotate: -5deg;
+  box-shadow: 2px 2px var(--pen);
+  background: var(--marker);
+  color: var(--pen);
 }
 .text {
   display: flex;
@@ -29,7 +31,7 @@
 }
 .body {
   color: var(--muted);
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
 }
 .action {
   margin-top: var(--space-3);

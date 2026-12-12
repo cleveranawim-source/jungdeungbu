@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test } from 'vitest';
 
 const css = readFileSync('src/ui/theme.css', 'utf8');
@@ -56,6 +57,35 @@ const BODY: [fg: string, bg: string][] = [
 ];
 const UI: [fg: string, bg: string][] = [['--accent', '--section-soft'], ['--accent', '--cover-bg'], ['--accent', '--card'], ['--section-soft-ink', '--card'], ['--line-strong', '--card'], ['--line-strong', '--card-raised'], ['--accent-text', '--card'], ['--cover-line', '--cover-bg'], ['--cover-focus', '--cover-bg'], ['--focus', '--card'], ['--focus', '--bg'], ['--line-strong', '--bg'], ['--selected-mark', '--selected-bg']];
 
+// 글자와 조작이 올라가는 밝은 면 전체를 낮과 밤에 함께 검증한다.
+for (const surface of ['--bg','--paper','--card','--card-raised','--section-soft','--community-bg','--accent-soft','--cover-bg','--ok-soft','--danger-soft']) {
+  for (const ink of ['--ink', '--muted', '--accent-text']) BODY.push([ink, surface]);
+  for (const mark of ['--focus', '--line-strong']) UI.push([mark, surface]);
+}
+BODY.push(['--ok','--bg'],['--danger','--bg'],['--cover-muted','--cover-bg']);
+UI.push(['--cover-line','--community-bg'],['--cover-line','--section-soft'],['--cover-line','--card']);
+
+// 새 부품에 글자·바탕을 함께 선언하면 그 쌍도 자동으로 대비 검증에 들어간다.
+function pairedDeclarations(dir: string): [string, string][] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return pairedDeclarations(path);
+    if (!path.endsWith('.module.css')) return [];
+    const rules = readFileSync(path, 'utf8').matchAll(/\{([^{}]*)\}/g);
+    const pairs: [string, string][] = [];
+    for (const [, body] of rules) {
+      const fg = body.match(/(?:^|;)\s*color:\s*var\((--[\w-]+)\)/)?.[1];
+      const bg = body.match(/(?:^|;)\s*background(?:-color)?:\s*var\((--[\w-]+)\)/)?.[1];
+      if (fg && bg) pairs.push([fg, bg]);
+    }
+    return pairs;
+  });
+}
+BODY.push(...pairedDeclarations('src'));
+BODY.push(['--ink', '--underline']);
+const artSurfaces = ['--sky', '--mint', '--lemon', '--marker', '--white', '--stamp', '--curl', '--edge'];
+for (const paper of artSurfaces) BODY.push(['--pen', paper]);
+
 function failures(mode: 'light' | 'dark', pairs: [string, string][], min: number): string[] {
   const t = readTokens(css, mode);
   return pairs
@@ -72,20 +102,36 @@ test.each(['light', 'dark'] as const)('%s 모드 선·장식 대비 3 이상', (
   expect(failures(mode, UI, 3)).toEqual([]);
 });
 
+test.each(['light', 'dark'] as const)('%s 모드의 고정 그림 종이 위 초점 대비 3 이상', (mode) => {
+  expect(failures(mode, artSurfaces.map(paper => ['--focus-art', paper]), 3)).toEqual([]);
+});
+
 test('햇살 시절 토큰이 지워졌다', () => {
   for (const t of ['--sun', '--sun-halo', '--dur-slow']) expect(css).not.toContain(`${t}:`);
 });
 
-test('코발트·라임과 차분한 어두운 제목 면이 설계서대로다', () => {
+test('하늘 형광펜과 먹색 모눈에도 원화의 종이 색은 유지한다', () => {
   const light = readTokens(css, 'light');
   const dark = readTokens(css, 'dark');
-  expect(light['--bg']).toBe('#F4F7FF');
-  expect(light['--accent']).toBe('#244DCC');
-  expect(light['--cover-bg']).toBe('#DDF57F');
-  expect(light['--accent-text']).toBe('#244DCC');
-  expect(dark['--accent']).toBe('#B6F075');
-  expect(dark['--section-bg']).toBe('#293F96');
+  expect(light['--bg']).toBe('#F0FAFF');
+  expect(light['--accent']).toBe('#0B4048');
+  expect(light['--sky']).toBe('#76DDFF');
+  expect(light['--marker']).toBe('#F1FF53');
+  expect(dark['--bg']).toBe('#202120');
+  expect(dark['--paper']).toBe('#2B2B29');
+  expect(dark['--sky']).toBe(light['--sky']);
+  expect(dark['--pen']).toBe(light['--pen']);
   expect(dark['--selected-bg']).not.toBe(dark['--accent']);
+});
+
+test('밤의 손글씨는 밝은 형광선 위에 먹색 외곽선을 두어 대비를 유지한다', () => {
+  const art = readFileSync('src/ui/Lettering.tsx', 'utf8');
+  expect(art).toContain('fill="var(--marker)"');
+  expect(art).toContain('stroke="var(--pen)" strokeWidth="var(--letter-outline)"');
+  const dark = readTokens(css, 'dark');
+  expect(dark['--marker']).toBe('#F1FF53');
+  expect(Number(dark['--letter-outline'])).toBeGreaterThan(8);
+  expect(failures('dark', [['--ink', '--pen'], ['--pen', '--marker']], 4.5)).toEqual([]);
 });
 
 test('제목과 본문은 번들 프리텐다드, 제목 굵기는 850·900', () => {

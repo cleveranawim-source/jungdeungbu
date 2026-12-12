@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { addDays, nearestSunday, toDateId } from '../../src/lib/dates';
-import { closeStudents, expectAnonymousStudent, expectToast, loginAsEmu, openStudent } from './helpers';
+import { storyPage, closeStory, closeStudents, expectAnonymousStudent, expectToast, loginAsEmu, openStudent } from './helpers';
 import { clear, seed, seedAdmin } from './seed';
 
 const ADMIN = 'admin@example.com';
@@ -77,6 +77,7 @@ test('학생이 이번 주 주보·설교·광고를 본다', async ({ page }) =
   // 주보: 세 칸 순서표(순서 | 내용 | 맡은 사람)와 찬양
   await page.getByRole('tab', { name: '주보' }).click();
   await expect(page.getByRole('tab', { name: '주보' })).toHaveAttribute('aria-selected', 'true');
+  await storyPage(page, 'order');
   const rows = page.getByRole('table', { name: '예배 순서' }).locator('tbody').getByRole('row');
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(1)).toContainText('기도');
@@ -85,10 +86,16 @@ test('학생이 이번 주 주보·설교·광고를 본다', async ({ page }) =
   await expect(page.getByRole('region', { name: '찬양' }).getByText(HYMN)).toBeVisible();
   // 빈 설교 줄은 설교 제목으로 채워지고, 그 제목이 말씀 화면으로 가는 링크
   await expect(rows.nth(2).getByRole('link', { name: SERMON_TITLE })).toBeVisible();
-  // 순서표에 성경봉독 줄이 없으니 본문은 말씀 구역에 남는다(설교는 순서표에 나왔으므로 빠진다)
-  const word = page.getByRole('region', { name: '말씀' });
+  // 말씀 장에서 본문을 읽고 같은 설교 상세로 들어갈 수 있다.
+  await storyPage(page, 'word');
+  const word = page.getByRole('article', { name: '오늘 말씀' });
+  await expect(word.getByRole('heading', { name: SERMON_TITLE })).toBeVisible();
   await expect(word).toContainText('마가복음 4:35-41');
-  await expect(word).not.toContainText(SERMON_TITLE);
+  await expect(word).toContainText(SUMMARY);
+  const detail = word.getByRole('link', { name: '말씀 자세히 보기' });
+  await expect(detail).toBeVisible();
+  await expect(detail).toHaveAttribute('href', `#/s/${TOKEN}/sermon/${THIS_SUNDAY}`);
+  await closeStory(page);
 
   // 말씀: 목록 → 상세(요약·적용 질문)
   await page.getByRole('tab', { name: '말씀' }).click();
@@ -145,7 +152,9 @@ test('관리자가 주보를 게시하면 학생 홈에 보인다', async ({ pag
   const { page: student } = await openStudent(browser, `#/s/${TOKEN}`);
   await expect(student.getByRole('heading', { name: WALK })).toBeVisible();
   await student.getByRole('tab', { name: '주보' }).click();
+  await storyPage(student, 'order');
   await expect(student.getByText(HYMN)).toBeVisible();
+  await closeStory(student);
   await student.getByRole('tab', { name: '말씀' }).click();
   await student.getByRole('link', { name: new RegExp(WALK) }).click();
   await expect(student.getByText('이번 주 누구와 함께 걸을까요?')).toBeVisible();
@@ -200,6 +209,7 @@ test('광고 종료일이 지나면 주보 광고란에 없다', async ({ page, 
   await expect(page.getByRole('button', { name: /^이번 주 광고/ })).toContainText('진행 중');
 
   const { page: student } = await openStudent(browser, `#/s/${TOKEN}/bulletin`);
+  await storyPage(student, 'news');
   await expect(student.getByText('예배 뒤 다 같이 점심 먹어요.')).toBeVisible();
   await expect(student.getByText('이번 주 광고', { exact: true })).toBeVisible();
   await expect(student.getByText('지난 행사 광고')).toHaveCount(0);
