@@ -58,7 +58,11 @@
   padding: 4px 11px;
   rotate: -13deg;
 }
-.stamp:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+.stamp:focus-visible {
+  outline: 4px solid var(--focus-art);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 8px var(--white);
+}
 .sheet .stamp { position: absolute; left: -2%; bottom: -8%; }
 .pending { padding: 16px; }
 .stops {

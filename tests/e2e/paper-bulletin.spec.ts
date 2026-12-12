@@ -1,6 +1,6 @@
 // 종이 주보와 같은 보는 화면: 세 칸 순서표, 예배위원·출석·새 친구·생일, 중등부 안내 카드.
 // 새 친구·생일·섬기는 분들·연락처는 잠긴 문서라 학생 세션이 준비된 뒤에만 보인다.
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { doc, setDoc } from 'firebase/firestore';
 import { addDays, formatMonthDay, nearestSunday, toDateId } from '../../src/lib/dates';
 import { storyPage, closeStory, closeStudents, loginAsEmu, openStudent } from './helpers';
@@ -324,6 +324,47 @@ test('학생 홈·주보·기도·나 화면의 HTML 에 반 ID 가 없다', asy
   }
 });
 
+
+// 계산된 outline은 자식이 가려도 남는다. 실제로 그려진 가운데 가로줄 양끝을 확인한다.
+async function expectPaperFocus(surface: Locator) {
+  const png = await surface.screenshot({ scale: 'css' });
+  const edges = await surface.evaluate(async (el, bytes) => {
+    const image = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: 'image/png' }));
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = 1;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = getComputedStyle(el).getPropertyValue('--focus-art').trim();
+    ctx.fillRect(0, 0, 1, 1);
+    const color = ctx.getImageData(0, 0, 1, 1).data;
+    ctx.drawImage(image, 0, -Math.floor(image.height / 2));
+    const pixels = ctx.getImageData(0, 0, image.width, 1).data;
+    const painted = (x: number) => [0, 1, 2].every(i => Math.abs(pixels[x * 4 + i] - color[i]) < 8);
+    return [0, image.width - 32].map(start =>
+      Array.from({ length: 32 }, (_, i) => start + i).filter(painted).length);
+  }, Array.from(png));
+  expect(Math.min(...edges)).toBeGreaterThanOrEqual(2);
+}
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`${colorScheme} 키보드 초점이 주보 앞면과 말씀 그림 위에 보인다`, async ({ page }) => {
+    await seedFull();
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await page.goto(`#/s/${TOKEN}`);
+    const paper = page.getByRole('link', { name: '이번 주 주보 보기' });
+    await expect(paper).toBeVisible();
+    await page.keyboard.press('Tab');
+    await expect(paper).toBeFocused();
+    await expectPaperFocus(paper);
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('button', { name: '주보 닫기' })).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    const word = page.getByRole('article', { name: '오늘 말씀' });
+    await expect(word).toBeFocused();
+    await expectPaperFocus(word.locator('[data-ink="word"]'));
+  });
+}
 
 test('짧은 360px 화면에서 표지와 오늘 말씀의 설교 제목·본문은 가운데에 맞는다', async ({ page }) => {
   await seedFull();

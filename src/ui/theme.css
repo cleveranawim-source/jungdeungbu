@@ -43,7 +43,9 @@
   --danger-ink: #FFFFFF;
   --notice-bg: var(--ink);
   --notice-ink: var(--card);
-  --focus: #9A1841;
+  /* 밤에도 밝은 그림 종이는 같은 초점색을 쓴다. */
+  --focus-art: #9A1841;
+  --focus: var(--focus-art);
   --cover-bg: var(--bg);
   --cover-ink: var(--ink);
   --cover-muted: var(--muted);

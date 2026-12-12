@@ -15,7 +15,16 @@
 }
 .page > * { pointer-events: none; position: absolute; inset: 0; }
 .page:active { scale: none; cursor: grabbing; }
-.page:focus-visible { outline: 4px solid var(--danger); outline-offset: -6px; }
+.page:focus-visible { outline: none; box-shadow: none; }
+/* 종이 앞면과 접힌 모서리 위에 그려야 키보드 초점이 보인다. */
+.page:focus-visible::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 6px;
+  border: 4px solid var(--focus-art);
+  pointer-events: none;
+}
 .inside, .face { border: 2px solid var(--pen); }
 .inside {
   display: flex;

@@ -83,7 +83,8 @@ function pairedDeclarations(dir: string): [string, string][] {
 }
 BODY.push(...pairedDeclarations('src'));
 BODY.push(['--ink', '--underline']);
-for (const paper of ['--sky', '--mint', '--lemon', '--marker', '--white', '--stamp']) BODY.push(['--pen', paper]);
+const artSurfaces = ['--sky', '--mint', '--lemon', '--marker', '--white', '--stamp', '--curl', '--edge'];
+for (const paper of artSurfaces) BODY.push(['--pen', paper]);
 
 function failures(mode: 'light' | 'dark', pairs: [string, string][], min: number): string[] {
   const t = readTokens(css, mode);
@@ -99,6 +100,10 @@ test.each(['light', 'dark'] as const)('%s 모드 글자 대비 4.5 이상', (mod
 
 test.each(['light', 'dark'] as const)('%s 모드 선·장식 대비 3 이상', (mode) => {
   expect(failures(mode, UI, 3)).toEqual([]);
+});
+
+test.each(['light', 'dark'] as const)('%s 모드의 고정 그림 종이 위 초점 대비 3 이상', (mode) => {
+  expect(failures(mode, artSurfaces.map(paper => ['--focus-art', paper]), 3)).toEqual([]);
 });
 
 test('햇살 시절 토큰이 지워졌다', () => {
