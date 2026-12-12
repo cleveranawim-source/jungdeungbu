@@ -179,17 +179,20 @@ function StoryStage({ pages, embedded, focusOnOpen, showDraft, close }: Omit<Rea
     gesture.current = null;
     const track = rail.current!;
     const finish = () => {
-      track.style.transform = '';
+      // 장을 넘기면 새 본문이 커밋될 때까지 끝 프레임을 유지한다.
+      // 위의 useLayoutEffect가 그때 애니메이션과 끌기 위치를 함께 정리한다.
+      if (direction) return turn(direction);
+      motion.current?.cancel();
       motion.current = null;
+      track.style.transform = '';
       setHeld(false);
       setSide(0);
-      if (direction) turn(direction);
     };
     if (!track.style.transform || reduce) return finish();
     motion.current = track.animate([
       { transform: track.style.transform },
       { transform: `translateX(${-direction * 100}%)` },
-    ], { duration: 180, easing: 'ease-out' });
+    ], { duration: 180, easing: 'ease-out', fill: 'forwards' });
     motion.current.onfinish = finish;
   }
 

@@ -470,9 +470,21 @@ test('옆을 누르거나 가로로 밀어 이동하고 재생 중 꾹 누르면
   const sliding = await adjacent.boundingBox();
   expect(sliding!.x).toBeCloseTo(spot(.46) - bounds.width, -1);
   await expect(stage).toHaveAttribute('data-story', 'order');
+  // 손을 놓은 뒤 표지가 오른쪽으로 다 들어오다가 이전 장으로 후퇴하는 프레임이 없어야 한다.
+  const movement = adjacent.evaluate(async el => {
+    const left: number[] = [];
+    while (el.isConnected && left.length < 120) {
+      left.push(el.getBoundingClientRect().left);
+      await new Promise(requestAnimationFrame);
+    }
+    return left;
+  });
   await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await touch.detach();
   await expect(stage).toHaveAttribute('data-story', 'cover');
+  const left = await movement;
+  expect(left.every((x, i) => !i || x >= left[i - 1] - 1)).toBe(true);
+  expect((await stage.locator('article').boundingBox())!.x).toBeCloseTo(bounds.x, 0);
   await page.clock.install();
   await page.clock.fastForward(7000);
   await expect(stage).toHaveAttribute('data-story', 'cover');
