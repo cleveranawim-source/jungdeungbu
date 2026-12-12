@@ -516,6 +516,7 @@ test('옆을 누르거나 가로로 밀어 이동하고 재생 중 꾹 누르면
   await touch.detach();
   await expect(stage).toHaveAttribute('data-story', 'cover');
   const left = await movement;
+  expect(left.length).toBeGreaterThan(0);
   expect(left.every((x, i) => !i || x >= left[i - 1] - 1)).toBe(true);
   expect((await stage.locator('article').boundingBox())!.x).toBeCloseTo(bounds.x, 0);
   await page.clock.install();
@@ -554,7 +555,9 @@ test('넓은 작성 화면의 좁은 미리보기는 쪽수·표지·조작 버�
     expect(b!.x + b!.width).toBeLessThanOrEqual(c!.x);
     // 등장 전환 중 소수점 좌표로 반올림되는 경계 상자와 별개로 실제 배치 크기를 확인한다.
     for (const control of [play, close]) {
-      expect(await control.evaluate(el => Math.min(el.offsetWidth, el.offsetHeight))).toBeGreaterThanOrEqual(44);
+      expect(await control.evaluate(el =>
+        el instanceof HTMLButtonElement && el.offsetWidth >= 44 && el.offsetHeight >= 44,
+      )).toBe(true);
     }
   }
 });
