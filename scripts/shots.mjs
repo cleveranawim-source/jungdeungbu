@@ -183,13 +183,22 @@ try {
    const opts = { viewport:{width,height:844}, colorScheme:scheme, deviceScaleFactor:1, baseURL:base };
    const shot = async (p, name) => {
     await settle(p);
-    await p.mouse.move(0,0);
+    if(name !== 'home-fold') await p.mouse.move(0,0);
     const check = await p.evaluate(ids => ({
      width:innerWidth, scrollWidth:document.documentElement.scrollWidth,
      h1:(document.querySelector('dialog[open]') ?? document).querySelectorAll('h1').length,
      classIdsInDom: ids.some(id => document.documentElement.outerHTML.includes(id)),
     }), CLASSES.map(([id]) => id));
-    if (name === 'story-order') {
+    if (name === 'student-home' || name.startsWith('home-height-')) {
+     check.paperVisible = await p.getByRole('link',{name:'이번 주 주보 보기'}).evaluate(link => {
+      const box = link.getBoundingClientRect();
+      const menu = document.querySelector('[role=tablist]').getBoundingClientRect();
+      return box.left>=0 && box.right<=innerWidth && (innerWidth >= 900
+       ? box.top>=menu.bottom && box.bottom<=innerHeight
+       : box.top>=0 && box.bottom<=menu.top);
+     });
+    }
+    if (name === 'story-order' || name === 'order-height-640') {
      Object.assign(check, await p.getByRole('table',{name:'예배 순서'}).evaluate(table => {
       const rows = table.tBodies[0].rows;
       const last = rows[rows.length-1].getBoundingClientRect();
@@ -207,7 +216,10 @@ try {
         && getComputedStyle(person).textAlign === 'right' && Math.abs(box.left+box.width/2 - innerWidth/2)<1
         && [...row.cells].every(c => c.scrollWidth <= c.clientWidth + 1);
       });
-      return {stops:rows.length, aligned, lastStopFits:last.bottom <= footer.top, lastStopReachable};
+      const viewport = scroller.getBoundingClientRect();
+      const unobstructed = viewport.top >= reader.querySelector('header').getBoundingClientRect().bottom
+       && viewport.bottom <= footer.top;
+      return {stops:rows.length, aligned, unobstructed, lastStopFits:last.bottom <= footer.top, lastStopReachable};
      }));
     }
     const file=`${name}-${width}-${scheme}.png`;
@@ -231,6 +243,24 @@ try {
      await a.locator('[data-step], [data-stitch]').evaluateAll(nodes => Promise.all(nodes.flatMap(n => n.getAnimations().map(a => a.finished))));
     }
     await shot(a, `student-${tab}`);
+    if (tab === 'home' && width < 900 && scheme === 'light') {
+     for (const height of width === 360 ? [640,740] : [760]) {
+      await a.setViewportSize({width,height});
+      await shot(a,'home-height-' + height);
+     }
+     await a.setViewportSize(opts.viewport);
+     if (width === 390) {
+      const paper = await a.getByRole('link',{name:'이번 주 주보 보기'}).boundingBox();
+      const x = paper.x + paper.width - 44, y = paper.y + paper.height - 52;
+      await a.mouse.move(x,y);
+      await a.mouse.down();
+      await a.mouse.move(x-134,y-42,{steps:6});
+      await shot(a,'home-fold');
+      await a.mouse.move(x-20,y,{steps:5});
+      await a.mouse.up();
+      await settle(a);
+     }
+    }
     if (tab === 'bulletin') {
      const archive = a.getByRole('button',{name:'지난 주보'});
      await archive.click();
@@ -242,6 +272,21 @@ try {
      for (const key of ['cover','order','word','news','servers','attendance','people','info']) {
       await a.locator('[data-story="' + key + '"]').waitFor();
       await shot(a,'story-' + key);
+      if (key === 'order' && width === 360) {
+       await a.setViewportSize({width,height:640});
+       await shot(a,'order-height-640');
+       await a.setViewportSize(opts.viewport);
+      }
+      if (key === 'cover' && width === 390 && scheme === 'light') {
+       const touch = await a.context().newCDPSession(a);
+       await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:306,y:406}]});
+       await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:110,y:406}]});
+       await a.locator('[inert] [data-page="order"]').waitFor();
+       await shot(a,'story-swipe');
+       await touch.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
+       await touch.detach();
+       await a.locator('[inert] [data-page="order"]').waitFor({state:'detached'});
+      }
       if (key !== 'info') await a.getByRole('button',{name:'다음 장'}).click();
      }
      await a.getByRole('button',{name:'주보 닫기'}).click();
@@ -337,5 +382,5 @@ try {
  writeFileSync(`${outDir}/layout-checks.json`,JSON.stringify(checks,null,2));
 }
 console.log(`찍었어요: ${outDir} (${checks.length}장)`);
-const failures=checks.filter(x=>x.scrollWidth>x.width || x.h1!==1 || x.classIdsInDom || ('stops' in x && (x.stops!==12 || !x.aligned || !x.lastStopReachable || (x.width >= 390 && !x.lastStopFits))));
+const failures=checks.filter(x=>x.scrollWidth>x.width || x.h1!==1 || x.classIdsInDom || x.paperVisible===false || ('stops' in x && (x.stops!==12 || !x.aligned || !x.unobstructed || !x.lastStopReachable || (x.width >= 390 && !x.lastStopFits))));
 if(failures.length) { console.error('확인할 화면:',failures); process.exitCode=1; }
