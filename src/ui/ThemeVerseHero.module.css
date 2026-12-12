@@ -18,6 +18,13 @@
 .heading h2 { font-weight: var(--weight-display); font-size: clamp(30px, 8vw, 54px); }
 .heading h2 span:not(:global(.sr-only)) { padding: 0 4px; background: var(--highlight); }
 .heading svg { display: block; width: 100%; }
+@media (prefers-color-scheme: dark) {
+  .hero .heading h2 span:not(:global(.sr-only)) {
+    background: var(--marker);
+    color: var(--pen);
+    box-decoration-break: clone;
+  }
+}
 .heading p { font-size: clamp(14px,4vw,18px); font-weight: 650; rotate: 2deg; }
 .verse {
   max-width: 680px;

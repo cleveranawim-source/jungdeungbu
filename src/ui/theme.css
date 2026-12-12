@@ -18,6 +18,7 @@
   --grid-line: #367DAE21;
   --grid: linear-gradient(to right, var(--grid-line) 1px, transparent 1px) center / 22px 22px,
           linear-gradient(var(--grid-line) 1px, transparent 1px) center / 22px 22px;
+  --letter-outline: 0;
   --underline: var(--marker);
   --highlight: linear-gradient(transparent 48%, var(--underline) 48% 95%, transparent 95%);
   --tape-texture: repeating-linear-gradient(0deg, #EEEEFF50 0 1px, transparent 1px 3px), var(--tape);
@@ -143,6 +144,7 @@
     --section-soft: #343938;
     --community-bg: #3B3E2C;
     --grid-line: #FFFFFF10;
+    --letter-outline: 14;
     --underline: #65691F;
     --shadow-float: 0 12px 32px -12px #0009;
   }

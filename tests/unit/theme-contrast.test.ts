@@ -124,6 +124,16 @@ test('하늘 형광펜과 먹색 모눈에도 원화의 종이 색은 유지한�
   expect(dark['--selected-bg']).not.toBe(dark['--accent']);
 });
 
+test('밤의 손글씨는 밝은 형광선 위에 먹색 외곽선을 두어 대비를 유지한다', () => {
+  const art = readFileSync('src/ui/Lettering.tsx', 'utf8');
+  expect(art).toContain('fill="var(--marker)"');
+  expect(art).toContain('stroke="var(--pen)" strokeWidth="var(--letter-outline)"');
+  const dark = readTokens(css, 'dark');
+  expect(dark['--marker']).toBe('#F1FF53');
+  expect(Number(dark['--letter-outline'])).toBeGreaterThan(8);
+  expect(failures('dark', [['--ink', '--pen'], ['--pen', '--marker']], 4.5)).toEqual([]);
+});
+
 test('제목과 본문은 번들 프리텐다드, 제목 굵기는 850·900', () => {
   const light = readTokens(css, 'light');
   expect(light['--font-display']).toBe('var(--font-body)');
