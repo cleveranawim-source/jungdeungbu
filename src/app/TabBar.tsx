@@ -19,7 +19,7 @@ export interface TabBarProps<K extends string = string> {
   label?: string;
 }
 
-/** 하단 고정 탭 바. 높이 56px + 아래 안전 영역. 탭 하나의 터치 영역은 최소 44×56px. */
+/** 하단 고정 탭 바. 하단 안전 영역을 비우고 각 탭은 최소 44px로 둔다. */
 export function TabBar<K extends string>({ items, current, onChange, label = '메뉴' }: TabBarProps<K>) {
   const online = useOnline();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);

@@ -5,7 +5,7 @@ import { addPrayer, deleteClassPrayer, listClassPrayers } from '../data/prayers'
 import { db } from '../lib/firebase';
 import { formatMonthDay, toDateId } from '../lib/dates';
 import { Button } from '../ui/Button';
-import { Atlas } from '../ui/Atlas';
+import { InkArt } from '../ui/InkArt';
 import { ChoiceChips, type Choice } from '../ui/ChoiceChips';
 import { ConfirmAction } from '../ui/ConfirmAction';
 import { TextArea } from '../ui/Field';
@@ -118,7 +118,7 @@ export function PrayerTab({
     <div className={s.layout}>
       <section className={s.clearing}>
         <header className={s.grove}><h2>작은 마음도 함께 나눠요</h2>
-          <div className={s.groveArt}><Atlas scene="grove" /></div>
+          <div className={s.groveArt}><InkArt scene="cover" /></div>
         </header>
         <form className={s.form} onSubmit={submit} noValidate>
           <p className={s.hint}>기도 제목을 적고, 함께 볼 사람을 골라요.</p>

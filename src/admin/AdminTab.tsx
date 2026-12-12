@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useGuardedLinkClick } from '../app/leaveGuard';
 import { teacherHref } from '../app/router';
 import { LinkButton } from '../ui/Button';
-import { Atlas } from '../ui/Atlas';
+import { InkArt } from '../ui/InkArt';
 import { Icon } from '../ui/icons';
 import { AnnouncementsAdmin } from './AnnouncementsAdmin';
 import { BulletinEditor } from './BulletinEditor';
@@ -70,7 +70,7 @@ function AdminMenu() {
       {ADMIN_MENU_GROUPS.map((group, i) => (
         <section key={group.title} className={`${s.group} ${i === 0 ? s.week : ''}`}>
           <header className={s.groupHead}>
-            <div className={s.landmark}><Atlas scene={i === 0 ? 'chapel' : i === 1 ? 'bridge' : 'grove'} /></div>
+            <div className={s.landmark}><InkArt scene={i === 0 ? 'word' : i === 1 ? 'teacher' : 'news'} /></div>
             <h2>{group.title}</h2>
             <p>{group.description}</p>
           </header>

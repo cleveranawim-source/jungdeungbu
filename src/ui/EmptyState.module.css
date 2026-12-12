@@ -5,7 +5,7 @@
   padding: var(--space-6);
   background: var(--section-soft);
   color: var(--section-soft-ink);
-  border: 0;
+  border-left: 5px solid var(--tape);
   border-radius: var(--radius-lg);
 }
 .mark {
@@ -14,9 +14,10 @@
   width: var(--touch);
   height: var(--touch);
   flex-shrink: 0;
-  border-radius: 50% 50% 50% 5px;
-  background: var(--community-bg);
-  color: var(--community-ink);
+  rotate: -5deg;
+  box-shadow: 2px 2px var(--pen);
+  background: var(--marker);
+  color: var(--pen);
 }
 .text {
   display: flex;

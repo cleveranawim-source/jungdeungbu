@@ -19,7 +19,7 @@ import { Field } from '../ui/Field';
 import { Icon } from '../ui/icons';
 import { Loading } from '../ui/Loading';
 import { Screen } from '../ui/Screen';
-import { Atlas } from '../ui/Atlas';
+import { InkArt } from '../ui/InkArt';
 import { HomeTab } from './HomeTab';
 import { createHomePrayerCache } from './homePrayerCache';
 import { AttendanceTab } from './AttendanceTab';
@@ -198,9 +198,9 @@ function SignIn({
   return (
     <Screen title="선생님 로그인" sub="초대받은 Google 계정으로 들어와요" layout="reading">
       <div className={s.loginLayout}>
-        <section className={s.trailhead}>
+        <section className={s.loginPage}>
           <h2>함께 돌보는 중등부</h2>
-          <Atlas scene="chapel" />
+          <InkArt scene="teacher" />
           <p>아이들의 예배와 한 주를 함께 준비해요.</p>
         </section>
         <div className={s.loginActions}>
@@ -365,7 +365,7 @@ function Ready({
   return (
     <Screen
       landscape
-      headerArt={section && <Atlas scene={section.scene} />}
+      headerArt={section && <InkArt scene={section.scene} />}
       layout={current.key === 'admin' ? 'admin' : 'reading'}
       title={isHome ? `${teacherName}, 반가워요` : section?.label ?? current.label}
       sub={isHome ? greeting : undefined}

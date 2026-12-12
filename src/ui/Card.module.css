@@ -1,6 +1,6 @@
 .card {
   background: var(--card);
-  border: 0;
+  border: 1px solid var(--line);
   min-width: 0;
   border-radius: 0;
   box-shadow: var(--shadow-card);
@@ -26,15 +26,11 @@
   margin-top: var(--space-3);
 }
 .work > .title {
-  background: var(--paper); color: var(--ink);
-  margin: calc(-1 * var(--space-5)) calc(-1 * var(--space-5)) 0;
-  padding: 14px var(--space-5);
-  font-family: var(--font-body);
-  font-size: var(--text-md);
-  font-weight: var(--weight-semibold);
-  padding-bottom: var(--space-3);
+  background-image: var(--highlight); color: var(--ink);
+  width: fit-content; max-width: 100%;
+  padding-inline: 3px;
   margin-bottom: var(--space-4);
-  border-bottom: 1px solid var(--line);
+  font-size: var(--text-lg);
 }
 
 .tint,

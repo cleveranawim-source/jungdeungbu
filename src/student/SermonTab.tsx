@@ -5,7 +5,7 @@ import { getSermon, listSermons } from '../data/content';
 import { formatMonthDay, isDateId } from '../lib/dates';
 import { db } from '../lib/firebase';
 import { LinkButton } from '../ui/Button';
-import { Atlas } from '../ui/Atlas';
+import { InkArt } from '../ui/InkArt';
 import { EmptyState } from '../ui/EmptyState';
 import { Icon } from '../ui/icons';
 import { LoadError } from '../ui/LoadError';
@@ -38,7 +38,7 @@ function SermonList({ token, sundayId }: StudentTabProps) {
       <header className={s.overlook}>
         <h2>말씀을 다시 마음에 담아요</h2>
         <p>주일 말씀을 읽고, 한 주의 삶에 이어 가요.</p>
-        <div><Atlas scene="hills" /></div>
+        <div><InkArt scene="word" /></div>
       </header>
       <ul className={s.list}>
         {sermons.map((x) => (
@@ -117,7 +117,7 @@ function SermonArticle({ sermon }: { sermon: Sermon }) {
         <p className={s.meta}>{formatMonthDay(sermon.date)} 주일</p>
         <h2 className={s.title}>{sermon.title}</h2>
         {sermon.scripture && <p className={s.scripture}>{sermon.scripture}</p>}
-        <div className={s.headArt}><Atlas scene="hills" /></div>
+        <div className={s.headArt}><InkArt scene="word" /></div>
       </header>
       {sermon.summary && <p className={s.summary}>{sermon.summary}</p>}
       {sermon.body && (

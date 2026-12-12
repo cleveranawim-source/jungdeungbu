@@ -1,4 +1,4 @@
-import { Atlas } from '../ui/Atlas';
+import { InkArt } from '../ui/InkArt';
 import { LinkButton } from '../ui/Button';
 import s from './InvalidLink.module.css';
 
@@ -10,7 +10,7 @@ export function InvalidLink() {
   return (
     <main className={s.page}>
       <span className={s.mark}>
-        <Atlas scene="hills" />
+        <InkArt scene="news" />
       </span>
       <h1 className={s.title}>선생님께 링크를 다시 받아주세요</h1>
       <p className={s.body}>

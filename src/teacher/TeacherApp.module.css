@@ -76,10 +76,10 @@
     gap: var(--space-7);
   }
 }
-.trailhead { overflow: hidden; border-radius: var(--radius-cover); background: var(--cover-bg); color: var(--cover-ink); }
-.trailhead h2 { padding: var(--space-5); font-size: var(--text-2xl); }
-.trailhead svg { height: 170px; }
-.trailhead p { background: var(--community-bg); color: var(--community-ink); padding: var(--space-4); }
+.loginPage { overflow: hidden; border-radius: var(--radius-cover); background: var(--cover-bg); color: var(--cover-ink); }
+.loginPage h2 { padding: var(--space-5); font-size: var(--text-2xl); }
+.loginPage [data-ink] { height: 170px; background: var(--sky); }
+.loginPage p { background: var(--community-bg); color: var(--community-ink); padding: var(--space-4); }
 .mapPage { min-width: 0; }
 .classPage, .workPage { width: 100%; max-width: 1060px; margin-inline: auto; padding: 0 clamp(14px,3vw,28px) 24px; }
 .workPage { max-width: var(--admin-layout-max); }

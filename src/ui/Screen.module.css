@@ -30,8 +30,7 @@
 
 @media (min-width: 900px) { .admin { max-width: var(--admin-layout-max); padding-inline: var(--space-7); } }
 
-.admin .head { border-bottom-width: 1px; border-color: var(--line-strong); }
-.admin .head h1 { font-weight: var(--weight-bold); }
+.titles h1 { display: inline; background: var(--highlight); padding-inline: 4px; box-decoration-break: clone; }
 @media (max-height: 680px) and (max-width: 599px) {
   .screen { padding-top: calc(var(--safe-top) + 10px); }
   .head { margin-bottom: 10px; padding-bottom: 0; }
@@ -44,11 +43,11 @@
   padding-top: var(--safe-top);
 }
 .landscape > .head {
-  background: var(--cover-bg);
+  background: transparent;
   color: var(--cover-ink);
   margin: 0;
   padding: 16px max(20px, calc((100% - 1060px) / 2));
 }
 .landscape .main { gap: 0; }
-.head:has(.headArt) { position: relative; isolation: isolate; align-items: center; min-height: 74px; padding-right: 39%; overflow: hidden; }
-.headArt { position: absolute; inset: 0 0 0 auto; width: min(39%, 460px); z-index: -1; mask-image: linear-gradient(to right, transparent, black 24%); }
+.head:has(.headArt) { position: relative; isolation: isolate; align-items: center; min-height: 60px; padding-right: 32%; }
+.headArt { position: absolute; inset: 0 0 0 auto; width: min(30%, 160px); z-index: -1; background: var(--sky); rotate: 2deg; border: 1px solid var(--pen); box-shadow: 2px 2px var(--pen); }

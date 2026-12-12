@@ -102,10 +102,10 @@
 .groupHead, .week .groupHead { position: relative; background: var(--cover-bg); color: var(--cover-ink); padding: 18px 35% 18px 20px; border: 0; min-height: 104px; isolation: isolate; }
 .groupHead h2 { font-size: var(--text-xl); }
 .week .groupHead p, .groupHead p { color: var(--cover-ink); margin: 0; }
-.landmark { position: absolute; inset: 0 0 0 auto; width: 40%; z-index: -1; mask-image: linear-gradient(to right,transparent,black 25%); }
+.landmark { position: absolute; inset: 0 0 0 auto; width: 34%; z-index: -1; background: var(--sky); }
 .list { padding: 0 20px; }
 .item, .week .item { padding: 12px 0; min-height: 64px; }
-.mark { width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid var(--line-strong); background: var(--community-bg); color: var(--community-ink); border-radius: 50%; }
+.mark { width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid var(--line-strong); background: var(--community-bg); color: var(--community-ink); border-radius: 2px; rotate: -4deg; }
 .back { margin: 0; }
 .wide,.standard { gap: 10px; }
 .standard section, .wide section { border-radius: 0; }

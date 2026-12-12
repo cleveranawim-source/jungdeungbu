@@ -82,7 +82,8 @@ function pairedDeclarations(dir: string): [string, string][] {
   });
 }
 BODY.push(...pairedDeclarations('src'));
-UI.push(['--focus','--map-field'], ['--line-strong','--map-field']);
+BODY.push(['--ink', '--underline']);
+for (const paper of ['--sky', '--mint', '--lemon', '--marker', '--white', '--stamp']) BODY.push(['--pen', paper]);
 
 function failures(mode: 'light' | 'dark', pairs: [string, string][], min: number): string[] {
   const t = readTokens(css, mode);
@@ -104,18 +105,17 @@ test('햇살 시절 토큰이 지워졌다', () => {
   for (const t of ['--sun', '--sun-halo', '--dur-slow']) expect(css).not.toContain(`${t}:`);
 });
 
-test('산책지도의 낮과 밤이 팔레트와 그림에도 반영된다', () => {
+test('하늘 형광펜과 먹색 모눈에도 원화의 종이 색은 유지한다', () => {
   const light = readTokens(css, 'light');
   const dark = readTokens(css, 'dark');
-  expect(light['--bg']).toBe('#F5F8F1');
-  expect(light['--accent']).toBe('#146257');
-  expect(light['--cover-bg']).toBe('#B4EBDE');
-  expect(light['--accent-text']).toBe('#11594F');
-  expect(light['--map-sky']).toBe(light['--cover-bg']);
-  expect(dark['--map-sky']).toBe('#203F50');
-  expect(dark['--map-window']).toBe('#FFE397');
-  expect(dark['--accent']).toBe('#B4E6B6');
-  expect(dark['--section-bg']).toBe('#245458');
+  expect(light['--bg']).toBe('#F0FAFF');
+  expect(light['--accent']).toBe('#0B4048');
+  expect(light['--sky']).toBe('#76DDFF');
+  expect(light['--marker']).toBe('#F1FF53');
+  expect(dark['--bg']).toBe('#202120');
+  expect(dark['--paper']).toBe('#2B2B29');
+  expect(dark['--sky']).toBe(light['--sky']);
+  expect(dark['--pen']).toBe(light['--pen']);
   expect(dark['--selected-bg']).not.toBe(dark['--accent']);
 });
 

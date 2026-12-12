@@ -52,13 +52,16 @@ test('순서표·출석 숫자는 프리텐다드, 중등부 안내 표어는 �
 
 
 test('표지·홈·입구는 장면별 원화를 쓰고 이전 그림·글꼴은 배포하지 않는다', () => {
-  const art = readFileSync('src/ui/Atlas.tsx', 'utf8');
-  for (const [path, scene] of [['student/HomeTab', 'home'], ['ui/BulletinView','cover'], ['app/Landing','entry']]) {
-    expect(readFileSync('src/' + path + '.tsx', 'utf8')).toContain('<Atlas scene="' + scene + '"');
-  }
+  const art = readFileSync('src/ui/InkArt.tsx', 'utf8');
   expect(art).toContain('aria-hidden="true"');
-  expect(art).not.toMatch(/<img|<image|https?:/);
-  expect(art).not.toMatch(/\sid="/);
+  expect(art).toContain('alt=""');
+  expect(art).toContain('srcSet=');
+  expect(art).not.toMatch(/https?:/);
+  for (const scene of ['home','word','cover','news','teacher']) {
+    expect(statSync(`src/assets/${scene}-small.webp`).size).toBeLessThan(65000);
+    expect(statSync(`src/assets/${scene}.webp`).size).toBeLessThan(155000);
+  }
+  expect(readFileSync('src/app/Landing.tsx','utf8')).toContain('<InkArt scene="home"');
   expect(existsSync('src/ui/SundayPath.tsx')).toBe(false);
   expect(existsSync('src/assets/walking-together')).toBe(false);
   expect(readFileSync('package.json', 'utf8')).not.toContain('gowun-batang');
