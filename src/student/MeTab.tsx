@@ -28,7 +28,7 @@ export function MeTab({ student, token, classId, sundayId }: StudentTabProps) {
 
   return (
     <div className={s.layout}>
-      <AttendanceTrail weeks={streak} landscape />
+      <AttendanceTrail weeks={streak} lastPresent={student.lastPresent} />
       <section className={s.me}>
         <h2 className={s.name}>{student.name}</h2>
         <dl className={s.facts}>

@@ -1,4 +1,4 @@
-import { focusReturningStoryLink, rememberStoryOrigin } from '../app/storyOrigin';
+import { Notebook } from './Notebook';
 import { useCallback } from 'react';
 import { studentHref } from '../app/router';
 import { useLoader } from '../app/useLoader';
@@ -6,7 +6,7 @@ import { activeAnnouncements, getBulletin, getSermon } from '../data/content';
 import { getChurchInfo } from '../data/info';
 import { db } from '../lib/firebase';
 import { CelebrationBanner } from '../ui/CelebrationBanner';
-import { Atlas } from '../ui/Atlas';
+import { Footprints } from '../ui/Footprints';
 import { activeStreak } from '../lib/streak';
 import { EmptyState } from '../ui/EmptyState';
 import { Icon } from '../ui/icons';
@@ -59,56 +59,45 @@ export function HomeTab({
     target?.focus({ preventScroll: true });
     target?.scrollIntoView({ block: 'center' });
   }
+  const stamp = (
+    <a className={s.stamp} href={studentHref(token, 'me')}>
+      <Footprints small />{streak ? `${streak}주 연속` : '나의 출석'}<Icon name="chevronRight" size={16} />
+    </a>
+  );
   return (
     <div className={s.layout}>
-      <header className={s.sky}>
+      <header className={s.hello}>
         <h1>{student.name}, 반가워요</h1>
-        <p><span>{greeting}</span> · <span>{sundayLabel}</span></p>
+        <span>{sundayLabel}</span>
       </header>
       <ThemeVerseHero loading={churchLoading} motto={church?.motto}>
-        <div className={s.map} data-weekday={weekday} data-published={Boolean(bulletin)}>
-          {weekday ? <Atlas scene="weekday" /> : <Atlas scene="home" />}
-          <a className={s.pin} href={studentHref(token, 'me')}>
-            {streak ? `함께한 ${streak}주` : '나의 지도'} <span aria-hidden="true">↗</span>
-          </a>
-          <a className={s.word} href={wordHref}>
-            {weekday ? '지난 주일 말씀' : '말씀'} <span aria-hidden="true">↗</span>
-          </a>
-          {items.length > 0 && (
-            <button className={s.newsPin} onClick={visitNews}>
-              이번 주 소식 <span aria-hidden="true">↓</span>
-            </button>
-          )}
-        </div>
-        <div className={s.dock}>
-          {bulletin ? (
-            <section className={s.weekly}>
-              {bulletin.issue && <p className={s.date}>{bulletin.issue}</p>}
-              <h2 className={s.title}>{bulletin.sermonTitle || '이번 주 주보'}</h2>
-              {bulletin.scripture && <p className={s.scripture}>{bulletin.scripture}</p>}
-              <a
-                ref={focusReturningStoryLink}
-                onClick={rememberStoryOrigin}
-                className={s.action}
-                href={studentHref(token, 'bulletin', 'read')}
-              >
-                이번 주 주보 보기 <Icon name="chevronRight" size={20} />
-              </a>
-            </section>
-          ) : !loaded ? (
-            error ? (
-              <LoadError error={error} onRetry={reload} audience="student" />
+        {bulletin ? (
+          <div className={s.pageBox} data-notebook>
+            <div className={s.sheet}>
+              <Notebook bulletin={bulletin} href={studentHref(token, 'bulletin', 'read')} />
+              {stamp}
+            </div>
+          </div>
+        ) : (
+          <div className={s.pending}>
+            {!loaded ? (
+              error ? <LoadError error={error} onRetry={reload} audience="student" /> : <Loading />
             ) : (
-              <Loading />
-            )
-          ) : (
-            <EmptyState icon="bulletin" title="이번 주 주보가 아직 없어요">
-              주보가 올라오면 여기서 바로 볼 수 있어요.
-            </EmptyState>
-          )}
-        </div>
+              <EmptyState icon="bulletin" title="이번 주 주보가 아직 없어요">
+                주보가 올라오면 여기서 바로 볼 수 있어요.
+              </EmptyState>
+            )}
+          </div>
+        )}
       </ThemeVerseHero>
       <div className={s.stops}>
+        <p>{greeting}</p>
+        {bulletin && <p>{[bulletin.issue, bulletin.scripture].filter(Boolean).join(' · ')}</p>}
+        <div className={s.shortcuts}>
+          {!bulletin && stamp}
+          <a href={wordHref}>{weekday ? '지난 주일 말씀' : '말씀'} <span aria-hidden="true">↗</span></a>
+          {items.length > 0 && <button onClick={visitNews}>이번 주 소식 <span aria-hidden="true">↓</span></button>}
+        </div>
         {banner}
         {news.error ? (
           <NewsSection id="home-news" items={items}>

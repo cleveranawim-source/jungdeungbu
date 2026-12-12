@@ -1,4 +1,5 @@
-.layout { color: var(--ink); background: var(--paper); }
+.layout { color: var(--ink); }
+.semester { background: var(--paper); }
 .me, .semester { padding: var(--space-5) var(--space-5) var(--space-6); }
 .me { background: var(--community-bg); color: var(--community-ink); }
 .name { font-size: var(--text-xl); line-height: 1.2; }

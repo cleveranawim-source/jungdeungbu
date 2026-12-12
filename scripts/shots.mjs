@@ -221,7 +221,7 @@ try {
     if (tab === 'home') await a.getByRole('link',{name:'이번 주 주보 보기'}).waitFor();
     if (tab === 'me') {
      await a.getByRole('button',{name:/다시 보기/}).click();
-     await a.locator('svg g[style]').evaluateAll(nodes => Promise.all(nodes.flatMap(n => n.getAnimations().map(a => a.finished))));
+     await a.locator('[data-step], [data-stitch]').evaluateAll(nodes => Promise.all(nodes.flatMap(n => n.getAnimations().map(a => a.finished))));
     }
     await shot(a, `student-${tab}`);
     if (tab === 'bulletin') {
@@ -262,7 +262,7 @@ try {
     if (name === 'admin-bulletin-editor') await t.getByLabel('호수', {exact:true}).waitFor();
     if (name === 'teacher-student-detail') {
      await t.getByRole('region',{name:'함께한 주일의 길'}).waitFor();
-     await t.locator('svg g[style]').evaluateAll(nodes => Promise.all(nodes.flatMap(n => n.getAnimations().map(a => a.finished))));
+     await t.locator('[data-step], [data-stitch]').evaluateAll(nodes => Promise.all(nodes.flatMap(n => n.getAnimations().map(a => a.finished))));
     }
     await shot(t,name);
     if (name === 'teacher-attendance') {

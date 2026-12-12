@@ -78,7 +78,7 @@ for (const sample of [
 }
 
 for (const weeks of [0, 1, 8, 35]) {
-  test(`${weeks}주의 길은 실제 주 수와 최근 땅 조각을 보여 줘요`, async ({ page }) => {
+  test(`${weeks}주의 길은 실제 주 수와 최근 발자국과 날짜을 보여 줘요`, async ({ page }) => {
     await seedStudent(weeks, weeks ? SUN : null, null);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(`#/s/${TOKEN}/me`);
@@ -86,8 +86,12 @@ for (const weeks of [0, 1, 8, 35]) {
     await expect(trail.getByRole('heading')).toHaveText(weeks ? `함께한 ${weeks}주` : '함께 걸을 길');
     const replay = trail.getByRole('button', { name: /다시 보기/ });
     if (weeks) {
-      const pieces = trail.locator('svg > g > g[style]');
+      const pieces = trail.locator('[data-step]');
       await expect(pieces).toHaveCount(Math.min(weeks, 8));
+      await expect(trail.locator('[data-stitch]')).toHaveCount(Math.min(weeks, 8) - 1);
+      await expect(pieces.last().locator('time')).toHaveAttribute('datetime', SUN);
+      await expect(pieces.first().locator('time')).toHaveAttribute('datetime',
+        toDateId(addDays(SUNDAY, -7 * (Math.min(weeks, 8) - 1))));
       await expect(replay).toHaveCount(0);
       await expect(pieces.first()).toHaveCSS('animation-name', 'none');
       await expect(pieces.first()).toHaveCSS('opacity', '1');

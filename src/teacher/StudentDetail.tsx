@@ -117,7 +117,7 @@ export function StudentDetail({ token, teacher, thisSunday }: StudentDetailProps
         </dl>
       </Card>
 
-      <AttendanceTrail weeks={streak} />
+      <AttendanceTrail weeks={streak} lastPresent={student.lastPresent} />
       <Card title="이번 학기 출석" tone="tint">
         {att.data === undefined ? (
           att.error ? (

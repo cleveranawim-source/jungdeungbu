@@ -237,3 +237,35 @@ test('두 홈에서 다가올 주일 인사와 실제 조회한 주일을 구별
     if (role === '학생') await expect(page.getByRole('heading', { name: '함께 걷는 길' })).toHaveCount(0);
   }
 });
+
+test('360px 첫 화면에서 주보가 가리지 않고 짧은 접기는 되돌아오며 밀기와 Enter로 열린다', async ({ page }) => {
+  await seed(db => setDoc(doc(db, 'bulletins', sunday), { date: sunday, published: true, sermonTitle: '함께 걷는 길' }));
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto(`#/s/${token}`);
+  const paper = page.getByRole('link', { name: '이번 주 주보 보기' });
+  const dialog = page.getByRole('dialog', { name: '주보 읽기' });
+  await expect(paper).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const box = (await paper.boundingBox())!;
+  expect(box.y + box.height).toBeLessThan((await page.getByRole('tablist').boundingBox())!.y);
+  const x = box.x + box.width - 36;
+  const y = box.y + box.height - 40;
+  const fold = () => paper.locator('[style*="clip-path"]').first().evaluate(el => getComputedStyle(el).clipPath);
+  const resting = await fold();
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 30, y, { steps: 4 });
+  expect(await fold()).not.toEqual(resting);
+  await page.mouse.up();
+  await expect.poll(fold).toEqual(resting);
+  await expect(dialog).toHaveCount(0);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 150, y, { steps: 6 });
+  await page.mouse.up();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(paper).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(dialog).toBeVisible();
+});
