@@ -338,20 +338,26 @@ test('짧은 360px 화면에서 표지와 오늘 말씀의 설교 제목·본문
   }
 });
 
-test('장이 바뀌는 장절 범위도 한 묶음으로 읽는다', async ({ browser }) => {
-  await seedFull();
-  await seed(db => setDoc(doc(db, 'bulletins', THIS_SUNDAY), { scripture: '누가복음 17:37–18:1' }, { merge: true }));
-  const { page } = await openStudent(browser, '#/s/' + TOKEN + '/bulletin');
-  await page.setViewportSize({ width: 360, height: 800 });
-  await storyPage(page, 'order');
-  const range = page.getByRole('table', { name: '예배 순서' }).getByText('17:37–18:1', { exact: true });
-  await expect(range).toHaveCSS('display', 'inline-block');
-  expect(await range.evaluate(el => {
-    const text = document.createRange();
-    text.selectNodeContents(el);
-    return text.getClientRects().length;
-  })).toBe(1);
-});
+for (const [book, ref] of [['누가복음', '17:37–18:1'], ['시편', '119편 105절 - 120편 7절']]) {
+  test(`360px에서 ${book} ${ref} 범위가 옆 칸을 침범하지 않고 한 줄에 들어간다`, async ({ browser }) => {
+    await seedFull();
+    await seed(db => setDoc(doc(db, 'bulletins', THIS_SUNDAY), { scripture: book + ' ' + ref }, { merge: true }));
+    const { page } = await openStudent(browser, '#/s/' + TOKEN + '/bulletin');
+    await page.setViewportSize({ width: 360, height: 800 });
+    await storyPage(page, 'order');
+    const range = page.getByRole('table', { name: '예배 순서' }).getByText(ref, { exact: true });
+    await expect(range).toHaveCSS('display', 'inline-block');
+    expect(await range.evaluate(el => {
+      const cell = el.closest('td')!;
+      return cell.scrollWidth <= cell.clientWidth;
+    })).toBe(true);
+    expect(await range.evaluate(el => {
+      const text = document.createRange();
+      text.selectNodeContents(el);
+      return text.getClientRects().length;
+    })).toBe(1);
+  });
+}
 
 test('자료가 있는 장만 버튼과 화살표로 넘기고 줄인 움직임에서는 재생하지 않는다', async ({ page }) => {
   await seed(db => setDoc(doc(db, 'bulletins', THIS_SUNDAY), {
@@ -410,6 +416,12 @@ test('옆을 누르거나 가로로 밀어 이동하고 재생 중 꾹 누르면
   await page.mouse.up();
   await expect(stage).toHaveAttribute('data-story', 'order');
   const touch = await page.context().newCDPSession(page);
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: spot(.38), y }] });
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: spot(.38) + 32, y }] });
+  await expect(stage.locator('[inert] [data-page="cover"]')).toBeAttached();
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(stage.locator('[inert] [data-page="cover"]')).toHaveCount(0);
+  await expect(stage).toHaveAttribute('data-story', 'order');
   await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: spot(.38), y }] });
   await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: spot(.84), y }] });
   const adjacent = stage.locator('[inert] [data-page="cover"]');

@@ -24,7 +24,7 @@
 }
 .title { padding: 32px 22px 0; display: grid; justify-items: start; }
 .church { font-size: var(--text-lg); }
-.group { background: var(--highlight); font-size: clamp(54px,14vw,80px); font-weight: 900; letter-spacing: -.06em; }
+.group { background: linear-gradient(transparent 48%, var(--marker) 48% 95%, transparent 95%); font-size: clamp(54px,14vw,80px); font-weight: 900; letter-spacing: -.06em; }
 .art { height: clamp(165px,29dvh,320px); }
 .lead { font-weight: var(--weight-semibold); background: var(--pen); color: var(--white); padding: 10px 22px; }
 .actions { display: grid; gap: 14px; max-width: 540px; padding: 36px 0 0; margin: auto; }

@@ -1,13 +1,12 @@
-import { Notebook } from './Notebook';
 import { useCallback } from 'react';
 import { studentHref } from '../app/router';
 import { useLoader } from '../app/useLoader';
 import { activeAnnouncements, getBulletin, getSermon } from '../data/content';
 import { getChurchInfo } from '../data/info';
 import { db } from '../lib/firebase';
+import { activeStreak } from '../lib/streak';
 import { CelebrationBanner } from '../ui/CelebrationBanner';
 import { Footprints } from '../ui/Footprints';
-import { activeStreak } from '../lib/streak';
 import { EmptyState } from '../ui/EmptyState';
 import { Icon } from '../ui/icons';
 import { ThemeVerseHero } from '../ui/ThemeVerseHero';
@@ -15,6 +14,7 @@ import { LoadError } from '../ui/LoadError';
 import { Loading } from '../ui/Loading';
 import { PlaceInfo } from '../ui/PlaceInfo';
 import { NewsSection } from '../ui/NewsSection';
+import { Notebook } from './Notebook';
 import type { StudentTabProps } from './types';
 import s from './HomeTab.module.css';
 

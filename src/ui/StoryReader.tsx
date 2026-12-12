@@ -72,6 +72,7 @@ function StoryStage({ pages, embedded, focusOnOpen, showDraft, close }: Omit<Rea
   const closeButton = useRef<HTMLButtonElement>(null);
   const moveFocus = useRef(false);
   const heading = useId();
+  const destination = useId();
 
   // 이미 지나온 자리에 늦게 도착한 장을 끼워 번호를 바꾸지 않는다. 되짚으면 새 장도 읽을 수 있다.
   const ordinal = pages.findIndex(p => p.key === position.key);
@@ -266,8 +267,8 @@ function StoryStage({ pages, embedded, focusOnOpen, showDraft, close }: Omit<Rea
           <span aria-hidden="true">←</span> 이전
         </button>
         {next ? (
-          <button type="button" onClick={() => turn(1)} aria-label="다음 장">
-            {next.title} <span aria-hidden="true">→</span>
+          <button type="button" onClick={() => turn(1)} aria-label="다음 장" aria-describedby={destination}>
+            <span id={destination}>{next.title}</span> <span aria-hidden="true">→</span>
           </button>
         ) : (
           <button type="button" onClick={close}>다 읽었어요 <span aria-hidden="true">✓</span></button>

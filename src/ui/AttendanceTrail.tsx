@@ -6,13 +6,15 @@ import { InkArt } from './InkArt';
 import { useReducedMotion } from './useReducedMotion';
 import s from './AttendanceTrail.module.css';
 
-const paths = ['M67 47Q90 32 127 43',
+const paths = [
+  'M67 47Q90 32 127 43',
   'M184 45Q198 58 214 48',
   'M273 42Q300 29 331 48',
   'M381 46C418 48 401 83 405 114S390 148 361 150C276 156 219 143 161 151S-12 132-6 177Q-10 213 22 217',
   'M68 217Q97 228 128 214',
   'M174 213Q199 204 216 219',
-  'M278 219Q303 228 333 213'];
+  'M278 219Q303 228 333 213',
+];
 const angles = [-9, 8, -6, 6, 13, -5, -9, 5];
 const colors = ['sky', 'mint', 'stamp', 'lemon', 'mint', 'lemon', 'sky', 'marker'];
 

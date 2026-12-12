@@ -16,7 +16,7 @@ function scriptureText(value?: string | null) {
     .split(/((?:\d+(?:[장편]\s*|:))?\d+절?\s*[-~–—]\s*(?:\d+(?:[장편]\s*|:))?\d+절?|\d+(?:[장편]\s*|:)\d+절?)/g)
     .map((part, index) =>
       index % 2 ? (
-        <span className={s.range} key={index}>
+        <span className={s.range} data-wide={part.length > 15 || undefined} key={index}>
           {part}
         </span>
       ) : (
@@ -118,9 +118,12 @@ export function BulletinView({
           {(bulletin.leader || hasStanding) && (
             <div className={s.legend}>
               {bulletin.leader && <p>인도: {bulletin.leader}</p>}
-              {hasStanding && <p><span aria-hidden="true">* 일어서서</span>
-                <span className="sr-only">* 표가 있는 순서에는 함께 일어서요.</span>
-              </p>}
+              {hasStanding && (
+                <p>
+                  <span aria-hidden="true">* 일어서서</span>
+                  <span className="sr-only">* 표가 있는 순서에는 함께 일어서요.</span>
+                </p>
+              )}
             </div>
           )}
           {rows.length > 0 && (
@@ -213,14 +216,14 @@ export function BulletinView({
       content: (
         <>
           <div className={s.art}><InkArt scene="teacher" /></div>
-            <dl className={s.pairs}>
-              {servers.map((x, i) => (
-                <div key={i}>
-                  <dt>{x.role}</dt>
-                  <dd>{peopleLabel(x.name)}</dd>
-                </div>
-              ))}
-            </dl>
+          <dl className={s.pairs}>
+            {servers.map((x, i) => (
+              <div key={i}>
+                <dt>{x.role}</dt>
+                <dd>{peopleLabel(x.name)}</dd>
+              </div>
+            ))}
+          </dl>
         </>
       ),
     });

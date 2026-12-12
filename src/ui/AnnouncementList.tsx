@@ -22,7 +22,7 @@ export function AnnouncementList({
             {a.body && <p className={s.body}>{a.body}</p>}
             {dates && isDateId(a.endDate) && (
               <time className={s.date} dateTime={a.endDate}>
-                {formatMonthDay(a.endDate)}까지 알려요
+                게시 종료　{formatMonthDay(a.endDate)}
               </time>
             )}
           </div>
