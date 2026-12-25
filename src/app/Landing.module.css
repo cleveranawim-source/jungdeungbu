@@ -1,9 +1,11 @@
 .page {
+  position: relative;
   min-height: 100dvh;
   max-width: 880px;
   margin: auto;
   padding: calc(var(--safe-top) + 30px) 22px calc(24px + var(--safe-bottom));
 }
+.theme { position: absolute; top: calc(var(--safe-top) + 42px); right: 38px; z-index: 1; }
 .hero {
   position: relative;
   border: 2px solid var(--pen);
@@ -23,7 +25,7 @@
   background: var(--tape-texture);
 }
 .title { padding: 32px 22px 0; display: grid; justify-items: start; }
-.church { font-size: var(--text-lg); }
+.church { font-size: var(--text-lg); padding-right: var(--touch-min); }
 .group { background: linear-gradient(transparent 48%, var(--marker) 48% 95%, transparent 95%); font-size: clamp(54px,14vw,80px); font-weight: 900; letter-spacing: -.06em; }
 .art { height: clamp(165px,29dvh,320px); }
 .lead { font-weight: var(--weight-semibold); background: var(--pen); color: var(--white); padding: 10px 22px; }

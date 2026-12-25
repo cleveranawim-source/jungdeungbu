@@ -5,12 +5,19 @@
   min-height: 58px;
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px;
-  padding: 8px 20px;
+  gap: var(--space-3);
+  padding: 6px 14px 6px 20px;
   font-size: 14px;
   font-weight: 600;
+}
+.greeting {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 10px;
 }
 .hello h1 { font-size: 17px; }
 .pageBox { container-type: size; min-height: 360px; align-self: stretch; }
@@ -89,9 +96,10 @@
 .meeting { padding: 20px 0; border-top: 2px solid; }
 @media (max-height: 720px) {
   .stamp { padding: 1px 7px; font-size: 14px; }
-  .hello { min-height: 50px; }
+  .hello { min-height: 50px; padding-block: 3px; }
 }
 @media (min-width: 900px) {
+  .hello { padding: 8px 20px; }
   .hello h1 { font-size: 19px; }
   .hello span { font-size: 16px; }
   .sheet { width: min(82%, 70cqh); top: 5%; }

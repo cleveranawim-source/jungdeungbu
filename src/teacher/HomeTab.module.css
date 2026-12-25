@@ -1,10 +1,14 @@
 .overview { padding: 26px 0 0; }
 .feature {
   width: calc(100% - 40px); max-width: 600px; margin: 0 auto 30px;
-  padding: 24px 18px; border: 2px solid; box-shadow: 4px 4px 0 var(--pen);
+  padding: 8px 18px 24px; border: 2px solid; box-shadow: 4px 4px 0 var(--pen);
   background: var(--sky); color: var(--pen); rotate: -1deg;
 }
 .feature header p { font-size: 15px; margin: 4px 0; font-weight: 620; }
+@media (max-width: 899px) {
+  .date { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 -6px 5px 0; }
+  .theme { transform: rotate(1deg); }
+}
 .feature h1 { display: inline; padding: 1px 7px; background: var(--white); font-size: clamp(23px, 6.8vw, 32px); font-weight: 900; box-decoration-break: clone; }
 .manage { display: inline-flex; align-items: center; min-height: var(--touch-min); color: inherit; }
 .roll, .card { text-decoration: none; color: inherit; }
@@ -34,7 +38,7 @@
   .card { min-height: 104px; }
 }
 @media (max-height: 710px) and (max-width: 899px) {
-  .feature { padding-block: 14px; margin-bottom: 22px; }
+  .feature { padding-bottom: 14px; margin-bottom: 22px; }
   .figure { min-height: 96px; }
   .card { min-height: 63px; }
 }

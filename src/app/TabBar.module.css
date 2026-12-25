@@ -41,9 +41,15 @@
 
 .icon { display: grid; transition: transform var(--dur-press) var(--ease-out); }
 
+/* 폭이 바뀔 때 React가 버튼을 제목 줄로 옮기기 전에도 하단 탭 높이는 유지한다. */
+@media (width < 900px) {
+  .bar .theme { display: none; }
+}
+
 @media (min-width: 900px) {
-  .bar { position: sticky; top: 0; bottom: auto; border-top: 0; border-bottom: 1px solid var(--line-strong); padding-bottom: 0; }
-  .list { max-width: 730px; padding-inline: var(--space-7); }
+  .bar { display: grid; align-items: center; position: sticky; top: 0; bottom: auto; border-top: 0; border-bottom: 1px solid var(--line-strong); padding-bottom: 0; }
+  .list { grid-area: 1 / 1; width: 100%; max-width: 730px; padding-inline: var(--space-7); }
+  .theme { grid-area: 1 / 1; justify-self: end; margin-right: max(24px, calc((100% - 1192px) / 2)); }
   .tab { flex-direction: row; gap: var(--space-2); font-size: var(--text-sm); }
   /* 오프라인이면 그 안내가 위에 붙고 메뉴는 자연스럽게 스크롤된다. */
   .bar[data-offline] { position: static; }

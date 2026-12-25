@@ -1,4 +1,5 @@
 import { Fragment, useSyncExternalStore, type ReactNode } from 'react';
+import { ThemeButton } from './ThemeButton';
 import s from './Screen.module.css';
 
 const wideMenu = () => matchMedia('(min-width: 900px)');
@@ -8,6 +9,10 @@ function subscribeMenu(callback: () => void) {
   return () => query.removeEventListener('change', callback);
 }
 const menuAtTop = () => wideMenu().matches;
+
+export function useWideMenu() {
+  return useSyncExternalStore(subscribeMenu, menuAtTop);
+}
 
 export interface ScreenProps {
   /** 화면 제목(h1, 프리텐다드). 한 화면에 하나. */
@@ -27,7 +32,7 @@ export interface ScreenProps {
 
 /** 기본 640px, 읽기 화면은 넓을 때 1080px. 안전 영역과 탭 바 여백을 마련해요. */
 export function Screen({ title, sub, actions, tabBar, layout = 'default', landscape, headerArt, children }: ScreenProps) {
-  const wide = useSyncExternalStore(subscribeMenu, menuAtTop);
+  const wide = useWideMenu();
   // 같은 키의 메뉴와 본문을 재배치해 너비가 바뀌어도 입력 상태와 현재 탭 초점을 보존한다.
   const menu = <Fragment key="menu">{tabBar}</Fragment>;
   const content = (
@@ -40,6 +45,7 @@ export function Screen({ title, sub, actions, tabBar, layout = 'default', landsc
             {sub && <p className={s.sub}>{sub}</p>}
           </div>
           {actions && <div className={s.actions}>{actions}</div>}
+          {(!tabBar || !wide) && <ThemeButton />}
         </header>
       )}
       <main className={s.main}>{children}</main>

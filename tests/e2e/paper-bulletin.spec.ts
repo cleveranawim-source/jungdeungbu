@@ -239,8 +239,7 @@ test('360px 다크 모드에서도 왼쪽 순서·가운데 내용·오른쪽 �
   const { page } = await openStudent(browser, `#/s/${TOKEN}/bulletin`);
   await page.setViewportSize({ width: 360, height: 780 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.evaluate(() => localStorage.setItem('jd-theme', 'dark'));
-  await page.reload();
+  await page.getByRole('button', { name: /어두운 화면으로 바꾸기/ }).click();
   await storyPage(page, 'order');
   const table = page.getByRole('table', { name: '예배 순서' });
   await expect(table).toBeVisible();
@@ -356,6 +355,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.goto(`#/s/${TOKEN}`);
     const paper = page.getByRole('link', { name: '이번 주 주보 보기' });
     await expect(paper).toBeVisible();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: /화면으로 바꾸기/ })).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(paper).toBeFocused();
     await expectPaperFocus(paper);
