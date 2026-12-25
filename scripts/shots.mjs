@@ -1,4 +1,4 @@
-// 디자인 점검: 360·390px 낮/밤, 1280px 낮의 844px 창에서 학생·교사·관리 화면을 찍어요.
+// 디자인 점검: 360×740·390×844 낮/밤, 1280×844 낮에서 학생·교사·관리 화면을 찍어요.
 // 준비: `npm run emu` 와 `VITE_USE_EMULATOR=1 npm run dev` 를 켠 상태에서
 //   node scripts/shots.mjs <저장할 폴더> [앱 주소, 기본 http://localhost:5173/jungdeungbu/]
 // 에뮬레이터 Firestore 를 비우고 보기 좋은 시드를 넣은 뒤 찍는다(운영 데이터와 무관).
@@ -12,7 +12,8 @@ if (!outDir) { console.error('저장할 폴더를 적어 주세요: node scripts
 mkdirSync(outDir, { recursive: true });
 
 const ADMIN = 'shots-admin@example.com';
-const STUDENT = 'shotStudentA0000000000';
+const studentToken = i => `shotStudent${String.fromCharCode(65 + i)}0000000000`;
+const STUDENT = studentToken(0);
 const pad = (n) => String(n).padStart(2, '0');
 const id = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
@@ -25,6 +26,12 @@ const sunday = nearestSunday(new Date());
 const SUN = id(sunday);
 const ago = (weeks) => id(addDays(sunday, -7 * weeks));
 const MM = pad(sunday.getMonth() + 1);
+// 학생 홈과 선생님 상세의 첫 학생은 8주, 나머지는 돌문이 달라지는 주차별 견본이다.
+const students = [
+  ['서가온', `${MM}-${pad(sunday.getDate())}`, 8], ['이바다', '03-05', 0],
+  ['박별', '07-21', 3], ['최하람', null, 1], ['정새벽', '12-24', 14],
+  ['한빛나', null, 15], ['유하늘', null, 28], ['김새솔', null, 40],
+];
 /** 반: [id, 이름, 주보의 짧은 이름, 지난 주 출석, 전체] — 종이 주보(2026-41호)의 숫자 */
 // CSS 클래스명과 겹치지 않는 문서 ID로 전체 HTML의 부분 문자열까지 점검한다.
 const CLASSES = [
@@ -41,9 +48,8 @@ async function seedAll() {
     const put = (path, data) => setDoc(doc(db, path), data);
     await put(`invites/${ADMIN}`, { name: '고하람', role: 'admin', classIds: [] });
     for (const [i, [cid, name]] of CLASSES.entries()) await put(`classes/${cid}`, { name, grade: Number(name[0]), order: i + 1 });
-    const names = [['서가온', `${MM}-${pad(sunday.getDate())}`, 8], ['이바다', '03-05', 0], ['박별', '07-21', 4], ['최하람', null, 1], ['정새벽', '12-24', 2], ['한빛나', null, 0]];
-    for (const [i, [name, birthday, streak]] of names.entries()) {
-      const token = i === 0 ? STUDENT : `shotStudent${String.fromCharCode(66 + i)}0000000000`;
+    for (const [i, [name, birthday, streak]] of students.entries()) {
+      const token = studentToken(i);
       await put(`students/${token}`, { name, classId: 'shot-roster-a-01', birthday, active: true, streak, lastPresent: streak ? SUN : null, ...(name === '한빛나' && { newcomer: true }) });
       for (let w = 0; w < streak; w++) await put(`students/${token}/attendance/${ago(w)}`, { date: ago(w), present: true, by: 'seed', at: Timestamp.now() });
     }
@@ -135,6 +141,13 @@ async function seedAll() {
 
 const settle = async (p) => { await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(300); };
 
+async function waitForDoor(page, weeks) {
+  const door = page.getByRole('region', {name:'함께 지어 가는 돌문'});
+  await door.getByRole('heading', {name: weeks ? `함께 쌓은 ${weeks}주` : '언제나 네 자리', exact:true}).waitFor();
+  // 각 돌의 지연 시간까지 넘겨 완성한 그림을 찍는다.
+  await door.evaluate(el => el.getAnimations({subtree:true}).forEach(animation => animation.finish()));
+}
+
 async function teacherPage(browser, opts) {
   const context = await browser.newContext(opts);
   const t = await context.newPage();
@@ -180,7 +193,7 @@ try {
  for (const scheme of ['light', 'dark']) {
   for (const width of [390,360,1280]) {
    if (width === 1280 && scheme === 'dark') continue;
-   const opts = { viewport:{width,height:844}, colorScheme:scheme, deviceScaleFactor:1, baseURL:base };
+   const opts = { viewport:{width,height:width === 360 ? 740 : 844}, colorScheme:scheme, deviceScaleFactor:1, baseURL:base };
    const shot = async (p, name) => {
     await settle(p);
     if(name !== 'home-fold') await p.mouse.move(0,0);
@@ -238,18 +251,18 @@ try {
    for (const tab of ['home','bulletin','sermon','prayer','me']) {
     await a.goto(`#/s/${STUDENT}/${tab}`);
     if (tab === 'home') await a.getByRole('link',{name:'이번 주 주보 보기'}).waitFor();
-    if (tab === 'me') {
-     await a.getByRole('button',{name:/다시 보기/}).click();
-     await a.locator('[data-step], [data-stitch]').evaluateAll(nodes => Promise.all(nodes.flatMap(n => n.getAnimations().map(a => a.finished))));
-    }
+    if (tab === 'me') await waitForDoor(a, 8);
     await shot(a, `student-${tab}`);
-    if (tab === 'home' && width < 900 && scheme === 'light') {
-     for (const height of width === 360 ? [640,740] : [760]) {
+    if (tab === 'home' && width < 900) {
+     for (const height of width === 360 ? [640] : [760]) {
       await a.setViewportSize({width,height});
       await shot(a,'home-height-' + height);
      }
      await a.setViewportSize(opts.viewport);
-     if (width === 390) {
+     await a.getByRole('blockquote').evaluate(el => el.scrollIntoView({block:'center'}));
+     await shot(a,'student-home-verse');
+     await a.evaluate(() => window.scrollTo(0,0));
+     if (width === 390 && scheme === 'light') {
       const paper = await a.getByRole('link',{name:'이번 주 주보 보기'}).boundingBox();
       const x = paper.x + paper.width - 44, y = paper.y + paper.height - 52;
       await a.mouse.move(x,y);
@@ -292,10 +305,16 @@ try {
      await a.getByRole('button',{name:'주보 닫기'}).click();
     }
    }
-   if (width === 390) {
-    await a.goto('#/s/shotStudentC0000000000/me');
-    await a.getByRole('heading',{name:'함께 걸을 길'}).waitFor();
-    await shot(a,'student-me-first');
+   if (width < 900) {
+    for (const [i, [, , weeks]] of students.entries()) {
+     if (i) await a.goto(`#/s/${studentToken(i)}/me`);
+     await waitForDoor(a, weeks);
+     await shot(a, `student-me-${weeks}`);
+     if (weeks === 14) {
+      await a.getByRole('list',{name:'이 돌문의 주일'}).getByRole('button').last().click();
+      await shot(a, 'student-me-14-selected');
+     }
+    }
    }
    await a.clock.setFixedTime(addDays(sunday,2));
    await a.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
@@ -312,10 +331,7 @@ try {
    for(const [name,hash] of teacherRoutes) {
     await t.goto(hash);
     if (name === 'admin-bulletin-editor') await t.getByLabel('호수', {exact:true}).waitFor();
-    if (name === 'teacher-student-detail') {
-     await t.getByRole('region',{name:'함께한 주일의 길'}).waitFor();
-     await t.locator('[data-step], [data-stitch]').evaluateAll(nodes => Promise.all(nodes.flatMap(n => n.getAnimations().map(a => a.finished))));
-    }
+    if (name === 'teacher-student-detail') await waitForDoor(t, 8);
     await shot(t,name);
     if (name === 'teacher-attendance') {
      const roll = t.locator('button[aria-pressed]').filter({has:t.locator('span')}).last();

@@ -84,7 +84,7 @@ for (const weeks of [0, 1, 3, 8, 14, 15, 28, 40]) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(`#/s/${TOKEN}/me`);
     const door = page.getByRole('region', { name: '함께 지어 가는 돌문' });
-    await expect(door.getByRole('heading')).toHaveText(weeks ? `함께한 ${weeks}주` : '언제나 네 자리');
+    await expect(door.getByRole('heading')).toHaveText(weeks ? `함께 쌓은 ${weeks}주` : '언제나 네 자리');
     await expect(door.getByRole('button', { name: /다시 보기/ })).toHaveCount(0);
     await expect(door.getByRole('list', { name: '완성한 돌문의 주일' })).toHaveCount(weeks ? Math.floor((weeks - 1) / 14) : 0);
     const dates = Array.from({ length: weeks }, (_, i) => toDateId(addDays(SUNDAY, -7 * (weeks - 1 - i))));

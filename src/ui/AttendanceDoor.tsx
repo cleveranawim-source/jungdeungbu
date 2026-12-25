@@ -32,9 +32,9 @@ const stones = [
     'M52 94l43 23M65 71l16-16M96 111l9-9m-5 11 11-12m-7 13 5-5'],
   [276, 90, 'mint', 'M232 99L271 47 280 49Q302 68 315 95L310 101 256 127 249 123Z',
     'M242 99l12 18 19-9M278 55l19 20M294 103l10-10m-6 11 9-10'],
-  [127, 54, 'mint', 'M89 44Q113 23 142 19L149 26 160 84 132 98Z',
+  [128, 54, 'mint', 'M89 44Q113 23 142 19L149 26 160 84 132 98Z',
     'M98 45l31 43M109 39l24-10M140 83l10-12m-6 12 8-10'],
-  [233, 54, 'white', 'M200 83L214 20 222 19Q251 27 270 44L229 97 207 89Z',
+  [232, 54, 'white', 'M200 83L214 20 222 19Q251 27 270 44L229 97 207 89Z',
     'M218 30l-2 8M209 69l-2 10 18 10M229 27l24 11M234 79l7-9m-3 10 7-10'],
   [180, 45, 'white', 'M144 12L154 7 209 9 215 13 197 87 165 87Z',
     'M151 16l56-2M163 66l6 15 22-1M179 74l12-13m-6 14 10-12m-3 11 3-4'],
@@ -85,8 +85,8 @@ function FinishedDoors({ doors }: { doors: string[][] }) {
 export function AttendanceDoor({ weeks, lastPresent }: { weeks: number; lastPresent: string | null }) {
   const doors = attendanceDoors(weeks, lastPresent);
   const dates = doors.at(-1) ?? [];
-  // 아직 기둥만 있을 때는 아치 위 여백을 접는다. 다시 보는 동안에는 그림이 움직이지 않게 둔다.
-  const top = dates.length <= 7 ? 64 : 0;
+  // 첫 아치 돌까지는 위쪽 여백을 접는다. 다시 보는 동안에는 그림이 움직이지 않게 둔다.
+  const top = dates.length <= 8 ? 64 : 0;
   const reduce = useReducedMotion();
   const [selected, setSelected] = useState<string | null>(null);
   const [replay, setReplay] = useState<number | 'intro' | null>('intro');
@@ -106,7 +106,7 @@ export function AttendanceDoor({ weeks, lastPresent }: { weeks: number; lastPres
   return (
     <section className={s.door} aria-label="함께 지어 가는 돌문">
       <div className={s.caption}>
-        <h2>{dates.length ? <>함께한 <strong>{weeks}주</strong></> : '언제나 네 자리'}</h2>
+        <h2>{dates.length ? <>함께 쌓은 <strong>{weeks}주</strong></> : '언제나 네 자리'}</h2>
         {dates.length > 0 && !reduce && (
           <button type="button" onClick={() => {
             setSelected(null);
