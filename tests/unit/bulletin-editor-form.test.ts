@@ -10,9 +10,9 @@ import {
 const content = {
   ...EMPTY_BULLETIN_EXTRAS,
   order: [{ type: '설교', title: '', detail: '', standing: true }],
-  hymns: ['함께 걸어요'],
-  scripture: '미가 6:8',
-  sermonTitle: '동행',
+  hymns: ['함께 자라요'],
+  scripture: '에베소서 2:21-22',
+  sermonTitle: '서로를 세워요',
 };
 test('왕복 시 일어서기·예배위원과 개인 소식을 유지하고 화면 key를 저장하지 않는다', () => {
   const members = { newFriends: ['서로운'], birthdays: [{ name: '나이든', date: '11-20' }] };
@@ -69,10 +69,10 @@ test('연결 순서 미리보기는 공백만 적은 내용도 저장 후 표시
     { k: 'sermon', type: '설교', title: ' ', detail: '', standing: false },
     { k: 'manual', type: '설교', title: ' 직접 적은 제목 ', detail: '', standing: false },
   ];
-  const preview = previewOrder(rows, ' 미가 6:8 ', ' 동행 ');
+  const preview = previewOrder(rows, ' 에베소서 2:21-22 ', ' 서로를 세워요 ');
   expect(preview.get('empty')).toBeUndefined();
-  expect(preview.get('reading')).toMatchObject({ title: '미가 6:8', from: 'scripture' });
-  expect(preview.get('sermon')).toMatchObject({ title: '동행', from: 'sermon' });
+  expect(preview.get('reading')).toMatchObject({ title: '에베소서 2:21-22', from: 'scripture' });
+  expect(preview.get('sermon')).toMatchObject({ title: '서로를 세워요', from: 'sermon' });
   expect(preview.get('manual')).toMatchObject({ title: '직접 적은 제목' });
   expect(preview.get('manual')).not.toHaveProperty('from');
 });

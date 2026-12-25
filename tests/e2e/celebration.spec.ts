@@ -77,29 +77,105 @@ for (const sample of [
   });
 }
 
-for (const weeks of [0, 1, 8, 35]) {
-  test(`${weeks}주의 길은 실제 주 수와 최근 발자국과 날짜를 보여 줘요`, async ({ page }) => {
+for (const weeks of [0, 1, 3, 8, 14, 15, 28, 40]) {
+  test(`${weeks}주 돌문은 날짜 순서를 지키고 움직임을 줄이면 바로 완성돼요`, async ({ page }) => {
     await seedStudent(weeks, weeks ? SUN : null, null);
+    await page.setViewportSize({ width: 360, height: 740 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(`#/s/${TOKEN}/me`);
-    const trail = page.getByRole('region', { name: '함께한 주일의 길' });
-    await expect(trail.getByRole('heading')).toHaveText(weeks ? `함께한 ${weeks}주` : '함께 걸을 길');
-    const replay = trail.getByRole('button', { name: /다시 보기/ });
+    const door = page.getByRole('region', { name: '함께 지어 가는 돌문' });
+    await expect(door.getByRole('heading')).toHaveText(weeks ? `함께 쌓은 ${weeks}주` : '언제나 네 자리');
+    await expect(door.getByRole('button', { name: /다시 보기/ })).toHaveCount(0);
+    await expect(door.getByRole('list', { name: '완성한 돌문의 주일' })).toHaveCount(weeks ? Math.floor((weeks - 1) / 14) : 0);
+    const dates = Array.from({ length: weeks }, (_, i) => toDateId(addDays(SUNDAY, -7 * (weeks - 1 - i))));
+    expect(await door.locator('ol time').evaluateAll(nodes => nodes.map(el => el.getAttribute('datetime')))).toEqual(dates);
+    const stones = door.getByRole('button');
+    const count = weeks ? (weeks - 1) % 14 + 1 : 0;
+    await expect(stones).toHaveCount(count);
+    await expect(door.locator('[stroke-dasharray]')).toHaveCount(count && count < 14 ? 1 : 0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
     if (weeks) {
-      const pieces = trail.locator('[data-step]');
-      await expect(pieces).toHaveCount(Math.min(weeks, 8));
-      await expect(trail.locator('[data-stitch]')).toHaveCount(Math.min(weeks, 8) - 1);
-      await expect(pieces.last().locator('time')).toHaveAttribute('datetime', SUN);
-      await expect(pieces.first().locator('time')).toHaveAttribute('datetime',
-        toDateId(addDays(SUNDAY, -7 * (Math.min(weeks, 8) - 1))));
-      await expect(replay).toHaveCount(0);
-      await expect(pieces.first()).toHaveCSS('animation-name', 'none');
-      await expect(pieces.first()).toHaveCSS('opacity', '1');
-      await page.emulateMedia({ reducedMotion: 'no-preference' });
-      const original = await pieces.first().elementHandle();
-      await replay.click();
-      expect(await original!.evaluate(el => el.isConnected)).toBe(false);
-      await expect(pieces).toHaveCount(Math.min(weeks, 8));
-    } else await expect(replay).toHaveCount(0);
+      await expect(door.locator('li:has(button)').last()).toHaveCSS('animation-name', 'none');
+      await expect(stones.last()).toHaveAccessibleName(`${SUN.slice(0, 4)}년 ${formatMonthDay(SUN)}`);
+      await stones.last().click();
+      await expect(stones.last()).toHaveAttribute('aria-pressed', 'true');
+      await expect(door.locator('p time')).toHaveAttribute('datetime', SUN);
+      await stones.first().focus();
+      await page.keyboard.press('Enter');
+      await expect(stones.first()).toBeFocused();
+      await expect(stones.first()).toHaveAttribute('aria-pressed', count === 1 ? 'false' : 'true');
+    }
   });
 }
+
+test('다시 보기는 돌과 날짜를 차례로 짚은 뒤 기간으로 돌아와요', async ({ page }) => {
+  await seedStudent(3, SUN, null);
+  await page.goto(`#/s/${TOKEN}/me`);
+  const door = page.getByRole('region', { name: '함께 지어 가는 돌문' });
+  const replay = door.getByRole('button', { name: '다시 보기' });
+  await replay.click();
+  for (const days of [-14, -7, 0]) {
+    const date = toDateId(addDays(SUNDAY, days));
+    await expect(door.locator('button[aria-pressed="true"] time')).toHaveAttribute('datetime', date);
+    await expect(door.locator('p time')).toHaveAttribute('datetime', date);
+  }
+  await expect(door.getByText(/^연속 출석/)).toBeVisible();
+  await expect(door.locator('button[aria-pressed="true"]')).toHaveCount(0);
+  await expect(replay).toBeFocused();
+  await replay.click();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(door.getByRole('button')).toHaveCount(3);
+  await expect(door.getByText(/^연속 출석/)).toBeVisible();
+});
+
+test('360px 밤에도 열네 돌의 펜선이 날짜와 떨어지고 키보드로 한 돌씩 짚어요', async ({ page }) => {
+  await seedStudent(14, SUN, null);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await page.goto(`#/s/${TOKEN}/me`);
+  const door = page.getByRole('region', { name: '함께 지어 가는 돌문' });
+  const stones = door.getByRole('list', { name: '이 돌문의 주일' }).getByRole('button');
+  await expect(stones).toHaveCount(14);
+  await page.evaluate(() => document.fonts.ready);
+  // 각 돌의 마지막 path가 모서리 빗금이다. 그림 좌표를 날짜와 같은 화면 좌표로 바꿔 비교한다.
+  const collisions = await stones.evaluateAll(buttons => buttons.filter(button => {
+    const box = button.querySelector('time')!.getBoundingClientRect();
+    const hatch = button.querySelector<SVGPathElement>('svg path:last-child')!;
+    const matrix = hatch.getScreenCTM()!;
+    const length = hatch.getTotalLength();
+    for (let i = 0; i <= length; i += 0.5) {
+      const { x, y } = hatch.getPointAtLength(i).matrixTransform(matrix);
+      if (x > box.left - 2 && x < box.right + 2 && y > box.top - 2 && y < box.bottom + 2) return true;
+    }
+    return false;
+  }).map(b => b.textContent));
+  expect(collisions).toEqual([]);
+
+  await stones.first().focus();
+  for (const stone of await stones.all()) {
+    await page.keyboard.press('Space');
+    await expect(stone).toBeFocused();
+    await expect(stone).toHaveAttribute('aria-pressed', 'true');
+    await expect(door.locator('p time')).toHaveText((await stone.getAttribute('aria-label'))!);
+    await page.keyboard.press('Tab');
+  }
+});
+
+test('밤에 다시 보다가 Tab으로 돌에 들어가면 재생이 멈추고 밝은 초점 테두리가 보여요', async ({ page }) => {
+  await seedStudent(8, SUN, null);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto(`#/s/${TOKEN}/me`);
+  const door = page.getByRole('region', { name: '함께 지어 가는 돌문' });
+  const replay = door.getByRole('button', { name: '다시 보기' });
+  await replay.click();
+  await expect(door.getByRole('button', { name: '그만 보기' })).toBeVisible();
+  await page.keyboard.press('Tab');
+  const stones = door.getByRole('list').getByRole('button');
+  await expect(stones.first()).toBeFocused();
+  await expect(replay).toBeVisible({ timeout: 1000 });
+  await expect(stones).toHaveCount(8);
+  await expect(door.getByText(/^연속 출석/)).toBeVisible();
+  await expect(stones.first().locator('path[stroke-width="8"]')).toHaveCSS('stroke', 'rgb(250, 255, 121)');
+  await page.keyboard.press('Enter');
+  await expect(stones.first()).toHaveAttribute('aria-pressed', 'true');
+});

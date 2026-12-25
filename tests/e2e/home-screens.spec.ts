@@ -7,8 +7,8 @@ import { clear, seed } from './seed';
 const token = 'homeScreenStudent00001';
 const email = 'home-teacher@example.com';
 const sunday = toDateId(nearestSunday(new Date()));
-const verse = '사람아 주께서 선한 것이 무엇임을 네게 보이셨나니 여호와께서 네게 구하시는 것은 오직 정의를 행하며 인자를 사랑하며 겸손히 네 하나님과 함께 행하는 것이 아니냐';
-const motto = { title: '동행하는 자', subtitle: '하나님과 동행하며 내 이웃과 동행하는 사람', verse, ref: '미가 6:8' };
+const verse = '그의 안에서 건물마다 서로 연결하여 주 안에서 성전이 되어 가고 너희도 성령 안에서 하나님이 거하실 처소가 되기 위하여 그리스도 예수 안에서 함께 지어져 가느니라';
+const motto = { title: '함께 지어져 가는 우리', subtitle: '하나님이 우리를 한 집으로 지어 가세요.', verse, ref: '에베소서 2:21-22' };
 
 test.beforeEach(async () => {
   await clear();
@@ -54,7 +54,7 @@ test('교사 홈의 세 카드는 담당 반 합계로 열리고 출석을 찍�
     await setDoc(doc(db, 'invites', email), { name: '한이솔', role: 'teacher', classIds: ['classA','classB'] });
     for (const [id, name, order] of [['classA','새싹반',1],['classB','햇살반',2],['otherClass','다른반',3]] as const)
       await setDoc(doc(db, 'classes', id), { name, order, grade: 1 });
-    await setDoc(doc(db, 'bulletins', sunday), { date: sunday, published: true, sermonTitle: '함께 걷는 길' });
+    await setDoc(doc(db, 'bulletins', sunday), { date: sunday, published: true, sermonTitle: '함께 짓는 집' });
     const prayer = { createdAt: Timestamp.now(), text: '예시 기도', studentName: '은물결', authorUid: 'seed' };
     await setDoc(doc(db, 'classes/classB/prayers/new'), prayer);
     await setDoc(doc(db, 'prayers/private'), { ...prayer, classId: 'classA' });
@@ -167,7 +167,7 @@ test('다음 주 날짜가 그려진 순간부터 지난 출석과 주보 상태
   await seed(async db => {
     await setDoc(doc(db, 'invites', email), { name: '한이솔', role: 'teacher', classIds: ['classA'] });
     await setDoc(doc(db, 'classes/classA'), { name: '새싹반', order: 1, grade: 1 });
-    await setDoc(doc(db, 'bulletins', sunday), { date: sunday, published: true, sermonTitle: '함께 걷는 길' });
+    await setDoc(doc(db, 'bulletins', sunday), { date: sunday, published: true, sermonTitle: '함께 짓는 집' });
     await setDoc(doc(db, 'students', token, 'attendance', sunday), { date: sunday, present: true });
   });
   await loginAsEmu(page, email, '한이솔');
@@ -218,7 +218,7 @@ test('홈을 다시 열 때 기도 합계만 2분 재사용하고 기간이 지�
 test('두 홈에서 다가올 주일 인사와 실제 조회한 주일을 구별한다', async ({ page }) => {
   await seed(async db => {
     await setDoc(doc(db, 'invites', email), { name: '한이솔', role: 'teacher', classIds: [] });
-    await setDoc(doc(db, 'bulletins/2026-12-06'), { date: '2026-12-06', published: true, sermonTitle: '함께 걷는 길' });
+    await setDoc(doc(db, 'bulletins/2026-12-06'), { date: '2026-12-06', published: true, sermonTitle: '함께 짓는 집' });
   });
   const monday = new Date(2026, 11, 7, 12);
   const saturday = new Date(2026, 11, 12, 12);
@@ -229,17 +229,17 @@ test('두 홈에서 다가올 주일 인사와 실제 조회한 주일을 구별
     else await loginAsEmu(page, email, '한이솔');
     await checkGreeting();
     await expect(page.getByText('지난 주일 12월 6일', { exact: true })).toBeVisible();
-    if (role === '학생') await expect(page.getByRole('heading', { name: '함께 걷는 길' })).toBeVisible();
+    if (role === '학생') await expect(page.getByRole('heading', { name: '함께 짓는 집' })).toBeVisible();
     await page.clock.setFixedTime(saturday);
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await checkGreeting();
     await expect(page.getByText(/다가오는 주일 12월 13일/)).toBeVisible();
-    if (role === '학생') await expect(page.getByRole('heading', { name: '함께 걷는 길' })).toHaveCount(0);
+    if (role === '학생') await expect(page.getByRole('heading', { name: '함께 짓는 집' })).toHaveCount(0);
   }
 });
 
 test('손끝이 흔들린 탭은 주보를 열고 의도적으로 짧게 밀면 제자리로 돌아온다', async ({ page }) => {
-  await seed(db => setDoc(doc(db, 'bulletins', sunday), { date: sunday, published: true, sermonTitle: '함께 걷는 길' }));
+  await seed(db => setDoc(doc(db, 'bulletins', sunday), { date: sunday, published: true, sermonTitle: '함께 짓는 집' }));
   await page.goto(`#/s/${token}`);
   const paper = page.getByRole('link', { name: '이번 주 주보 보기' });
   const dialog = page.getByRole('dialog', { name: '주보 읽기' });
@@ -265,7 +265,7 @@ test('손끝이 흔들린 탭은 주보를 열고 의도적으로 짧게 밀면 
 });
 
 test('360px 첫 화면에서 주보가 가리지 않고 짧은 접기는 되돌아오며 밀기와 Enter로 열린다', async ({ page }) => {
-  await seed(db => setDoc(doc(db, 'bulletins', sunday), { date: sunday, published: true, sermonTitle: '함께 걷는 길' }));
+  await seed(db => setDoc(doc(db, 'bulletins', sunday), { date: sunday, published: true, sermonTitle: '함께 짓는 집' }));
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto(`#/s/${token}`);
   const paper = page.getByRole('link', { name: '이번 주 주보 보기' });
@@ -273,6 +273,12 @@ test('360px 첫 화면에서 주보가 가리지 않고 짧은 접기는 되돌�
   await expect(paper).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   const box = (await paper.boundingBox())!;
+  const heading = (await page.getByRole('heading', { name: motto.title }).boundingBox())!;
+  const subtitle = (await page.getByText(motto.subtitle).boundingBox())!;
+  const quote = (await page.getByRole('blockquote').boundingBox())!;
+  expect(heading.y + heading.height).toBeLessThan(box.y);
+  expect(subtitle.y + subtitle.height).toBeLessThan(box.y);
+  expect(box.y + box.height).toBeLessThan(quote.y);
   expect(box.y + box.height).toBeLessThan((await page.getByRole('tablist').boundingBox())!.y);
   const x = box.x + box.width - 36;
   const y = box.y + box.height - 40;

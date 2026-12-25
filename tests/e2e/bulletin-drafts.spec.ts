@@ -5,8 +5,8 @@ import { closeStudents, expectToast, loginAsEmu, openStudent } from './helpers';
 import { clear, readRaw, seed, seedAdmin } from './seed';
 const ADMIN = 'draft-admin@example.com';
 const TOKEN = 'testStudentToken_00081';
-const BEFORE = '함께 걷던 길';
-const AFTER = '새롭게 걷는 길';
+const BEFORE = '서로를 잇는 돌';
+const AFTER = '서로를 세우는 집';
 test.afterEach(closeStudents);
 test.beforeEach(async () => {
   await clear();

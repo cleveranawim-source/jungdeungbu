@@ -6,7 +6,7 @@ import { getChurchInfo } from '../data/info';
 import { db } from '../lib/firebase';
 import { activeStreak } from '../lib/streak';
 import { CelebrationBanner } from '../ui/CelebrationBanner';
-import { Footprints } from '../ui/Footprints';
+import { ArchMark } from '../ui/ArchMark';
 import { EmptyState } from '../ui/EmptyState';
 import { Icon } from '../ui/icons';
 import { ThemeVerseHero } from '../ui/ThemeVerseHero';
@@ -61,7 +61,7 @@ export function HomeTab({
   }
   const stamp = (
     <a className={s.stamp} href={studentHref(token, 'me')}>
-      <Footprints small />{streak ? `${streak}주 연속` : '나의 출석'}<Icon name="chevronRight" size={16} />
+      <ArchMark small />{streak ? `${streak}주 연속` : '나의 출석'}<Icon name="chevronRight" size={16} />
     </a>
   );
   return (

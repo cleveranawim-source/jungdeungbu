@@ -185,3 +185,48 @@ test('저장 중에 다시 누르면 화면은 바로 바뀌고, 마지막 값�
   await expect(page.getByText('출석 0 / 1')).toBeVisible();
   await expect(page.getByRole('button', { name: /김하늘/ })).toHaveAttribute('aria-pressed', 'false');
 });
+
+test('학생 상세 주소를 바로 바꿔도 앞 학생의 돌 선택과 다시 보기가 이어지지 않아요', async ({ page }) => {
+  await seed(async db => {
+    for (const token of [TOKEN_A, TOKEN_B]) {
+      await updateDoc(doc(db, 'students', token), { streak: 8, lastPresent: THIS_SUNDAY });
+    }
+  });
+  await loginAsEmu(page, ADMIN, '관리자');
+  const door = page.getByRole('region', { name: '함께 지어 가는 돌문' });
+  const openDetail = async (token: string, name: string) => {
+    await page.evaluate(id => { location.hash = `#/t/class/${id}`; }, token);
+    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+    await expect(door).toBeVisible();
+  };
+
+  await openDetail(TOKEN_A, '김하늘');
+  await door.getByRole('list').getByRole('button').first().click();
+  await expect(door.locator('button[aria-pressed=true]')).toHaveCount(1);
+  await openDetail(TOKEN_B, '이바다');
+  const selected = await door.locator('button[aria-pressed=true]').count();
+
+  await door.getByRole('button', { name: '다시 보기' }).click();
+  await expect(door.getByRole('button', { name: '그만 보기' })).toBeVisible();
+  await openDetail(TOKEN_A, '김하늘');
+  const playing = await door.getByRole('button', { name: '그만 보기' }).isVisible();
+  expect({ selected, playing }).toEqual({ selected: 0, playing: false });
+});
+
+test('360×740 학생 상세에서 여덟 주 돌문 기간과 하단 탭 사이에 여백을 둬요', async ({ page }) => {
+  await seed(db => updateDoc(doc(db, 'students', TOKEN_A), { streak: 8, lastPresent: THIS_SUNDAY }));
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await loginAsEmu(page, ADMIN, '관리자');
+  await page.goto(`#/t/class/${TOKEN_A}`);
+  const period = page.getByRole('region', { name: '함께 지어 가는 돌문' }).getByText(/^연속 출석/);
+  await expect(period).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const bottom = await period.evaluate(el => {
+    const text = document.createRange();
+    text.selectNodeContents(el);
+    return text.getBoundingClientRect().bottom;
+  });
+  const tabs = await page.getByRole('tablist', { name: '교사 메뉴' }).boundingBox();
+  expect(tabs!.y - bottom).toBeGreaterThanOrEqual(14);
+});

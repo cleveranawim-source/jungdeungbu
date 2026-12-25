@@ -42,8 +42,8 @@ test('관리자가 안내를 저장하면 학생 주보 탭에 보인다', async
   const save = page.getByRole('button', { name: '모든 주보에 반영', exact: true });
   await expect(save).toBeDisabled(); // 바뀐 것이 없으면 비활성
 
-  await page.getByLabel('표어', { exact: true }).fill('동행하는 자');
-  await page.getByLabel('말씀 출처', { exact: true }).fill('미가 6:8');
+  await page.getByLabel('표어', { exact: true }).fill('함께 지어져 가는 우리');
+  await page.getByLabel('말씀 출처', { exact: true }).fill('에베소서 2:21-22');
 
   const servants = page.getByRole('group', { name: '섬기는 분들', exact: true });
   await servants.getByRole('button', { name: '한 줄 추가' }).click();
@@ -66,7 +66,7 @@ test('관리자가 안내를 저장하면 학생 주보 탭에 보인다', async
   const { page: student } = await openStudent(browser, `#/s/${TOKEN}/bulletin`);
   await storyPage(student, 'info');
   const card = student.locator('section').filter({ has: student.getByRole('heading', { name: '중등부 안내' }) });
-  await expect(card.getByText('동행하는 자')).toBeVisible();
+  await expect(card.getByText('함께 지어져 가는 우리')).toBeVisible();
   await card.getByRole('button', { name: /섬기는 분들/ }).click();
   await expect(card.getByText('담당', { exact: true })).toBeVisible();
   await expect(card.getByText('고하람 목사', { exact: true })).toBeVisible();
@@ -79,7 +79,7 @@ test('관리자가 안내를 저장하면 학생 주보 탭에 보인다', async
 
   // 새로고침해도 값이 남는다
   await page.reload();
-  await expect(page.getByLabel('표어', { exact: true })).toHaveValue('동행하는 자');
+  await expect(page.getByLabel('표어', { exact: true })).toHaveValue('함께 지어져 가는 우리');
   await servants.getByRole('button', { name: /담당.*고하람 목사/ }).click();
   await expect(page.getByRole('group', { name: '섬기는 분들', exact: true }).getByLabel('1번 이름', { exact: true }))
     .toHaveValue('고하람 목사');
@@ -93,7 +93,7 @@ test('관리자가 안내를 저장하면 학생 주보 탭에 보인다', async
 
 test('지도 링크가 https 주소가 아니면 저장하지 않는다', async ({ page, browser }) => {
   await openInfoAdmin(page);
-  await page.getByLabel('표어', { exact: true }).fill('동행하는 자');
+  await page.getByLabel('표어', { exact: true }).fill('함께 지어져 가는 우리');
   const map = page.getByLabel('지도 링크', { exact: true });
   await map.fill('javascript:alert(1)');
   await page.getByRole('button', { name: '모든 주보에 반영', exact: true }).click();
@@ -112,7 +112,7 @@ test('지도 링크가 https 주소가 아니면 저장하지 않는다', async 
   const before = await openStudent(browser, `#/s/${TOKEN}/bulletin`);
   await storyPage(before.page, 'order');
   await expect(before.page.getByRole('heading', { name: '예배 순서', exact: true })).toBeVisible();
-  await expect(before.page.getByText('동행하는 자')).toHaveCount(0);
+  await expect(before.page.getByText('함께 지어져 가는 우리')).toHaveCount(0);
 
   await map.fill('https://example.com/map');
   await page.getByRole('button', { name: '모든 주보에 반영', exact: true }).click();

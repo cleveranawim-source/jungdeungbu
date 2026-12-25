@@ -19,5 +19,4 @@
 .art[data-ink="news"] { background-color: var(--lemon); }
 .art[data-ink="cover"] img { rotate: -3deg; }
 .art[data-ink="word"] img { rotate: -2deg; }
-.art[data-ink="home"] img { rotate: -1deg; }
-.art[data-ink="home"] svg { rotate: -6deg; }
+.art[data-ink="home"] :is(img, svg) { rotate: -1deg; }

@@ -27,7 +27,7 @@ export function ClassTab(props: TeacherTabProps) {
   const [current, choose] = useClassChoice(classes.data);
 
   if (sub && isToken(sub))
-    return <StudentDetail token={sub} teacher={teacher} thisSunday={thisSunday} />;
+    return <StudentDetail key={sub} token={sub} teacher={teacher} thisSunday={thisSunday} />;
 
   if (classes.data === undefined) {
     return classes.error ? (
@@ -58,7 +58,7 @@ export function ClassTab(props: TeacherTabProps) {
   const klass = classes.data.find((c) => c.id === current)!;
   return (
     <>
-      <PageIntro title="한 사람씩, 함께 걸어요" icon="class">
+      <PageIntro title="서로를 세워 주는 우리 반" icon="class">
         학생을 누르면 출석 기록과 생일을 보고, 개인 링크를 전할 수 있어요.
       </PageIntro>
       <div className={layout.workspace}>

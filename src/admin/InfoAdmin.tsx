@@ -128,7 +128,7 @@ export function InfoAdmin() {
               label="표어"
               autoComplete="off"
               value={form.title}
-              placeholder="예: 동행하는 자"
+              placeholder="예: 함께 지어져 가는 우리"
               onChange={(e) => update({ title: e.target.value })}
             />
             <TextArea
@@ -147,7 +147,7 @@ export function InfoAdmin() {
               label="말씀 출처"
               autoComplete="off"
               value={form.ref}
-              placeholder="예: 미가 6:8"
+              placeholder="예: 에베소서 2:21-22"
               onChange={(e) => update({ ref: e.target.value })}
             />
           </div>
