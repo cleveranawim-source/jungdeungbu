@@ -49,8 +49,8 @@ async function seedFull(): Promise<void> {
     });
     await setDoc(doc(db, 'settings', 'info'), {
       motto: {
-        title: '동행하는 자', subtitle: '하나님과 동행하며 내 이웃과 동행하는 사람',
-        verse: '사람아 주께서 선한 것이 무엇임을 네게 보이셨나니', ref: '미가 6:8',
+        title: '함께 지어져 가는 우리', subtitle: '하나님이 우리를 한 집으로 지어 가세요.',
+        verse: '그의 안에서 건물마다 서로 연결하여 주 안에서 성전이 되어 가고 너희도 성령 안에서 하나님이 거하실 처소가 되기 위하여 그리스도 예수 안에서 함께 지어져 가느니라', ref: '에베소서 2:21-22',
       },
       etiquette: ['예배시작은 9:30이며, 9:15부터 찬양이 시작됩니다.'],
       place: { name: '명지대학교교회', address: '서울 서대문구', mapUrl: 'https://example.com/map' },
@@ -143,7 +143,7 @@ test('학생 주보: 종이 주보와 같은 순서표와 덧붙임이 보인다
   await storyPage(page, 'info');
   // 중등부 안내
   await expect(page.getByRole('heading', { name: '중등부 안내' })).toBeVisible();
-  await expect(page.getByText('동행하는 자')).toBeVisible();
+  await expect(page.getByText('함께 지어져 가는 우리')).toBeVisible();
   await page.getByRole('button', { name: /섬기는 분들/ }).click();
   await expect(page.getByText('담당', { exact: true })).toBeVisible();
   await expect(page.getByText('고하람 목사', { exact: true })).toBeVisible();

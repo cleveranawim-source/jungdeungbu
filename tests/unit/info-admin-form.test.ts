@@ -7,11 +7,11 @@ test('공개 안내와 개인 이름·전화는 별도 문서 모양으로 나�
     contacts: [{ label: '담당', phone: '010-0000-0000' }],
   };
   const f = fromSaved(EMPTY_CHURCH_INFO, members);
-  f.title = ' 동행 ';
+  f.title = ' 서로를 세워요 ';
   f.etiquette = '9:30 예배\n\n서로 반겨요';
   const r = readForm(f);
   expect(r.members).toEqual(members);
-  expect(r.church.motto.title).toBe('동행');
+  expect(r.church.motto.title).toBe('서로를 세워요');
   expect(r.church.etiquette).toEqual(['9:30 예배', '서로 반겨요']);
   expect(JSON.stringify(r.church)).not.toContain('서로운');
   expect(JSON.stringify(r.church)).not.toContain('010-');

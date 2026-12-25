@@ -7,8 +7,8 @@ import { clear, seed } from './seed';
 const token = 'homeScreenStudent00001';
 const email = 'home-teacher@example.com';
 const sunday = toDateId(nearestSunday(new Date()));
-const verse = '사람아 주께서 선한 것이 무엇임을 네게 보이셨나니 여호와께서 네게 구하시는 것은 오직 정의를 행하며 인자를 사랑하며 겸손히 네 하나님과 함께 행하는 것이 아니냐';
-const motto = { title: '동행하는 자', subtitle: '하나님과 동행하며 내 이웃과 동행하는 사람', verse, ref: '미가 6:8' };
+const verse = '그의 안에서 건물마다 서로 연결하여 주 안에서 성전이 되어 가고 너희도 성령 안에서 하나님이 거하실 처소가 되기 위하여 그리스도 예수 안에서 함께 지어져 가느니라';
+const motto = { title: '함께 지어져 가는 우리', subtitle: '하나님이 우리를 한 집으로 지어 가세요.', verse, ref: '에베소서 2:21-22' };
 
 test.beforeEach(async () => {
   await clear();
@@ -273,6 +273,12 @@ test('360px 첫 화면에서 주보가 가리지 않고 짧은 접기는 되돌�
   await expect(paper).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   const box = (await paper.boundingBox())!;
+  const heading = (await page.getByRole('heading', { name: motto.title }).boundingBox())!;
+  const subtitle = (await page.getByText(motto.subtitle).boundingBox())!;
+  const quote = (await page.getByRole('blockquote').boundingBox())!;
+  expect(heading.y + heading.height).toBeLessThan(box.y);
+  expect(subtitle.y + subtitle.height).toBeLessThan(box.y);
+  expect(box.y + box.height).toBeLessThan(quote.y);
   expect(box.y + box.height).toBeLessThan((await page.getByRole('tablist').boundingBox())!.y);
   const x = box.x + box.width - 36;
   const y = box.y + box.height - 40;

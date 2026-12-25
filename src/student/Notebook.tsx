@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { focusReturningStoryLink, rememberStoryOrigin } from '../app/storyOrigin';
 import { formatMonthDay } from '../lib/dates';
 import type { BulletinContent } from '../types';
-import { Footprints } from '../ui/Footprints';
+import { ArchMark } from '../ui/ArchMark';
 import { InkArt } from '../ui/InkArt';
 import { useReducedMotion } from '../ui/useReducedMotion';
 import { bindFold } from './paperFold';
@@ -24,7 +24,7 @@ export function Notebook({ bulletin, href }: { bulletin: BulletinContent; href: 
         <span>{formatMonthDay(bulletin.date)} 주일예배</span>
         <b>{bulletin.sermonTitle || '이번 주 주보'}</b>
         <strong>{bulletin.scripture}</strong>
-        <Footprints />
+        <ArchMark />
       </span>
       <span ref={face} className={s.face}>
         <span className={s.date}>{bulletin.date.slice(5).replace('-', '.')} <small>주일</small></span>

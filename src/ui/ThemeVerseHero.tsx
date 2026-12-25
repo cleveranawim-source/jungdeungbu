@@ -14,7 +14,7 @@ export function ThemeVerseHero({
   const id = useId();
   const title = motto?.title?.trim();
   const verse = motto?.verse?.trim();
-  const lettered = !compact && title === '동행하는 자';
+  const lettered = !compact && title?.replace(/\s/g, '') === '함께지어져가는우리';
   return (
     <section className={compact ? s.compact : s.hero} aria-labelledby={loading ? undefined : id}>
       <div className={s.leaf}>
