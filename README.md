@@ -1,7 +1,10 @@
 # 명지대학교교회 중등부 앱
 
 주보와 설교 요약, 우리 반 기도 제목, 출석을 한곳에서 보는 모바일 웹 앱이에요.
-React + Vite + TypeScript, Firebase(Firestore · Authentication), GitHub Pages 배포(`/jungdeungbu/`)로 만들었어요.
+React + Vite + TypeScript, Firebase(Firestore · Authentication · Hosting)로 만들었어요.
+
+- 앱 주소: **https://mjuc1416.web.app/** (선생님은 뒤에 `#/t`)
+- 예전 주소 `https://cleveranawim-source.github.io/jungdeungbu/`는 새 주소로 넘겨 주는 안내 페이지예요. 이미 보낸 학생 링크(`…/jungdeungbu/#/s/{토큰}`)도 같은 학생 화면으로 넘어가요.
 
 ## 들어가는 길
 
@@ -31,7 +34,7 @@ React + Vite + TypeScript, Firebase(Firestore · Authentication), GitHub Pages �
 1. Firebase 프로젝트를 새로 만든다.
 2. **Firestore** 데이터베이스를 `asia-northeast3`(서울) 리전으로 만든다.
 3. **Authentication → 로그인 방법**에서 **Google** 공급자와 **익명** 공급자를 **둘 다** 켠다(학생은 익명 인증을 쓴다).
-4. Authentication → 설정 → **승인된 도메인**에 `cleveranawim-source.github.io` 추가.
+4. Hosting에 사이트 `mjuc1416`을 만들고(`npx firebase hosting:sites:create mjuc1416`), Authentication → 설정 → **승인된 도메인**에 `mjuc1416.web.app`을 추가한다(기본 사이트가 아니라서 자동으로 들어가지 않는다).
 5. Firestore 콘솔에서 `invites/{본인 이메일(소문자)}` 문서를 만든다: `{ name: '이름', role: 'admin', classIds: [] }`
    - 초대 이메일은 **Google 계정 주소 그대로** 적는다(앱에서 선생님을 초대할 때도 같다). 대소문자는 알아서 맞추지만,
      점(`.`)이나 `+별칭`은 맞추지 않는다: `hong.gildong@gmail.com` 으로 로그인하는 분을 `honggildong@gmail.com` 으로 초대하면 들어오지 못한다.
@@ -44,14 +47,15 @@ React + Vite + TypeScript, Firebase(Firestore · Authentication), GitHub Pages �
    npx firebase use <projectId>
    npx firebase deploy --only firestore
    ```
-9. GitHub 저장소 Settings → Pages → Source를 **GitHub Actions**로 바꾸고 `main`에 푸시한다.
+9. 키 파일 없는 배포(Workload Identity Federation)를 만든다: 서비스 계정 `github-hosting-deploy`(역할 `Firebase Hosting 관리자`·`Service Usage 소비자`)과 풀 `github`·공급자 `jungdeungbu`(조건: 이 저장소의 `refs/heads/main`). 값은 `.github/workflows/deploy.yml`의 `env`에 있다.
+   GitHub 저장소 Settings → Pages → Source는 **GitHub Actions**(예전 주소 안내 페이지용). 그다음 `main`에 푸시한다.
 10. 앱에서 `#/t`로 Google 로그인 → 관리 탭에서 반·교사·학생을 등록한다.
 
 ## 개발
 
 ```
 npm install
-npm run dev          # 개발 서버 (http://localhost:5173/jungdeungbu/)
+npm run dev          # 개발 서버 (http://localhost:5173/)
 npm run emu          # Firestore(8080)·Auth(9099) 에뮬레이터
 npm run typecheck    # 타입 검사
 npm run test:unit    # 단위 시험 (에뮬레이터 불필요)
@@ -63,7 +67,7 @@ npm run build        # dist/ 생성
 에뮬레이터는 **Java**가 필요해요. `scripts/with-java.sh`가 PATH에 Java가 없으면 Homebrew `openjdk`를 찾아 붙이고(`brew install openjdk`), `emu`·`test:rules`·`test:e2e`는 이 스크립트를 거쳐 실행돼요.
 에뮬레이터로 화면을 띄우려면 `VITE_USE_EMULATOR=1 npm run dev`.
 
-GitHub Actions(`.github/workflows/pages.yml`)는 `main` 푸시 때 타입 검사 → 단위 시험 → 빌드 → Pages 배포를 해요. Java와 에뮬레이터 설치는 하지 않으므로 `test:rules`·`test:e2e`는 **배포 전에 로컬에서** 돌려 주세요.
+GitHub Actions(`.github/workflows/deploy.yml`)는 `main` 푸시 때 타입 검사 → 단위 시험 → 빌드 → **Firebase Hosting 배포** → 예전 Pages 주소를 안내 페이지(`redirect/`)로 바꿔요. Firestore 규칙은 배포하지 않아요(규칙은 클라이언트보다 먼저, 로컬에서 시험한 뒤 `npx firebase deploy --only firestore`). Java와 에뮬레이터 설치는 하지 않으므로 `test:rules`·`test:e2e`는 **배포 전에 로컬에서** 돌려 주세요.
 
 ## 기기에서 직접 확인 (배포 후)
 

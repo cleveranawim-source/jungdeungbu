@@ -1,13 +1,13 @@
 // 디자인 점검: 360×740·390×844 낮/밤, 1280×844 낮에서 학생·교사·관리 화면을 찍어요.
 // 준비: `npm run emu` 와 `VITE_USE_EMULATOR=1 npm run dev` 를 켠 상태에서
-//   node scripts/shots.mjs <저장할 폴더> [앱 주소, 기본 http://localhost:5173/jungdeungbu/]
+//   node scripts/shots.mjs <저장할 폴더> [앱 주소, 기본 http://localhost:5173/]
 // 에뮬레이터 Firestore 를 비우고 보기 좋은 시드를 넣은 뒤 찍는다(운영 데이터와 무관).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { doc, setDoc, Timestamp } from 'firebase/firestore';
 
-const [outDir, base = 'http://localhost:5173/jungdeungbu/'] = process.argv.slice(2);
+const [outDir, base = 'http://localhost:5173/'] = process.argv.slice(2);
 if (!outDir) { console.error('저장할 폴더를 적어 주세요: node scripts/shots.mjs <폴더>'); process.exit(1); }
 mkdirSync(outDir, { recursive: true });
 

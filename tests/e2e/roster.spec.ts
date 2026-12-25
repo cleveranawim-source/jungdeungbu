@@ -45,7 +45,7 @@ test('관리자가 반·학생을 만들고 학생 링크가 열린다', async (
   await page.getByRole('button', { name: '링크 공유' }).click();
   await expectToast(page, '링크를 복사했어요');
   const text = await readClipboard(page);
-  expect(text).toMatch(/^김하늘아, 중등부 앱이야 → http:\/\/localhost:5173\/jungdeungbu\/#\/s\/[A-Za-z0-9_-]{22}$/);
+  expect(text).toMatch(/^김하늘아, 중등부 앱이야 → http:\/\/localhost:5173\/#\/s\/[A-Za-z0-9_-]{22}$/);
   const hash = studentHash(text);
   await expect(page.getByLabel('학생 링크')).toHaveValue(text.split(' → ')[1]);
 

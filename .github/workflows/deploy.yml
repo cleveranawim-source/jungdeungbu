@@ -1,0 +1,104 @@
+name: 배포
+
+# main 푸시 → 시험·빌드 → Firebase Hosting(https://mjuc1416.web.app) 배포
+# → 예전 GitHub Pages 주소를 새 주소로 넘기는 안내 페이지(redirect/)로 바꾼다.
+# Firestore 규칙은 여기서 배포하지 않는다(클라이언트보다 먼저, 로컬에서 시험 후 배포).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  # 배포 도중 끊으면 반쯤 올라간 상태로 남을 수 있어 앞 배포를 끝까지 둔다
+  cancel-in-progress: false
+
+env:
+  FIREBASE_PROJECT: mjc-jungdeungbu
+  # 키 파일 없는 배포(Workload Identity Federation). main 브랜치 푸시만 이 서비스 계정을 쓸 수 있다.
+  WIF_PROVIDER: projects/1079597128450/locations/global/workloadIdentityPools/github/providers/jungdeungbu
+  DEPLOY_SA: github-hosting-deploy@mjc-jungdeungbu.iam.gserviceaccount.com
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test:unit
+      # 에뮬레이터 테스트(test:rules, test:e2e)는 Java 와 에뮬레이터가 필요해 CI 에서 돌리지 않는다. 배포 전 로컬에서 실행한다.
+      - name: Firebase 설정값 확인
+        env:
+          VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
+        run: |
+          if [ -z "$VITE_FIREBASE_PROJECT_ID" ]; then
+            echo "::error::VITE_FIREBASE_PROJECT_ID 가 비어 있어요. 저장소 Settings → Secrets and variables → Actions 에 VITE_FIREBASE_* 여섯 개를 넣어 주세요(README 초기 1회 작업 6번)."
+            exit 1
+          fi
+      - run: npm run build
+        env:
+          VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ secrets.VITE_FIREBASE_STORAGE_BUCKET }}
+          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+          VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          retention-days: 1
+
+  hosting:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    environment:
+      name: firebase-hosting
+      url: https://mjuc1416.web.app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.DEPLOY_SA }}
+      - run: npx firebase deploy --only hosting --project "$FIREBASE_PROJECT" --non-interactive
+
+  # 새 주소가 올라간 뒤에만 예전 주소를 안내 페이지로 바꾼다(Firebase 배포가 실패하면 예전 주소는 앱 그대로)
+  pages-redirect:
+    needs: hosting
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: redirect
+      - id: deployment
+        uses: actions/deploy-pages@v4
