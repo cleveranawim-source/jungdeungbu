@@ -24,8 +24,8 @@ export function Landing() {
   const [last, setLast] = useState(() => getLastStudentToken());
   return (
     <main className={s.page}>
-      <ThemeButton onArt className={s.theme} />
       <div className={s.hero}>
+        <ThemeButton onArt className={s.theme} />
         <h1 className={s.title}>
           <span className={s.church}>명지대학교교회</span> <span className={s.group}>중등부</span>
         </h1>

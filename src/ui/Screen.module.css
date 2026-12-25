@@ -53,7 +53,7 @@
 .landscape .head:has(.headArt) { padding-right: max(35%, calc((100% - 1060px) / 2 + 175px)); }
 .headArt { position: absolute; inset: 6px max(10px, calc((100% - 1060px) / 2)) 6px auto; width: min(30%, 160px); z-index: -1; background: var(--sky); rotate: 2deg; border: 1px solid var(--pen); box-shadow: 2px 2px var(--pen); }
 
-@media (max-width: 899px) {
+@media (width < 900px) {
   .landscape > .head, .landscape .head:has(.headArt) {
     align-items: center;
     min-height: 67px;

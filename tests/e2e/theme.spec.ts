@@ -15,6 +15,7 @@ async function expectTheme(page: Page, theme: 'light' | 'dark') {
   await expect(page.locator('meta[name=color-scheme]')).toHaveAttribute('content', theme);
   await expect(page.locator('meta[name=theme-color]')).toHaveAttribute('content', theme === 'dark' ? '#202120' : '#F0FAFF');
   await expect(toggle(page)).toHaveAccessibleName(theme === 'dark' ? lighten : darken);
+  await expect(toggle(page)).toHaveAccessibleDescription('');
 }
 
 async function expectOneButton(page: Page) {
@@ -48,6 +49,34 @@ test('기기가 어두워도 밝게 시작하고 키보드로 고른 화면을 �
   await expectToast(page, '밝은 화면으로 바뀌었어요');
   await page.reload();
   await expectTheme(page, 'light');
+});
+
+test('넓은 입구에서 그림과 화면 버튼이 겹치지 않아요', async ({ page }) => {
+  await page.goto('#/');
+  for (const width of [720, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expectOneButton(page);
+    const art = await page.locator('[data-ink="home"]').boundingBox();
+    const button = await toggle(page).boundingBox();
+    expect(art!.x + art!.width).toBeLessThan(button!.x);
+  }
+});
+
+test('폭이 900px 경계를 오가면 초점이 화면 버튼을 따라가요', async ({ page }) => {
+  await clear();
+  await seedAdmin('theme-resize@example.com');
+  await page.setViewportSize({ width: 860, height: 844 });
+  await loginAsEmu(page, 'theme-resize@example.com', '관리자');
+  for (const name of ['홈', '관리']) {
+    await page.getByRole('tab', { name, exact: true }).click();
+    const header = page.locator('header').getByRole('button', { name: darken });
+    await header.focus();
+    await expect(header).toBeFocused();
+    await page.setViewportSize({ width: 1000, height: 844 });
+    await expect(page.locator('nav').getByRole('button', { name: darken })).toBeFocused();
+    await page.setViewportSize({ width: 860, height: 844 });
+    await expect(header).toBeFocused();
+  }
 });
 
 test('저장소 접근이 막혀도 같은 탭에서 화면을 오가며 바꿀 수 있어요', async ({ page }) => {

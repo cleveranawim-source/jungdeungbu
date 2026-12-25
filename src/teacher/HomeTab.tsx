@@ -11,8 +11,7 @@ import { db } from '../lib/firebase';
 import { Icon, type IconName } from '../ui/icons';
 import { InkArt } from '../ui/InkArt';
 import { ThemeVerseHero } from '../ui/ThemeVerseHero';
-import { ThemeButton } from '../ui/ThemeButton';
-import { useWideMenu } from '../ui/Screen';
+import { ScreenThemeButton } from '../ui/Screen';
 import { attendanceSummary, attendanceTotals, recentPrayerSummary } from './homeSummary';
 import type { HomePrayerCache } from './homePrayerCache';
 import type { TeacherTabProps } from './types';
@@ -115,7 +114,6 @@ export function HomeTab(props: HomeProps) {
 }
 
 function WeeklyOverview({ teacher, thisSunday, prayerCache, sundayLabel, name, greeting }: HomeProps) {
-  const wide = useWideMenu();
   const bulletin = useLoader(useCallback(() => getBulletin(db, thisSunday), [thisSunday]));
   const classes = useMyClasses(teacher);
   const available = classes.error ? undefined : classes.data;
@@ -127,7 +125,7 @@ function WeeklyOverview({ teacher, thisSunday, prayerCache, sundayLabel, name, g
         <header>
           <div className={s.date}>
             <p>{sundayLabel}</p>
-            {!wide && <ThemeButton onArt className={s.theme} />}
+            <ScreenThemeButton onArt className={s.theme} />
           </div>
           <h1>{name}, 반가워요</h1>
           <p>{greeting}</p>

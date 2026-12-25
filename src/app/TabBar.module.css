@@ -41,9 +41,9 @@
 
 .icon { display: grid; transition: transform var(--dur-press) var(--ease-out); }
 
-/* 폭이 바뀔 때 React가 버튼을 제목 줄로 옮기기 전에도 하단 탭 높이는 유지한다. */
+/* 제목 줄로 옮겨지는 순간까지 탭 높이와 버튼 초점을 유지한다. display:none은 초점을 먼저 잃는다. */
 @media (width < 900px) {
-  .bar .theme { display: none; }
+  .bar .theme { position: absolute; opacity: 0; pointer-events: none; }
 }
 
 @media (min-width: 900px) {

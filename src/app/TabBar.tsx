@@ -1,7 +1,6 @@
 import { useRef, type KeyboardEvent } from 'react';
 import { TabIcon, type TabIconName } from '../ui/TabIcon';
-import { useWideMenu } from '../ui/Screen';
-import { ThemeButton } from '../ui/ThemeButton';
+import { ScreenThemeButton } from '../ui/Screen';
 import { useOnline } from './OfflineBar';
 import s from './TabBar.module.css';
 
@@ -24,7 +23,6 @@ export interface TabBarProps<K extends string = string> {
 /** 하단 고정 탭 바. 하단 안전 영역을 비우고 각 탭은 최소 44px로 둔다. */
 export function TabBar<K extends string>({ items, current, onChange, label = '메뉴' }: TabBarProps<K>) {
   const online = useOnline();
-  const wide = useWideMenu();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
 
   function onKeyDown(e: KeyboardEvent, i: number) {
@@ -63,7 +61,7 @@ export function TabBar<K extends string>({ items, current, onChange, label = '�
           );
         })}
       </div>
-      {wide && <ThemeButton className={s.theme} />}
+      <ScreenThemeButton className={s.theme} />
     </nav>
   );
 }

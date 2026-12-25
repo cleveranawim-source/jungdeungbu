@@ -5,7 +5,7 @@
   background: var(--sky); color: var(--pen); rotate: -1deg;
 }
 .feature header p { font-size: 15px; margin: 4px 0; font-weight: 620; }
-@media (max-width: 899px) {
+@media (width < 900px) {
   .date { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 -6px 5px 0; }
   .theme { transform: rotate(1deg); }
 }
@@ -37,7 +37,7 @@
   .figure { min-height: 185px; }
   .card { min-height: 104px; }
 }
-@media (max-height: 710px) and (max-width: 899px) {
+@media (max-height: 710px) and (width < 900px) {
   .feature { padding-bottom: 14px; margin-bottom: 22px; }
   .figure { min-height: 96px; }
   .card { min-height: 63px; }

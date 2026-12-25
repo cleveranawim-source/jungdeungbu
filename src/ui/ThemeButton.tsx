@@ -1,11 +1,15 @@
-import { useRef } from 'react';
+import { useRef, type Ref } from 'react';
 import { useToast } from '../app/Toast';
 import { useTheme } from './theme';
 import { useReducedMotion } from './useReducedMotion';
 import s from './ThemeButton.module.css';
 
 /** 그림은 누른 뒤의 화면을 가리킨다. 하늘색 표지 위에서는 밤에도 먹색 선을 쓴다. */
-export function ThemeButton({ onArt = false, className }: { onArt?: boolean; className?: string }) {
+export function ThemeButton({ onArt = false, className, ref }: {
+  onArt?: boolean;
+  className?: string;
+  ref?: Ref<HTMLButtonElement>;
+}) {
   const { theme, toggle } = useTheme();
   const { show } = useToast();
   const reduce = useReducedMotion();
@@ -15,9 +19,9 @@ export function ThemeButton({ onArt = false, className }: { onArt?: boolean; cla
 
   return (
     <button
+      ref={ref}
       type="button"
       className={[s.button, onArt && s.onArt, className].filter(Boolean).join(' ')}
-      title={action}
       aria-label={action + (dark ? '. 지금은 어두운 화면이에요.' : '. 지금은 밝은 화면이에요.')}
       onClick={event => {
         event.currentTarget.focus({ preventScroll: true });
