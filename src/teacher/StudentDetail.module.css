@@ -74,7 +74,7 @@
 }
 /* 짧은 화면에서도 이름과 여덟 주 돌문의 날짜를 한눈에 볼 수 있게 한다. */
 @media (max-height: 760px) and (max-width: 899px) {
-  .me { padding-block: var(--space-3); }
+  .me { padding-block: var(--space-2); }
   .facts > div { padding-block: 3px; }
 }
 @media (min-width: 900px) {

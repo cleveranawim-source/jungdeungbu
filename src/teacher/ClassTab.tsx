@@ -27,7 +27,7 @@ export function ClassTab(props: TeacherTabProps) {
   const [current, choose] = useClassChoice(classes.data);
 
   if (sub && isToken(sub))
-    return <StudentDetail token={sub} teacher={teacher} thisSunday={thisSunday} />;
+    return <StudentDetail key={sub} token={sub} teacher={teacher} thisSunday={thisSunday} />;
 
   if (classes.data === undefined) {
     return classes.error ? (
