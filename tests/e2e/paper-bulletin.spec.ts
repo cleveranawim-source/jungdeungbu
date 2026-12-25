@@ -235,7 +235,7 @@ test('비어 있는 덧붙임은 구역을 그리지 않는다', async ({ browse
 
 test('360px 다크 모드에서도 왼쪽 순서·가운데 내용·오른쪽 담당을 읽고 키보드로 지난 주보를 펼친다', async ({ browser }) => {
   await seedFull();
-  await seed((db) => setDoc(doc(db, 'bulletins', LAST_SUNDAY), { ...FULL_BULLETIN, date: LAST_SUNDAY, sermonTitle: '함께 걷는 한 주' }));
+  await seed((db) => setDoc(doc(db, 'bulletins', LAST_SUNDAY), { ...FULL_BULLETIN, date: LAST_SUNDAY, sermonTitle: '서로를 세우는 한 주' }));
   const { page } = await openStudent(browser, `#/s/${TOKEN}/bulletin`);
   await page.setViewportSize({ width: 360, height: 780 });
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
@@ -285,7 +285,7 @@ test('360px 다크 모드에서도 왼쪽 순서·가운데 내용·오른쪽 �
   await expect(page.getByRole('button', { name: /주일 주보 열기$/ })).toBeFocused();
 
   const archive = page.getByRole('button', { name: /지난 주보/ });
-  const last = page.getByRole('link', { name: /함께 걷는 한 주/ });
+  const last = page.getByRole('link', { name: /서로를 세우는 한 주/ });
   await expect(last).toBeHidden();
   await archive.focus();
   await page.keyboard.press('Enter');
@@ -293,7 +293,7 @@ test('360px 다크 모드에서도 왼쪽 순서·가운데 내용·오른쪽 �
   await last.click();
   await expect(page.getByRole('dialog', { name: '주보 읽기' })).toBeVisible();
   await storyPage(page, 'order');
-  await expect(page.getByRole('table', { name: '예배 순서' })).toContainText('함께 걷는 한 주');
+  await expect(page.getByRole('table', { name: '예배 순서' })).toContainText('서로를 세우는 한 주');
   await closeStory(page);
   await expect(last).toBeFocused();
   await expect(page).toHaveURL(url => url.hash === `#/s/${TOKEN}/bulletin`);

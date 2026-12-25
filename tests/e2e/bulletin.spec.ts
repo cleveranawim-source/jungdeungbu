@@ -115,7 +115,7 @@ test('주보 없는 주 안내', async ({ page }) => {
 
 // ---------- 관리자 편집 (주보·설교·광고) ----------
 
-const WALK = '함께 걷는 길';
+const SERMON = '함께 짓는 집';
 
 /** 관리 메뉴에서 화면 하나를 연다(`#/t/admin/{화면}`). */
 async function openAdmin(page: Page, name: string): Promise<void> {
@@ -129,10 +129,10 @@ test('관리자가 주보를 게시하면 학생 홈에 보인다', async ({ pag
 
   // 설교 먼저: 제목·본문·질문
   await openAdmin(page, '설교 작성');
-  await page.getByLabel('설교 제목').fill(WALK);
-  await page.getByLabel('성경 본문').fill('누가복음 24:13-35');
-  await page.getByLabel('한 줄 요약').fill('엠마오로 가는 길에 예수님이 함께 걸으셨어요.');
-  await page.getByLabel('적용 질문 1').fill('이번 주 누구와 함께 걸을까요?');
+  await page.getByLabel('설교 제목').fill(SERMON);
+  await page.getByLabel('성경 본문').fill('에베소서 2:21-22');
+  await page.getByLabel('한 줄 요약').fill('하나님이 우리를 이어 한 집을 지어 가세요.');
+  await page.getByLabel('적용 질문 1').fill('이번 주 누구를 격려할까요?');
   await page.getByRole('button', { name: '학생에게 올리기', exact: true }).click();
   await expectToast(page, '학생에게 올렸어요');
 
@@ -141,7 +141,7 @@ test('관리자가 주보를 게시하면 학생 홈에 보인다', async ({ pag
   await page.getByRole('link', { name: /^주보 작성/ }).click();
   await expect(page.getByLabel('1번 순서 이름', { exact: true })).toHaveValue('경배와 찬양');
   await page.getByRole('button', { name: '설교 제목 가져오기' }).click();
-  await expect(page.getByLabel('설교 제목')).toHaveValue(WALK);
+  await expect(page.getByLabel('설교 제목')).toHaveValue(SERMON);
   await page.getByRole('button', { name: /찬양 목록 고치기/ }).click();
   await page.getByLabel('찬양 1').fill(HYMN);
   await page.getByRole('button', { name: '게시', exact: true }).click();
@@ -150,14 +150,14 @@ test('관리자가 주보를 게시하면 학생 홈에 보인다', async ({ pag
   await expect(page.getByText('방금 게시')).toBeVisible();
 
   const { page: student } = await openStudent(browser, `#/s/${TOKEN}`);
-  await expect(student.getByRole('heading', { name: WALK })).toBeVisible();
+  await expect(student.getByRole('heading', { name: SERMON })).toBeVisible();
   await student.getByRole('tab', { name: '주보' }).click();
   await storyPage(student, 'order');
   await expect(student.getByText(HYMN)).toBeVisible();
   await closeStory(student);
   await student.getByRole('tab', { name: '말씀' }).click();
-  await student.getByRole('link', { name: new RegExp(WALK) }).click();
-  await expect(student.getByText('이번 주 누구와 함께 걸을까요?')).toBeVisible();
+  await student.getByRole('link', { name: new RegExp(SERMON) }).click();
+  await expect(student.getByText('이번 주 누구를 격려할까요?')).toBeVisible();
 });
 
 test('임시저장 주보는 학생에게 안 보인다', async ({ page, browser }) => {
@@ -186,8 +186,8 @@ test('임시저장 주보는 학생에게 안 보인다', async ({ page, browser
 
 test('광고 종료일이 지나면 주보 광고란에 없다', async ({ page, browser }) => {
   await seed((db) => setDoc(doc(db, 'bulletins', THIS_SUNDAY), {
-    date: THIS_SUNDAY, order: [{ type: '설교', title: WALK, detail: '' }], hymns: [], scripture: '',
-    sermonTitle: WALK, published: true, updatedBy: 'admin', updatedAt: serverTimestamp(),
+    date: THIS_SUNDAY, order: [{ type: '설교', title: SERMON, detail: '' }], hymns: [], scripture: '',
+    sermonTitle: SERMON, published: true, updatedBy: 'admin', updatedAt: serverTimestamp(),
   }));
   await loginAsEmu(page, ADMIN, '관리자');
   await openAdmin(page, '광고');
