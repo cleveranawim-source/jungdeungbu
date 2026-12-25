@@ -11,7 +11,7 @@ export default defineConfig({
   timeout: 30000,
   reporter: 'list',
   use: {
-    baseURL: 'http://localhost:5173/jungdeungbu/',
+    baseURL: 'http://localhost:5173/',
     viewport: { width: 390, height: 844 },
     permissions: ['clipboard-read', 'clipboard-write'],
     trace: 'retain-on-failure',

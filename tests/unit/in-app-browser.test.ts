@@ -36,6 +36,6 @@ test('안드로이드 카카오톡만 바깥 브라우저 링크를 쓴다', () 
 });
 
 test('kakaoOpenExternalHref 는 주소 전체(해시 포함)를 인코딩한다', () => {
-  expect(kakaoOpenExternalHref('https://cleveranawim-source.github.io/jungdeungbu/#/t'))
-    .toBe('kakaotalk://web/openExternal?url=https%3A%2F%2Fcleveranawim-source.github.io%2Fjungdeungbu%2F%23%2Ft');
+  expect(kakaoOpenExternalHref('https://mjuc1416.web.app/#/t'))
+    .toBe('kakaotalk://web/openExternal?url=https%3A%2F%2Fmjuc1416.web.app%2F%23%2Ft');
 });
