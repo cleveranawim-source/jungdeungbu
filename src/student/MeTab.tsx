@@ -6,7 +6,7 @@ import { emphasisParts, streakCelebration } from '../lib/celebrate';
 import { formatBirthday, semesterStart } from '../lib/dates';
 import { db } from '../lib/firebase';
 import { activeStreak } from '../lib/streak';
-import { AttendanceTrail } from '../ui/AttendanceTrail';
+import { AttendanceDoor } from '../ui/AttendanceDoor';
 import { AttendanceCalendar } from '../ui/AttendanceCalendar';
 import { Icon } from '../ui/icons';
 import { LoadError } from '../ui/LoadError';
@@ -28,7 +28,7 @@ export function MeTab({ student, token, classId, sundayId }: StudentTabProps) {
 
   return (
     <div className={s.layout}>
-      <AttendanceTrail weeks={streak} lastPresent={student.lastPresent} />
+      <AttendanceDoor weeks={streak} lastPresent={student.lastPresent} />
       <section className={s.me}>
         <h2 className={s.name}>{student.name}</h2>
         <dl className={s.facts}>
