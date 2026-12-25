@@ -11,10 +11,23 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="중등부" />
-    <meta name="color-scheme" content="light dark" />
-    <!-- theme.css 의 --bg 값과 맞춘다 -->
-    <meta name="theme-color" content="#F0FAFF" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#202120" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#F0FAFF" />
+    <!-- 앱과 CSS를 받는 동안에도 선택한 바탕색으로 시작한다. ui/theme.tsx와 같은 키와 기본값. -->
+    <script>
+      (() => {
+        let theme = 'light';
+        try {
+          if (localStorage.getItem('jd-theme') === 'dark') theme = 'dark';
+        } catch {}
+        const root = document.documentElement;
+        const bar = document.querySelector('meta[name="theme-color"]');
+        root.dataset.theme = theme;
+        document.querySelector('meta[name="color-scheme"]').content = theme;
+        if (theme === 'dark') bar.content = '#202120';
+        root.style.backgroundColor = bar.content;
+      })();
+    </script>
     <title>명지대학교교회 중등부</title>
   </head>
   <body>

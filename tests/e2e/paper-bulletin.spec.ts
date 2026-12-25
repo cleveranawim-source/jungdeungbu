@@ -238,7 +238,9 @@ test('360px 다크 모드에서도 왼쪽 순서·가운데 내용·오른쪽 �
   await seed((db) => setDoc(doc(db, 'bulletins', LAST_SUNDAY), { ...FULL_BULLETIN, date: LAST_SUNDAY, sermonTitle: '서로를 세우는 한 주' }));
   const { page } = await openStudent(browser, `#/s/${TOKEN}/bulletin`);
   await page.setViewportSize({ width: 360, height: 780 });
-  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.evaluate(() => localStorage.setItem('jd-theme', 'dark'));
+  await page.reload();
   await storyPage(page, 'order');
   const table = page.getByRole('table', { name: '예배 순서' });
   await expect(table).toBeVisible();
@@ -349,7 +351,8 @@ async function expectPaperFocus(surface: Locator) {
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`${colorScheme} 키보드 초점이 주보 앞면과 말씀 그림 위에 보인다`, async ({ page }) => {
     await seedFull();
-    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(theme => localStorage.setItem('jd-theme', theme), colorScheme);
     await page.goto(`#/s/${TOKEN}`);
     const paper = page.getByRole('link', { name: '이번 주 주보 보기' });
     await expect(paper).toBeVisible();

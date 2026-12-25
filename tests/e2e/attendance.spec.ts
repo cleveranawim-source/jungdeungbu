@@ -216,7 +216,8 @@ test('학생 상세 주소를 바로 바꿔도 앞 학생의 돌 선택과 다�
 test('360×740 학생 상세에서 여덟 주 돌문 기간과 하단 탭 사이에 여백을 둬요', async ({ page }) => {
   await seed(db => updateDoc(doc(db, 'students', TOKEN_A), { streak: 8, lastPresent: THIS_SUNDAY }));
   await page.setViewportSize({ width: 360, height: 740 });
-  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => localStorage.setItem('jd-theme', 'dark'));
   await loginAsEmu(page, ADMIN, '관리자');
   await page.goto(`#/t/class/${TOKEN_A}`);
   const period = page.getByRole('region', { name: '함께 지어 가는 돌문' }).getByText(/^연속 출석/);

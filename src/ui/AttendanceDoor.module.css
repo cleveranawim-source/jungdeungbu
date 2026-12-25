@@ -64,11 +64,9 @@
 .scene [aria-pressed="true"] time { text-decoration: underline; text-underline-offset: .12em; }
 .scene button:focus-visible { outline: none; box-shadow: none; }
 .scene button:focus-visible .stone { stroke: var(--focus-art); stroke-width: 4; }
-@media (prefers-color-scheme: dark) {
-  /* 밝은 돌 쪽에는 자주색을 남기고, 모눈 쪽에는 밝은 선을 한 겹 더 두른다. */
-  .scene li:has(button:focus-visible) { z-index: 1; }
-  .scene button:focus-visible .focusRing { stroke: var(--focus); }
-}
+/* 밝은 돌 쪽에는 자주색을 남기고, 모눈 쪽에는 밝은 선을 한 겹 더 두른다. */
+:global(:root[data-theme='dark']) .scene li:has(button:focus-visible) { z-index: 1; }
+:global(:root[data-theme='dark']) .scene button:focus-visible .focusRing { stroke: var(--focus); }
 .period {
   display: grid;
   place-items: center;

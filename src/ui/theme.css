@@ -1,6 +1,6 @@
-/* 주일 낙서부 · 모눈과 종이는 기기 설정에 맞추고 펜화가 올라가는 면은 밝게 둔다. */
+/* 주일 낙서부 · 모눈과 종이는 앱에서 고른 화면에 맞추고 펜화가 올라가는 면은 밝게 둔다. */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --pen: #172529;
   --white: #FFFEF8;
   --sky: #76DDFF;
@@ -121,33 +121,32 @@
   --z-toast: 30;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #202120;
-    --paper: #2B2B29;
-    --card-raised: #373836;
-    --ink: #FFFEF8;
-    --muted: #D1D3CF;
-    --line: #626561;
-    --line-strong: #ABAEA9;
-    --accent: #95E6FA;
-    --accent-press: #C2F6FF;
-    --accent-ink: var(--pen);
-    --accent-text: #A3F2EE;
-    --accent-soft: #284445;
-    --ok: #BCE9B4;
-    --ok-soft: #2C4032;
-    --danger: #FFB8BD;
-    --danger-soft: #4A3033;
-    --danger-ink: #321B20;
-    --focus: #FAFF79;
-    --section-soft: #343938;
-    --community-bg: #3B3E2C;
-    --grid-line: #FFFFFF10;
-    --letter-outline: 14;
-    --underline: #65691F;
-    --shadow-float: 0 12px 32px -12px #0009;
-  }
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #202120;
+  --paper: #2B2B29;
+  --card-raised: #373836;
+  --ink: #FFFEF8;
+  --muted: #D1D3CF;
+  --line: #626561;
+  --line-strong: #ABAEA9;
+  --accent: #95E6FA;
+  --accent-press: #C2F6FF;
+  --accent-ink: var(--pen);
+  --accent-text: #A3F2EE;
+  --accent-soft: #284445;
+  --ok: #BCE9B4;
+  --ok-soft: #2C4032;
+  --danger: #FFB8BD;
+  --danger-soft: #4A3033;
+  --danger-ink: #321B20;
+  --focus: #FAFF79;
+  --section-soft: #343938;
+  --community-bg: #3B3E2C;
+  --grid-line: #FFFFFF10;
+  --letter-outline: 14;
+  --underline: #65691F;
+  --shadow-float: 0 12px 32px -12px #0009;
 }
 
 @media (prefers-reduced-motion: reduce) {

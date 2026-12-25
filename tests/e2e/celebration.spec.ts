@@ -131,7 +131,8 @@ test('다시 보기는 돌과 날짜를 차례로 짚은 뒤 기간으로 돌아
 test('360px 밤에도 열네 돌의 펜선이 날짜와 떨어지고 키보드로 한 돌씩 짚어요', async ({ page }) => {
   await seedStudent(14, SUN, null);
   await page.setViewportSize({ width: 360, height: 740 });
-  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => localStorage.setItem('jd-theme', 'dark'));
   await page.goto(`#/s/${TOKEN}/me`);
   const door = page.getByRole('region', { name: '함께 지어 가는 돌문' });
   const stones = door.getByRole('list', { name: '이 돌문의 주일' }).getByRole('button');
@@ -163,7 +164,7 @@ test('360px 밤에도 열네 돌의 펜선이 날짜와 떨어지고 키보드�
 
 test('밤에 다시 보다가 Tab으로 돌에 들어가면 재생이 멈추고 밝은 초점 테두리가 보여요', async ({ page }) => {
   await seedStudent(8, SUN, null);
-  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.addInitScript(() => localStorage.setItem('jd-theme', 'dark'));
   await page.goto(`#/s/${TOKEN}/me`);
   const door = page.getByRole('region', { name: '함께 지어 가는 돌문' });
   const replay = door.getByRole('button', { name: '다시 보기' });
