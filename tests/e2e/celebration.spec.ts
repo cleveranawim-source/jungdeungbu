@@ -127,3 +127,36 @@ test('다시 보기는 돌과 날짜를 차례로 짚은 뒤 기간으로 돌아
   await expect(door.getByRole('button')).toHaveCount(3);
   await expect(door.getByText(/^연속 출석/)).toBeVisible();
 });
+
+test('360px 밤에도 열네 돌의 펜선이 날짜와 떨어지고 키보드로 한 돌씩 짚어요', async ({ page }) => {
+  await seedStudent(14, SUN, null);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await page.goto(`#/s/${TOKEN}/me`);
+  const door = page.getByRole('region', { name: '함께 지어 가는 돌문' });
+  const stones = door.getByRole('list', { name: '이 돌문의 주일' }).getByRole('button');
+  await expect(stones).toHaveCount(14);
+  await page.evaluate(() => document.fonts.ready);
+  // 각 돌의 마지막 path가 모서리 빗금이다. 그림 좌표를 날짜와 같은 화면 좌표로 바꿔 비교한다.
+  const collisions = await stones.evaluateAll(buttons => buttons.filter(button => {
+    const box = button.querySelector('time')!.getBoundingClientRect();
+    const hatch = button.querySelector<SVGPathElement>('svg path:last-child')!;
+    const matrix = hatch.getScreenCTM()!;
+    const length = hatch.getTotalLength();
+    for (let i = 0; i <= length; i += 0.5) {
+      const { x, y } = hatch.getPointAtLength(i).matrixTransform(matrix);
+      if (x > box.left - 2 && x < box.right + 2 && y > box.top - 2 && y < box.bottom + 2) return true;
+    }
+    return false;
+  }).map(b => b.textContent));
+  expect(collisions).toEqual([]);
+
+  await stones.first().focus();
+  for (const stone of await stones.all()) {
+    await page.keyboard.press('Space');
+    await expect(stone).toBeFocused();
+    await expect(stone).toHaveAttribute('aria-pressed', 'true');
+    await expect(door.locator('p time')).toHaveText((await stone.getAttribute('aria-label'))!);
+    await page.keyboard.press('Tab');
+  }
+});
