@@ -24,7 +24,7 @@
 .finished > div { display: flex; align-items: center; gap: 6px; font-size: var(--text-sm); font-weight: 650; }
 .finished svg { width: 36px; }
 
-.scene { position: relative; container-type: inline-size; aspect-ratio: 360 / 320; }
+.scene { position: relative; container-type: inline-size; }
 .scene > svg { display: block; width: 100%; }
 .scene ol { margin: 0; padding: 0; list-style: none; }
 .scene li {
@@ -32,7 +32,7 @@
   translate: -50% -50%;
   animation: land var(--tile-land) backwards;
 }
-.scene ol:focus-within li { animation: none; }
+.scene ol:focus-within li { animation-duration: 0s; animation-delay: 0s !important; }
 .scene button {
   position: relative;
   display: grid;

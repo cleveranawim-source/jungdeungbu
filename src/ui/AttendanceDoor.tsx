@@ -32,21 +32,21 @@ const stones = [
     'M52 94l43 23M65 71l16-16M96 111l9-9m-5 11 11-12m-7 13 5-5'],
   [276, 90, 'mint', 'M232 99L271 47 280 49Q302 68 315 95L310 101 256 127 249 123Z',
     'M242 99l12 18 19-9M278 55l19 20M294 103l10-10m-6 11 9-10'],
-  [129, 57, 'mint', 'M89 44Q113 23 142 19L149 26 160 84 132 98Z',
+  [127, 54, 'mint', 'M89 44Q113 23 142 19L149 26 160 84 132 98Z',
     'M98 45l31 43M109 39l24-10M140 83l10-12m-6 12 8-10'],
-  [231, 57, 'white', 'M200 83L214 20 222 19Q251 27 270 44L229 97 207 89Z',
-    'M218 30l-11 49 18 10M229 27l24 11M234 79l7-9m-3 10 7-10'],
-  [180, 45, 'lemon', 'M144 12L154 7 209 9 215 13 197 87 165 87Z',
+  [233, 54, 'white', 'M200 83L214 20 222 19Q251 27 270 44L229 97 207 89Z',
+    'M218 30l-2 8M209 69l-2 10 18 10M229 27l24 11M234 79l7-9m-3 10 7-10'],
+  [180, 45, 'white', 'M144 12L154 7 209 9 215 13 197 87 165 87Z',
     'M151 16l56-2M163 66l6 15 22-1M179 74l12-13m-6 14 10-12m-3 11 3-4'],
 ] as const;
 
-function Threshold({ count }: { count: number }) {
+function Threshold({ count, top }: { count: number; top: number }) {
   return (
-    <svg viewBox="0 0 360 320" aria-hidden="true" stroke="currentColor" strokeWidth="1.2" fill="none">
+    <svg viewBox={`0 ${top} 360 ${320 - top}`} aria-hidden="true" stroke="currentColor" strokeWidth="1.2" fill="none">
       <path d="M10 306q143 7 339-3M71 314l137-1m27-1 74-2" />
       <path d="M26 297l2-110m304 7 2 102M98 278l2-94m160 3 2 91" opacity=".46" />
       <path d="M101 276V169a79 79 0 0 1 158 0v107Z" fill="var(--sky)" stroke="var(--pen)" />
-      <path d="M116 125l46-36 8 1-38 36zm25 4 32-27 5 1-30 24z" fill="var(--white)" stroke="none" opacity=".55" />
+      <path d="M119 134l46-38 9 1-40 37zm25 4 32-27 5 1-30 24z" fill="var(--white)" stroke="none" opacity=".55" />
       <image href={step} x="102" y="127" width="156" height="144" preserveAspectRatio="xMidYMax meet" />
       {count < DOOR_SIZE && <path d={stones[count][3]} strokeDasharray="5 5" strokeWidth="1.6" />}
     </svg>
@@ -55,6 +55,10 @@ function Threshold({ count }: { count: number }) {
 
 function fullDate(date: string) {
   return `${date.slice(0, 4)}년 ${formatMonthDay(date)}`;
+}
+
+function shortDate(date: string) {
+  return date.slice(5).replace('-', '.');
 }
 
 function period(dates: string[]) {
@@ -68,7 +72,7 @@ function FinishedDoors({ doors }: { doors: string[][] }) {
       {doors.map(dates => (
         <div key={dates[0]}>
           <ArchMark />
-          <span aria-hidden="true">{period(dates)}</span>
+          <span aria-hidden="true">{shortDate(dates[0])} – {shortDate(dates[dates.length - 1])}</span>
           <ol className="sr-only" aria-label="완성한 돌문의 주일">
             {dates.map(date => <li key={date}><time dateTime={date}>{fullDate(date)}</time></li>)}
           </ol>
@@ -81,6 +85,8 @@ function FinishedDoors({ doors }: { doors: string[][] }) {
 export function AttendanceDoor({ weeks, lastPresent }: { weeks: number; lastPresent: string | null }) {
   const doors = attendanceDoors(weeks, lastPresent);
   const dates = doors.at(-1) ?? [];
+  // 아직 기둥만 있을 때는 아치 위 여백을 접는다. 다시 보는 동안에는 그림이 움직이지 않게 둔다.
+  const top = dates.length <= 7 ? 64 : 0;
   const reduce = useReducedMotion();
   const [selected, setSelected] = useState<string | null>(null);
   const [replay, setReplay] = useState<number | 'intro' | null>('intro');
@@ -119,14 +125,14 @@ export function AttendanceDoor({ weeks, lastPresent }: { weeks: number; lastPres
         <>
           <p className={s.message}>우리는 저마다 모양이 다른 돌이에요.<br />하나님이 우리를 이어 집을 지어 가세요.</p>
           {doors.length > 1 && <FinishedDoors doors={doors.slice(0, -1)} />}
-          <div className={s.scene}>
-            <Threshold count={playing ? replay + 1 : dates.length} />
-            <ol aria-label="이 돌문의 주일">
+          <div className={s.scene} style={{ aspectRatio: `360 / ${320 - top}` }}>
+            <Threshold top={top} count={playing ? replay + 1 : dates.length} />
+            <ol role="list" aria-label="이 돌문의 주일">
               {dates.map((date, i) => {
                 const [x, y, color, outline, hatch] = stones[i];
                 return (
                   <li key={date} hidden={playing && i > replay}
-                    style={{ left: `${x / 360 * 100}%`, top: `${y / 320 * 100}%`,
+                    style={{ left: `${x / 360 * 100}%`, top: `${(y - top) / (320 - top) * 100}%`,
                       animationDelay: replay === 'intro' ? `calc(var(--tile-step) * ${i})` : '0ms' }}>
                     <button type="button" aria-label={fullDate(date)} aria-pressed={date === active}
                       onClick={() => {
@@ -136,9 +142,10 @@ export function AttendanceDoor({ weeks, lastPresent }: { weeks: number; lastPres
                       <svg aria-hidden="true" viewBox={`${x - 22} ${y - 22} 44 44`} strokeLinejoin="round">
                         <path d={outline} transform="translate(1.5 3)" fill="var(--pen)" opacity=".77" />
                         <path className={s.stone} d={outline} fill={`var(--${color})`} stroke="var(--pen)" strokeWidth="1.85" />
+                        {i === DOOR_SIZE - 1 && <path d="M157 28l45-7" stroke="var(--marker)" strokeWidth="6" />}
                         <path d={hatch} stroke="var(--pen)" strokeWidth=".95" fill="none" />
                       </svg>
-                      <time dateTime={date}>{date.slice(5).replace('-', '.')}</time>
+                      <time dateTime={date}>{shortDate(date)}</time>
                     </button>
                   </li>
                 );
