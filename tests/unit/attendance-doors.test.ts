@@ -27,3 +27,15 @@ test('해를 넘겨도 완성한 문의 날짜가 그대로 남고 새 문지방
   expect(first.slice(-3)).toEqual(['2026-12-20', '2026-12-27', '2027-01-03']);
   expect(current).toEqual(['2027-01-10']);
 });
+
+test.each([null, '', '2027/01/03', '2027-1-3', '2027-02-29', '2027-13-01'])(
+  '마지막 출석일이 없거나 잘못된 날짜(%s)면 돌을 놓지 않는다', last => {
+    expect(attendanceDoors(3, last)).toEqual([]);
+  },
+);
+
+test.each([-1, 2.5, NaN, Infinity, Number.MAX_SAFE_INTEGER])(
+  '유효한 주 수가 아니거나 역산할 수 없는 범위(%s)면 돌을 놓지 않는다', weeks => {
+    expect(attendanceDoors(weeks, '2027-01-03')).toEqual([]);
+  },
+);
