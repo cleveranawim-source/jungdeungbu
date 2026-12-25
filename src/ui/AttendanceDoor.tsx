@@ -127,7 +127,9 @@ export function AttendanceDoor({ weeks, lastPresent }: { weeks: number; lastPres
           {doors.length > 1 && <FinishedDoors doors={doors.slice(0, -1)} />}
           <div className={s.scene} style={{ aspectRatio: `360 / ${320 - top}` }}>
             <Threshold top={top} count={playing ? replay + 1 : dates.length} />
-            <ol role="list" aria-label="이 돌문의 주일">
+            <ol role="list" aria-label="이 돌문의 주일" onFocus={() => {
+              if (playing) setReplay(null);
+            }}>
               {dates.map((date, i) => {
                 const [x, y, color, outline, hatch] = stones[i];
                 return (
@@ -141,6 +143,7 @@ export function AttendanceDoor({ weeks, lastPresent }: { weeks: number; lastPres
                       }}>
                       <svg aria-hidden="true" viewBox={`${x - 22} ${y - 22} 44 44`} strokeLinejoin="round">
                         <path d={outline} transform="translate(1.5 3)" fill="var(--pen)" opacity=".77" />
+                        <path className={s.focusRing} d={outline} fill="none" strokeWidth="8" />
                         <path className={s.stone} d={outline} fill={`var(--${color})`} stroke="var(--pen)" strokeWidth="1.85" />
                         {i === DOOR_SIZE - 1 && <path d="M157 28l45-7" stroke="var(--marker)" strokeWidth="6" />}
                         <path d={hatch} stroke="var(--pen)" strokeWidth=".95" fill="none" />

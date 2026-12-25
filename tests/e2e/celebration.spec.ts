@@ -160,3 +160,22 @@ test('360px 밤에도 열네 돌의 펜선이 날짜와 떨어지고 키보드�
     await page.keyboard.press('Tab');
   }
 });
+
+test('밤에 다시 보다가 Tab으로 돌에 들어가면 재생이 멈추고 밝은 초점 테두리가 보여요', async ({ page }) => {
+  await seedStudent(8, SUN, null);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto(`#/s/${TOKEN}/me`);
+  const door = page.getByRole('region', { name: '함께 지어 가는 돌문' });
+  const replay = door.getByRole('button', { name: '다시 보기' });
+  await replay.click();
+  await expect(door.getByRole('button', { name: '그만 보기' })).toBeVisible();
+  await page.keyboard.press('Tab');
+  const stones = door.getByRole('list').getByRole('button');
+  await expect(stones.first()).toBeFocused();
+  await expect(replay).toBeVisible({ timeout: 1000 });
+  await expect(stones).toHaveCount(8);
+  await expect(door.getByText(/^연속 출석/)).toBeVisible();
+  await expect(stones.first().locator('path[stroke-width="8"]')).toHaveCSS('stroke', 'rgb(250, 255, 121)');
+  await page.keyboard.press('Enter');
+  await expect(stones.first()).toHaveAttribute('aria-pressed', 'true');
+});
