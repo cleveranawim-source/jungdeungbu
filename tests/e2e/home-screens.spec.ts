@@ -144,7 +144,7 @@ test('세 반을 보는 관리자는 첫 화면에서 전체 출석·입력한 �
   }
 });
 
-test('1280px 교사 여섯 탭의 제목·본문 양끝과 관리 로그아웃이 같은 틀에 맞는다', async ({ page }) => {
+test('1280px 교사 탭은 820px, 관리 메뉴는 960px 틀에 제목·본문·로그아웃을 맞춘다', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 844 });
   await seed(async db => {
     await setDoc(doc(db, 'invites', email), { name: '관리자', role: 'admin', classIds: [] });
@@ -156,21 +156,22 @@ test('1280px 교사 여섯 탭의 제목·본문 양끝과 관리 로그아웃�
   await loginAsEmu(page, email, '관리자');
   await page.evaluate(() => document.fonts.ready);
 
-  const left = (1280 - 1060) / 2;
-  const right = 1280 - left;
-  async function startsAtFrame(item: Locator, tolerance = 2) {
+  const frame = (width: number) => ({ left: (1280 - width) / 2, right: (1280 + width) / 2 });
+  const teacher = frame(820);
+  const menu = frame(960);
+  async function startsAtFrame(item: Locator, bounds = teacher, tolerance = 2) {
     await expect(item).toBeVisible();
-    expect(Math.abs((await item.boundingBox())!.x - left), item.toString()).toBeLessThanOrEqual(tolerance);
+    expect(Math.abs((await item.boundingBox())!.x - bounds.left), item.toString()).toBeLessThanOrEqual(tolerance);
   }
-  async function spansFrame(first: Locator, last = first, tolerance = 2) {
-    await startsAtFrame(first, tolerance);
+  async function spansFrame(first: Locator, last = first, bounds = teacher, tolerance = 2) {
+    await startsAtFrame(first, bounds, tolerance);
     await expect(last).toBeVisible();
     const box = (await last.boundingBox())!;
-    expect(Math.abs(box.x + box.width - right), last.toString()).toBeLessThanOrEqual(2);
+    expect(Math.abs(box.x + box.width - bounds.right), last.toString()).toBeLessThanOrEqual(2);
   }
-  async function openTab(name: string) {
+  async function openTab(name: string, bounds = teacher) {
     await page.getByRole('tab', { name, exact: true }).click();
-    await startsAtFrame(page.getByRole('heading', { level: 1, name, exact: true }));
+    await startsAtFrame(page.getByRole('heading', { level: 1, name, exact: true }), bounds);
   }
 
   await startsAtFrame(page.getByRole('heading', { level: 1 }));
@@ -178,27 +179,30 @@ test('1280px 교사 여섯 탭의 제목·본문 양끝과 관리 로그아웃�
   await spansFrame(
     page.getByRole('link', { name: '전체 출석' }).locator('..'),
     page.getByRole('link', { name: '이번 주 주보' }).locator('..'),
+    teacher,
     6,
   );
   await openTab('출석');
   await spansFrame(page.getByRole('group', { name: '출석 날짜' }).locator('..'), page.getByRole('button', { name: /은물결/ }));
   await openTab('우리 반');
-  await spansFrame(page.locator('main [data-ink="teacher"]'));
+  await spansFrame(page.locator('main [data-ink]'));
   await spansFrame(page.locator('section').filter({ has: page.getByRole('list', { name: '학생 목록' }) }));
   await openTab('기도');
-  await spansFrame(page.locator('main [data-ink="cover"]'));
+  await spansFrame(page.locator('main [data-ink]'));
   const prayers = page.locator('main section');
   await spansFrame(prayers.first(), prayers.last());
   await openTab('주보');
   await spansFrame(page.getByRole('button', { name: /주일 주보 열기$/ }));
   await spansFrame(page.getByRole('button', { name: '지난 주보' }));
-  await openTab('관리');
+  await openTab('관리', menu);
   const groups = page.getByRole('navigation', { name: '관리 메뉴' }).locator('section');
   await expect(groups).toHaveCount(3);
-  await spansFrame(groups.first(), groups.last());
+  await spansFrame(groups.first(), groups.last(), menu);
+  const tops = await groups.evaluateAll(cards => cards.map(card => card.getBoundingClientRect().top));
+  expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(2);
   const logout = page.getByRole('button', { name: '로그아웃' });
-  await startsAtFrame(logout);
-  await startsAtFrame(logout.locator('svg'));
+  await startsAtFrame(logout, menu);
+  await startsAtFrame(logout.locator('svg'), menu);
 });
 
 test('학생 홈 HTML에 반 문서 ID와 같은 반 친구 이름이 없다', async ({ page }) => {

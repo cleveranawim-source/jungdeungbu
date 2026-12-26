@@ -26,8 +26,8 @@
   .hint { margin-bottom: 8px; }
 }
 @media (min-width: 900px) {
-  .layout { grid-template-columns: minmax(210px,.65fr) minmax(0,1.45fr); gap: 30px; padding-block: 20px; }
-  .controls { position: sticky; top: calc(var(--tabbar-h) + 16px); background: var(--paper); padding: 18px; }
+  .layout { grid-template-columns: 284px minmax(0, 1fr); gap: var(--space-6); padding-block: var(--space-5); }
+  .controls { position: sticky; top: calc(var(--tabbar-h) + 16px); background: var(--paper); padding: var(--space-4); }
 }
 
 @media (width < 900px) {

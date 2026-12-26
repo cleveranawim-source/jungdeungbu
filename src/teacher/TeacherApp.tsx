@@ -365,7 +365,7 @@ function Ready({
   return (
     <Screen
       landscape
-      layout={section ? 'admin' : 'default'}
+      layout={section ? 'admin' : current.key === 'admin' ? 'adminMenu' : 'teacher'}
       title={isHome ? undefined : section?.label ?? current.label}
       tabBar={
         <TabBar

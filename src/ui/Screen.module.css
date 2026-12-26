@@ -39,7 +39,7 @@
   padding-inline: 0;
   padding-top: var(--safe-top);
 }
-.landscape.article { max-width: 820px; }
+.landscape.article { max-width: var(--article-layout-max); }
 .landscape > .head {
   background: transparent;
   color: var(--cover-ink);
@@ -55,6 +55,8 @@
     max-width: var(--page-layout-max);
   }
   .landscape.reading { max-width: 1260px; }
+  .landscape.teacher { max-width: var(--article-layout-max); }
+  .landscape.adminMenu { max-width: var(--admin-menu-max); }
   .landscape.admin { max-width: var(--admin-layout-max); }
 }
 
