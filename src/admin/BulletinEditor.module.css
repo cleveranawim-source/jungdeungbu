@@ -65,8 +65,12 @@
 .previewChoice { padding: 6px 0; gap: 2px 14px; }
 @media (min-width: 1100px) {
   .previewSection { scroll-margin-top: calc(var(--tabbar-h) + 12px); }
-  .previewRead > div:has([data-story]) {
-    height: clamp(184px, 100dvh - var(--preview-surround, 448px) - var(--toast-lift, 0px), 660px);
+  /* 주보 한 장은 길다. 편집 칸 옆에서는 이 칸 안에서만 내려 본다. */
+  .previewRead > [data-bulletin] {
+    max-height: clamp(184px, 100dvh - var(--preview-surround, 448px) - var(--toast-lift, 0px), 660px);
     min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--line-strong);
   }
 }

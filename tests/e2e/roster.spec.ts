@@ -124,7 +124,7 @@ test('초대한 교사는 담당 반으로 들어오고 관리 탭이 없다', a
   await expect(page.getByRole('tab', { name: '관리' })).toHaveCount(0);
   // 관리 주소로 와도 출석 탭으로
   await page.goto('#/t/admin');
-  await expect(page.getByRole('tab', { name: '출석' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: '주보' })).toHaveAttribute('aria-selected', 'true');
 });
 
 test('학생 이름·생일을 고치면 학생 화면에도 새 이름', async ({ page, browser }) => {

@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { rememberScrollOnLink } from '../app/leaveGuard';
 import { studentHref } from '../app/router';
 import { useLoader } from '../app/useLoader';
 import { getSermon, listSermons } from '../data/content';
@@ -14,7 +15,10 @@ import type { Sermon } from '../types';
 import type { StudentTabProps } from './types';
 import s from './SermonTab.module.css';
 
-/** 말씀: 설교 목록 → 상세(제목·본문·요약·내용·적용 질문). 상세는 주소에 날짜(`#/s/토큰/sermon/날짜`). */
+/**
+ * 말씀: 설교 목록 → 상세(제목·본문·요약·내용·적용 질문). 상세는 주소에 날짜(`#/s/토큰/sermon/날짜`).
+ * 탭은 없고 주보의 「오늘 말씀」·「지난 말씀 다시 읽기」에서 들어온다. 그래서 늘 주보로 돌아가는 길을 둔다.
+ */
 export function SermonTab(props: StudentTabProps) {
   const { sub } = props;
   return sub && isDateId(sub) ? <SermonDetail {...props} date={sub} /> : <SermonList {...props} />;
@@ -26,21 +30,32 @@ function SermonList({ token, sundayId }: StudentTabProps) {
     return error ? <LoadError error={error} onRetry={reload} audience="student" /> : <Loading />;
   // 미리 써 둔 다음 주 설교는 그 주가 되면 보인다
   const sermons = data.filter((x) => x.date <= sundayId);
+  const back = (
+    <div className={s.back}>
+      <LinkButton href={studentHref(token)} variant="ghost" size="sm" icon={<Icon name="back" size={18} />}>
+        주보
+      </LinkButton>
+    </div>
+  );
   if (sermons.length === 0) {
     return (
-      <EmptyState icon="sermon" title="아직 올라온 말씀이 없어요">
-        설교 요약이 올라오면 여기서 다시 읽을 수 있어요.
-      </EmptyState>
+      <>
+        {back}
+        <EmptyState icon="sermon" title="아직 올라온 말씀이 없어요">
+          설교 요약이 올라오면 여기서 다시 읽을 수 있어요.
+        </EmptyState>
+      </>
     );
   }
   return (
     <>
+      {back}
       <header className={s.overlook}>
         <h2>말씀을 다시 마음에 담아요</h2>
         <p>주일 말씀을 읽고, 한 주의 삶에 이어 가요.</p>
         <div><InkArt scene="word" /></div>
       </header>
-      <ul className={s.list}>
+      <ul className={s.list} onClickCapture={rememberScrollOnLink}>
         {sermons.map((x) => (
           <li key={x.date}>
             <a className={s.row} href={studentHref(token, 'sermon', x.date)}>
@@ -67,12 +82,10 @@ function SermonDetail({ token, date }: StudentTabProps & { date: string }) {
   const { data, error, reload } = useLoader(useCallback(() => getSermon(db, date), [date]));
   const back = (
     <div className={s.back}>
-      <LinkButton
-        href={studentHref(token, 'sermon')}
-        variant="ghost"
-        size="sm"
-        icon={<Icon name="back" size={18} />}
-      >
+      <LinkButton href={studentHref(token)} variant="ghost" size="sm" icon={<Icon name="back" size={18} />}>
+        주보
+      </LinkButton>
+      <LinkButton href={studentHref(token, 'sermon')} variant="ghost" size="sm" icon={<Icon name="list" size={18} />}>
         말씀 목록
       </LinkButton>
     </div>

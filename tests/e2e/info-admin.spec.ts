@@ -64,9 +64,13 @@ test('관리자가 안내를 저장하면 학생 주보 탭에 보인다', async
   await expect(save).toBeDisabled(); // 저장한 내용이 새 기준
 
   const { page: student } = await openStudent(browser, `#/s/${TOKEN}/bulletin`);
+  // 표어는 주보 맨 위 이름표에, 나머지 안내는 맨 아래에 있다
+  const cover = await storyPage(student, 'cover');
+  await expect(cover).toContainText('함께 지어져 가는 우리');
+  await expect(cover).toContainText('에베소서 2:21-22');
   await storyPage(student, 'info');
   const card = student.locator('section').filter({ has: student.getByRole('heading', { name: '중등부 안내' }) });
-  await expect(card.getByText('함께 지어져 가는 우리')).toBeVisible();
+  await expect(card.getByText('함께 지어져 가는 우리')).toHaveCount(0);
   await card.getByRole('button', { name: /섬기는 분들/ }).click();
   await expect(card.getByText('담당', { exact: true })).toBeVisible();
   await expect(card.getByText('고하람 목사', { exact: true })).toBeVisible();
@@ -345,8 +349,8 @@ test('주소는 두 줄에서 늘고 넓은 화면의 위 메뉴와 아래 저�
   const admin = menu.getByRole('tab', { name: '관리' });
   await admin.focus();
   await admin.press('Home');
-  await expect(menu.getByRole('tab', { name: '홈' })).toHaveAttribute('aria-selected', 'true');
-  const home = menu.getByRole('tab', { name: '홈' });
+  await expect(menu.getByRole('tab', { name: '주보' })).toHaveAttribute('aria-selected', 'true');
+  const home = menu.getByRole('tab', { name: '주보' });
   await expect(home).toBeFocused();
   const nav = page.getByRole('navigation', { name: '교사 메뉴' });
   await page.setViewportSize({ width: 390, height: 800 });

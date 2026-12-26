@@ -105,6 +105,8 @@
   --space-7: 32px;
   --space-8: 48px;
   --gutter: var(--space-4);
+  /* 주보 한 장의 안쪽 여백: 쓰는 자리(주보 container)의 폭을 따른다 */
+  --sheet-pad: clamp(16px, 5.5cqw, 36px);
   --content-max: 640px;
   --article-layout-max: 820px;
   --admin-menu-max: 960px;

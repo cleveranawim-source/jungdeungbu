@@ -1,11 +1,13 @@
 // 해시 라우터. 형식: `#/` 랜딩, `#/s/{token}/{tab?}/{sub?}` 학생(sub = 지난 주보·설교 날짜),
 // `#/t/{tab?}/{sub?}` 교사(sub = 관리 탭 안의 화면).
+// 첫 화면이 주보다: 학생의 home·bulletin, 교사의 탭 없는 주소는 모두 이번 주 주보를 연다.
+// 화면의 탭은 줄었지만(학생: 주보·기도·나) 예전 주소는 계속 받는다.
 import { isToken } from '../lib/token';
 
 export type StudentTab = 'home' | 'bulletin' | 'sermon' | 'prayer' | 'me';
 export const STUDENT_TABS: readonly StudentTab[] = ['home', 'bulletin', 'sermon', 'prayer', 'me'];
 
-export const DEFAULT_TEACHER_TAB = 'home';
+export const DEFAULT_TEACHER_TAB = 'bulletin';
 
 export type Route =
   | { kind: 'landing' }

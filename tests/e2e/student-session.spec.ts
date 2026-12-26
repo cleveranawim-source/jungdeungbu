@@ -124,7 +124,7 @@ test('홈 화면 앱처럼 링크 없이 첫 화면으로 열면 "내 화면 열
   await expect(resume).toBeVisible();
   await resume.click();
   await expect(page).toHaveURL(new RegExp(`#/s/${TOKEN}$`));
-  await expect(page.getByRole('tab', { name: '홈' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: '주보' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByText('김하늘')).toBeVisible();
 
   // "다른 링크로 들어왔어요" 를 누르면 잊는다(다시 불러와도 없음)
@@ -151,7 +151,7 @@ test('닫힌(재발급·비활성) 링크는 첫 화면에서 다시 권하지 �
 
 test('학생 말씀은 읽기만 하면 오프라인에서 저장을 안내하지 않는다', async ({ page, context }) => {
   await page.goto(`#/s/${TOKEN}/sermon`);
-  await expect(page.getByRole('tab', { name: '말씀' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: '주보' })).toHaveAttribute('aria-selected', 'true');
   await context.setOffline(true);
   await expect(page.getByText('지금은 오프라인이에요', { exact: true })).toBeVisible();
   await context.setOffline(false);
@@ -164,8 +164,8 @@ test('전송 대기 중인 기도가 있으면 다른 학생 탭에서도 저장
   await page.getByLabel('기도 제목').fill('함께 기도해 주세요');
   await context.setOffline(true);
   await post.click();
-  await page.getByRole('tab', { name: '홈' }).click();
-  await expect(page.getByRole('tab', { name: '홈' })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('tab', { name: '주보' }).click();
+  await expect(page.getByRole('tab', { name: '주보' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByText('지금은 오프라인이에요. 연결되면 저장돼요', { exact: true })).toBeVisible();
   await context.setOffline(false);
 });

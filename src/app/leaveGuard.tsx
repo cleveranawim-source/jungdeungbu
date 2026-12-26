@@ -102,6 +102,24 @@ export function useTabNavigate(): (href: string) => void {
   }, [api]);
 }
 
+/**
+ * 긴 화면(주보 한 장·우리 반·말씀 목록) 안의 앱 링크를 누를 때: 지금 높이와 누른 링크를 이 주소의 기록에 남긴다.
+ * 뒤로 돌아오면 자료가 다시 도착한 뒤 App 이 그 높이와 초점으로 맞춘다(브라우저 복원은 빈 화면에서 실패한다).
+ * onClickCapture 에 건다.
+ */
+export function rememberScrollOnLink(event: { target: EventTarget | null; button: number; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; altKey: boolean }) {
+  if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  const link = (event.target as Element | null)?.closest?.<HTMLAnchorElement>('a[href^="#/"]');
+  // 새 창으로 여는 링크와 같은 화면 안에서만 움직이는 링크(구역 이동)는 이 화면을 떠나지 않는다
+  if (!link || link.target === '_blank' || link.hash === location.hash) return;
+  // 돌아왔을 때 초점도 이 링크로 되돌린다(키보드·화면 읽기 프로그램이 처음부터 다시 훑지 않게).
+  history.replaceState({ ...history.state, tabScrollY: window.scrollY, tabFocus: link.getAttribute('href') }, '');
+  // 새 화면은 맨 위에서 시작한다(해시 이동은 높이를 그대로 둔다). 이 링크의 목적지로 갔을 때만, 잠깐만 기다린다.
+  const top = () => { if (location.hash === link.hash) window.scrollTo({ top: 0, behavior: 'instant' }); };
+  window.addEventListener('hashchange', top, { once: true });
+  window.setTimeout(() => window.removeEventListener('hashchange', top), 500);
+}
+
 /** <a href> 의 onClick 에: 붙잡혀 있으면 기본 이동을 막고 편집 화면에 묻는다. */
 export function useGuardedLinkClick(): (e: { preventDefault(): void; currentTarget: HTMLAnchorElement }) => void {
   const api = useContext(Ctx);

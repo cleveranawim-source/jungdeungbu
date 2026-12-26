@@ -61,3 +61,30 @@
 .list { counter-reset: member; }
 .list li { counter-increment: member; }
 .row::before { content: counter(member,decimal-leading-zero); display: grid; place-items: center; flex: 0 0 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--community-bg); color: var(--community-ink); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+
+/* 우리 반 한 화면: 반·날짜 → 출석 → 학생 → 기도 제목 */
+.page { display: grid; gap: 14px; padding-block: 4px var(--space-6); min-width: 0; }
+.controls { display: grid; gap: 10px; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+.jumps { display: flex; justify-content: flex-end; margin-block: -8px -10px; }
+.students > div { margin-top: 0; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.block { scroll-margin-top: calc(var(--safe-top) + 12px); padding-top: 6px; min-width: 0; }
+.block:focus-visible { outline: none; }
+.blockTitle { display: inline; font-size: clamp(21px, 5.8vw, 26px); font-weight: 900; letter-spacing: -.04em; background-image: var(--highlight); padding-inline: 4px; }
+.blockHint { margin-top: 8px; color: var(--muted); font-size: var(--text-sm); }
+.block > div { margin-top: 12px; }
+@media (width < 900px) {
+  /* 지난 주일을 보고 있으면 날짜가 화면 위에 붙어 따라온다(이번 주로 잘못 찍지 않게). */
+  .controls[data-past] { display: contents; }
+  .controls[data-past] > :last-child {
+    position: sticky; top: var(--safe-top); z-index: 1;
+    padding-block: var(--space-1); background: var(--paper); border-bottom: 1px solid var(--line);
+  }
+  :global(#root:has(> [role="status"] > div)) .controls[data-past] > :last-child {
+    top: calc(var(--safe-top) + var(--touch-min));
+  }
+  /* 붙어 있는 날짜 줄(약 80px)에 기도 제목 머리가 가려지지 않게 */
+  .page:has(.controls[data-past]) :is(.block, :global(#private-prayers)) { scroll-margin-top: calc(var(--safe-top) + var(--touch-min) + 92px); }
+}
+@media (min-width: 900px) {
+  .block { scroll-margin-top: calc(var(--tabbar-h) + 16px); }
+}

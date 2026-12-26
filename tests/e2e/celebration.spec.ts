@@ -25,7 +25,7 @@ async function seedStudent(streak: number, lastPresent: string | null, birthday:
 
 test.beforeEach(clear);
 
-test('생일은 홈에, 8주 축하는 나의 출석 기록에만 보여요', async ({ page }) => {
+test('생일은 첫 화면에, 8주 축하는 나의 출석 기록에만 보여요', async ({ page }) => {
   await seedStudent(8, SUN, SUN.slice(5));
   await page.goto(`#/s/${TOKEN}`);
   await expect(page.getByText(BIRTHDAY)).toBeVisible();
@@ -42,7 +42,7 @@ test('생일은 홈에, 8주 축하는 나의 출석 기록에만 보여요', as
   await expect(page.getByText('이번 학기에 1번 왔어요')).toBeVisible();
   await expect(page.getByRole('img', { name: `${formatMonthDay(SUN)} 출석, 이번 주`, exact: true })).toBeVisible();
 
-  await page.getByRole('tab', { name: '홈', exact: true }).click();
+  await page.getByRole('tab', { name: '주보', exact: true }).click();
   await expect(page.getByText(BIRTHDAY)).toBeVisible();
   await expect(page.getByText(ACKNOWLEDGEMENT)).toHaveCount(0);
 });
@@ -55,7 +55,8 @@ for (const sample of [
   test(`${sample.label}: 축하를 만들지 않고 학기 기록은 그대로 보여요`, async ({ page }) => {
     await seedStudent(sample.streak, sample.lastPresent, toDateId(addDays(SUNDAY, 10)).slice(5));
     await page.goto(`#/s/${TOKEN}`);
-    await expect(page.getByRole('heading', { name: '오한결, 반가워요' })).toBeVisible();
+    // 주보가 없는 주에는 인사말이 화면 제목이다
+    await expect(page.getByRole('heading', { level: 1, name: /오한결, 반가워요/ })).toBeVisible();
     await expect(page.getByRole('region', { name: '축하해요' })).toHaveCount(0);
     await expect(page.getByText(ACKNOWLEDGEMENT)).toHaveCount(0);
 

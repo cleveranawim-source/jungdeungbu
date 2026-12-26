@@ -4,11 +4,11 @@ import { clear, seed, seedAdmin } from './seed';
 import { loginAsEmu } from './helpers';
 const TOKEN = 'testStudentToken_00091';
 const EMAIL = 'cross-tab-admin@example.com';
-/** 홈의 보호된 반 요약과 출석 명단을 재시도 없이 읽는다. */
+/** 첫 화면(주보)과 「우리 반」의 보호된 출석 명단을 재시도 없이 읽는다. */
 async function expectFirstScreen(teacher: Page): Promise<void> {
-  await expect(teacher.getByRole('link', { name: /전체 출석/ })).toContainText('전체 1명');
+  await expect(teacher.getByRole('heading', { level: 1, name: /반가워요/ })).toBeVisible();
   await expect(teacher.getByText('불러오지 못했어요')).toHaveCount(0);
-  await teacher.getByRole('tab', { name: '출석' }).click();
+  await teacher.getByRole('tab', { name: '우리 반' }).click();
   await expect(teacher.getByRole('button', { name: /서로운/ })).toBeVisible();
   await expect(teacher.getByText('불러오지 못했어요')).toHaveCount(0);
 }

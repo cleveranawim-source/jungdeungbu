@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { withTitle } from '../lib/korean';
 import { isToken } from '../lib/token';
 import { AdminTab } from '../admin/AdminTab';
@@ -20,33 +20,29 @@ import { Icon } from '../ui/icons';
 import { Loading } from '../ui/Loading';
 import { Screen } from '../ui/Screen';
 import { InkArt } from '../ui/InkArt';
-import { HomeTab } from './HomeTab';
-import { createHomePrayerCache } from './homePrayerCache';
-import { AttendanceTab } from './AttendanceTab';
 import { BulletinTab } from './BulletinTab';
 import { ClassTab } from './ClassTab';
-import { TeacherPrayerTab } from './TeacherPrayerTab';
 import type { TeacherTabProps } from './types';
 import s from './TeacherApp.module.css';
 
 export interface TeacherAppProps {
-  /** 주소의 탭(검사 안 된 문자열). 모르는 값·권한 없는 탭이면 출석 */
+  /** 주소의 탭(검사 안 된 문자열). 모르는 값·권한 없는 탭이면 주보 */
   tab: string;
   /** 탭 안의 화면: 관리 `#/t/admin/{화면}`, 우리 반 `#/t/class/{학생 토큰}`, 주보 `#/t/bulletin/{날짜}` */
   sub?: string;
 }
 
-export type TeacherTab = 'home' | 'attendance' | 'class' | 'prayer' | 'bulletin' | 'admin';
+export type TeacherTab = 'bulletin' | 'class' | 'admin';
 
-const ATTENDANCE: TabItem<TeacherTab> = { key: 'attendance', label: '출석', icon: 'attendance' };
+// 첫 화면이 곧 주보다. 출석·학생·기도 제목은 「우리 반」 한 곳에 있다.
+const BULLETIN: TabItem<TeacherTab> = { key: 'bulletin', label: '주보', icon: 'bulletin' };
 const TABS: readonly TabItem<TeacherTab>[] = [
-  { key: 'home', label: '홈', icon: 'home' },
-  ATTENDANCE,
+  BULLETIN,
   { key: 'class', label: '우리 반', icon: 'class' },
-  { key: 'prayer', label: '기도', icon: 'prayer' },
-  { key: 'bulletin', label: '주보', icon: 'bulletin' },
 ];
 const ADMIN_TAB: TabItem<TeacherTab> = { key: 'admin', label: '관리', icon: 'admin' };
+/** 예전 주소(홈·출석·기도)도 지금의 탭으로 이어 준다. */
+const OLD_TABS: Record<string, TeacherTab> = { home: 'bulletin', attendance: 'class', prayer: 'class' };
 
 export function TeacherApp({ tab, sub }: TeacherAppProps) {
   const role = useAuthRole();
@@ -333,16 +329,16 @@ function Ready({
   onProfileChanged(): Promise<void>;
 }) {
   const [unsynced, setUnsynced] = useState(false);
-  const prayerCache = useMemo(createHomePrayerCache, [user.uid, teacher.role]);
   const isAdmin = teacher.role === 'admin';
   const items = isAdmin ? [...TABS, ADMIN_TAB] : TABS;
-  const current = items.find((t) => t.key === tab) ?? ATTENDANCE;
-  const isHome = current.key === 'home';
+  const key = OLD_TABS[tab] ?? tab;
+  const current = items.find((t) => t.key === key) ?? BULLETIN;
+  const isBulletin = current.key === 'bulletin';
   const teacherName = withTitle(teacher.name, teacher.title);
-  const isClassPage = current.key === 'attendance' || (current.key === 'class' && isToken(sub));
+  const isStudentPage = current.key === 'class' && isToken(sub);
   const section = current.key === 'admin' ? findAdminSection(sub) : undefined;
   // "이번 주" = 가장 가까운 주일. 날이 바뀌거나 화면이 다시 보일 때만 다시 계산
-  const { sunday: thisSunday, greeting, sundayLabel } = useChurchDay();
+  const { sunday: thisSunday, sundayLabel } = useChurchDay();
   const props: TeacherTabProps = { uid: user.uid, teacher, thisSunday, sub };
   const navigate = useTabNavigate();
 
@@ -356,29 +352,28 @@ function Ready({
         onProfileChanged={onProfileChanged}
       />
     );
-  else if (isHome) body = <HomeTab name={teacherName} greeting={greeting} sundayLabel={sundayLabel} key={user.uid} {...props} prayerCache={prayerCache} />;
-  else if (current.key === 'attendance') body = <AttendanceTab {...props} />;
-  else if (current.key === 'class') body = <ClassTab {...props} />;
-  else if (current.key === 'bulletin') body = <BulletinTab {...props} />;
-  else body = <TeacherPrayerTab {...props} />;
+  else if (current.key === 'class') body = <ClassTab key={user.uid} {...props} jump={tab === 'prayer' ? 'prayers' : undefined} />;
+  else body = <BulletinTab {...props} name={teacherName} sundayLabel={sundayLabel} />;
 
   return (
     <Screen
       landscape
       layout={section ? 'admin' : current.key === 'admin' ? 'adminMenu' : 'teacher'}
-      title={isHome ? undefined : section?.label ?? current.label}
+      title={isBulletin ? undefined : section?.label ?? current.label}
       tabBar={
         <TabBar
           items={items}
           current={current.key}
           label="교사 메뉴"
-          onChange={(k) => navigate(teacherHref(k))}
+          // 지난 주보·학생 상세에서만 탭을 다시 눌러 처음으로 돌아간다. 관리에서는 쓰던 내용을 잃지 않게 그대로 둔다.
+          reselect={sub !== undefined && current.key !== 'admin'}
+          onChange={(k) => navigate(teacherHref(k === 'bulletin' ? undefined : k))}
         />
       }
     >
       {unsynced && <UnsyncedNotice onSignOut={onSignOut} />}
-      <div className={section ? s.workPage : isClassPage ? s.classPage : s.fullPage}>{body}</div>
-      {(isAdmin ? current.key === 'admin' && !section : isHome) && (
+      <div className={section ? s.workPage : current.key === 'class' ? s.classPage : s.fullPage}>{body}</div>
+      {(isAdmin ? current.key === 'admin' && !section : current.key === 'class' && !isStudentPage) && (
         <footer className={s.footer}>
           <SignOutButton variant="ghost" onSignOut={onSignOut} onUnsynced={() => setUnsynced(true)} />
         </footer>

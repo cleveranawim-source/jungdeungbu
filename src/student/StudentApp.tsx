@@ -13,7 +13,6 @@ import { LoadError } from '../ui/LoadError';
 import { Loading } from '../ui/Loading';
 import { Screen } from '../ui/Screen';
 import { BulletinTab } from './BulletinTab';
-import { HomeTab } from './HomeTab';
 import { MeTab } from './MeTab';
 import { PrayerTab } from './PrayerTab';
 import { SermonTab } from './SermonTab';
@@ -27,13 +26,14 @@ export interface StudentAppProps {
   sub?: string;
 }
 
-const TABS: readonly TabItem<StudentTab>[] = [
-  { key: 'home', label: '홈', icon: 'home' },
+// 첫 화면이 곧 주보다. 예전 주소의 홈·주보·말씀은 모두 주보 탭 아래에 있다.
+type Shown = 'bulletin' | 'prayer' | 'me';
+const TABS: readonly TabItem<Shown>[] = [
   { key: 'bulletin', label: '주보', icon: 'bulletin' },
-  { key: 'sermon', label: '말씀', icon: 'sermon' },
   { key: 'prayer', label: '기도', icon: 'prayer' },
   { key: 'me', label: '나', icon: 'me' },
 ];
+const TAB_HREF: Record<Shown, StudentTab> = { bulletin: 'home', prayer: 'prayer', me: 'me' };
 
 export function StudentApp({ token, tab, sub }: StudentAppProps) {
   // App 이 key={token} 으로 다시 만들므로 토큰이 바뀌면 새로 불러온다
@@ -45,7 +45,7 @@ export function StudentApp({ token, tab, sub }: StudentAppProps) {
   const navigate = useTabNavigate();
   const session = useStudentSession(token, student?.active === true);
   // "이번 주" = 가장 가까운 주일. 날이 바뀌거나 화면이 다시 보일 때만 다시 계산
-  const { sunday: sundayId, greeting, sundayLabel, weekday } = useChurchDay();
+  const { sunday: sundayId, sundayLabel } = useChurchDay();
 
   // 홈 화면 앱(start_url)이 링크를 잃어도 랜딩에서 다시 들어오게 기억한다. 닫힌 링크면 잊는다.
   // 선생님 기기(등록된 교사가 학생 링크를 열어 봄)에서는 기억하지 않는다: 공용 기기에 학생 링크를 남기지 않게.
@@ -74,7 +74,7 @@ export function StudentApp({ token, tab, sub }: StudentAppProps) {
   // 없는 토큰·비활성(재발급된 옛 링크) 모두 같은 안내
   if (student === null || !student.active) return <InvalidLink />;
 
-  const current = TABS.find((t) => t.key === tab) ?? TABS[0];
+  const shown: Shown = tab === 'prayer' || tab === 'me' ? tab : 'bulletin';
   const props: StudentTabProps = {
     student,
     token,
@@ -85,28 +85,32 @@ export function StudentApp({ token, tab, sub }: StudentAppProps) {
     sessionState: session.state,
     retrySession: session.retry,
   };
+  // 'read'(예전 넘겨 보기 주소)는 날짜가 아니므로 이번 주 주보로 열린다.
+  const bulletin = <BulletinTab sundayLabel={sundayLabel} {...props} />;
   const body: Record<StudentTab, ReactNode> = {
-    home: <HomeTab greeting={greeting} sundayLabel={sundayLabel} weekday={weekday} {...props} />,
-    bulletin: <BulletinTab {...props} />,
+    home: bulletin,
+    bulletin,
     sermon: <SermonTab {...props} />,
     prayer: <PrayerTab {...props} />,
     me: <MeTab {...props} />,
   };
+  const title: Partial<Record<StudentTab, string>> = { sermon: '말씀', prayer: '기도', me: '나' };
   return (
     <Screen
-      title={current.key === 'home' ? undefined : current.label}
+      title={title[tab]}
       landscape
-      layout={current.key === 'home' ? 'reading' : current.key === 'me' ? 'default' : 'article'}
+      layout={tab === 'me' ? 'default' : 'article'}
       tabBar={
         <TabBar
           items={TABS}
-          current={current.key}
-          onChange={(k) => navigate(studentHref(token, k))}
+          current={shown}
+          reselect={tab === 'sermon' || (shown === 'bulletin' && sub !== undefined)}
+          onChange={(k) => navigate(studentHref(token, TAB_HREF[k]))}
           label="학생 메뉴"
         />
       }
     >
-      {body[current.key]}
+      {body[tab]}
     </Screen>
   );
 }

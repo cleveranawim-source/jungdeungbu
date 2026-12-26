@@ -18,10 +18,12 @@ export interface TabBarProps<K extends string = string> {
   onChange(key: K): void;
   /** 화면 읽기용 이름. 기본 "메뉴" */
   label?: string;
+  /** 고른 탭 아래의 다른 화면(지난 주보·말씀 등)에 있으면 true: 같은 탭을 다시 눌러 탭의 처음으로 간다. */
+  reselect?: boolean;
 }
 
 /** 하단 고정 탭 바. 하단 안전 영역을 비우고 각 탭은 최소 44px로 둔다. */
-export function TabBar<K extends string>({ items, current, onChange, label = '메뉴' }: TabBarProps<K>) {
+export function TabBar<K extends string>({ items, current, onChange, label = '메뉴', reselect = false }: TabBarProps<K>) {
   const online = useOnline();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -52,7 +54,7 @@ export function TabBar<K extends string>({ items, current, onChange, label = '�
               className={s.tab}
               aria-selected={selected}
               tabIndex={selected ? 0 : -1}
-              onClick={() => { if (!selected) onChange(it.key); }}
+              onClick={() => { if (!selected || reselect) onChange(it.key); }}
               onKeyDown={(e) => onKeyDown(e, i)}
             >
               <span className={s.icon} aria-hidden="true"><TabIcon name={it.icon} selected={selected} /></span>

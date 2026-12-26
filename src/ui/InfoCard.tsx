@@ -6,15 +6,18 @@ import { PlaceInfo, PhoneLink } from './PlaceInfo';
 import { Disclosure } from './Disclosure';
 import s from './InfoCard.module.css';
 
-/** 개인 안내는 준비된 members 에서만 그려요. 공개 안내만으로도 완결된 구성이에요. */
-export function InfoCard({ info, members }: { info: ChurchInfo; members: MemberInfo | null }) {
+/**
+ * 개인 안내는 준비된 members 에서만 그려요. 공개 안내만으로도 완결된 구성이에요.
+ * 주보 머리에 표어를 이미 실었으면 showMotto 를 끄고, 남는 내용이 없으면 아무것도 그리지 않아요.
+ */
+export function InfoCard({ info, members, showMotto = true }: { info: ChurchInfo; members: MemberInfo | null; showMotto?: boolean }) {
   const { motto } = info;
-  const hasMotto = Boolean(motto.title || motto.subtitle || motto.verse);
+  const hasMotto = showMotto && Boolean(motto.title || motto.subtitle || motto.verse);
   const { people, teams } = groupServants(members?.servants ?? []);
   const servants = [...people, ...teams];
   const contacts = (members?.contacts ?? []).filter((c) => c && (c.label || c.phone));
   const etiquette = (info.etiquette ?? []).filter(Boolean);
-  if (!hasInfoContent(info, members)) return null;
+  if (!hasInfoContent(showMotto ? info : { ...info, motto: { title: '', subtitle: '', verse: '', ref: '' } }, members)) return null;
   return (
     <section className={s.card} id="church-info" tabIndex={-1} aria-labelledby="info-heading">
       <h2 className={s.heading} id="info-heading">
@@ -26,7 +29,7 @@ export function InfoCard({ info, members }: { info: ChurchInfo; members: MemberI
             {motto.title && <p className={s.motto}>{motto.title}</p>}
             {motto.subtitle && <p className={s.subtitle}>{motto.subtitle}</p>}
           </div>
-          {motto.verse && (
+          {motto.verse?.trim() && (
             <Disclosure title="올해 표어 말씀" tone="cover">
               <p className={s.verse}>
                 {motto.verse}

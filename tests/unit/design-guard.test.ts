@@ -37,7 +37,7 @@ function rule(path: string, selector: string): string {
 }
 
 test('주보의 구역 제목(예배 순서·찬양 등)은 프리텐다드', () => {
-  expect(rule('src/ui/StoryReader.module.css', '.title')).toContain('var(--font-display)');
+  expect(rule('src/ui/BulletinView.module.css', '.title')).toContain('var(--font-display)');
 });
 
 test('제목 안의 숫자 세기는 프리텐다드(누를 때 폭이 흔들리지 않게)', () => {
@@ -63,7 +63,6 @@ test('표지·홈·입구는 장면별 원화를 쓰고 이전 그림·글꼴은
   }
   expect(readFileSync('src/app/Landing.tsx','utf8')).toContain('<InkArt scene="home"');
   expect(hits(src.filter(p => /\.(css|tsx?)$/.test(p)), /\bAtlas\b|--map-/)).toEqual([]);
-  expect(readFileSync('src/student/Notebook.tsx', 'utf8')).toContain('<InkArt scene="home"');
   expect(readFileSync('src/ui/BulletinView.tsx', 'utf8')).toContain('<InkArt scene="cover"');
   expect(existsSync('src/ui/SundayPath.tsx')).toBe(false);
   expect(existsSync('src/assets/walking-together')).toBe(false);
@@ -75,7 +74,6 @@ test('표지·소식·축하의 글자와 면은 지정한 색 쌍으로 쓴다'
   expect(rule('src/ui/NewsSection.module.css', '.heading')).toContain('var(--section-ink)');
   expect(rule('src/ui/NewsSection.module.css', '.heading')).toContain('var(--section-bg)');
   expect(rule('src/ui/BulletinView.module.css', '.community')).toContain('var(--community-ink)');
-  expect(readFileSync('src/ui/StoryReader.module.css', 'utf8')).toMatch(/data-story="cover"[^}]+--cover-bg[^}]+--cover-ink/);
 });
 
 test('모든 모듈 CSS가 선언된 토큰만 참조한다', () => {
@@ -92,13 +90,10 @@ test('모든 모듈 CSS가 선언된 토큰만 참조한다', () => {
 });
 
 
-test('새 구역 머리와 안내는 배경에 맞는 글자색을 쓴다', () => {
+test('새 구역 머리는 배경에 맞는 글자색을 쓴다', () => {
   const card = readFileSync('src/ui/Card.module.css', 'utf8');
-  const intro = readFileSync('src/ui/PageIntro.module.css', 'utf8');
-  for (const css of [card,intro]) {
-    expect(css).toMatch(/background:\s*var\(--community-bg\);\s*color:\s*var\(--community-ink\)/);
-    expect(css).toMatch(/background:\s*var\(--section-soft\);\s*color:\s*var\(--section-soft-ink\)/);
-  }
+  expect(card).toMatch(/background:\s*var\(--community-bg\);\s*color:\s*var\(--community-ink\)/);
+  expect(card).toMatch(/background:\s*var\(--section-soft\);\s*color:\s*var\(--section-soft-ink\)/);
 });
 test('화면에는 자물쇠 아이콘을 쓰지 않는다', () => {
   expect(hits(src.filter(p => p.endsWith('.tsx')), /name=["']lock["']/)).toEqual([]);

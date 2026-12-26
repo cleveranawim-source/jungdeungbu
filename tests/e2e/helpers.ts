@@ -72,23 +72,27 @@ export async function expectAnonymousStudent(page: Page): Promise<void> {
   await expect(page.getByText('선생님 계정으로 로그인된 기기예요')).toHaveCount(0);
 }
 
-/** 주보의 실제 버튼으로 한 장씩 이동해 해당 내용을 검사한다. */
-export async function storyPage(page: Page, target: string) {
-  const stage = page.locator('[data-story]:visible');
-  const launcher = page.getByRole('button', { name: /주일 주보 열기$/ });
-  await expect(stage.or(launcher).first()).toBeVisible();
-  if (!await stage.count()) await launcher.click();
-  await expect(stage).toBeVisible();
-  const order = ['cover','order','word','news','servers','attendance','people','info'];
-  for (let i = 0; i < order.length; i++) {
-    const current = await stage.getAttribute('data-story');
-    if (current === target) return;
-    const forward = order.indexOf(current!) < order.indexOf(target);
-    await stage.getByRole('button', { name: forward ? '다음 장' : '이전 장' }).click();
-  }
-  await expect(stage).toHaveAttribute('data-story', target);
+/** 「우리 반」의 접어 둔 학생 목록을 편다(이미 펴져 있으면 그대로). */
+export async function openRoster(page: Page): Promise<void> {
+  const toggle = page.getByRole('button', { name: /학생 자세히/ });
+  await expect(toggle).toBeVisible();
+  if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
 }
 
+/**
+ * 주보는 한 장으로 이어져 있다. 보려는 구역(cover·order·word·news·servers·attendance·people·info)이
+ * 화면에 들어오게 내려가 그 구역을 돌려준다.
+ */
+export async function storyPage(page: Page, target: string) {
+  const sheet = page.locator('[data-bulletin]:visible');
+  await expect(sheet).toBeVisible();
+  const part = sheet.locator(`[data-part="${target}"]`);
+  await expect(part).toBeVisible();
+  await part.scrollIntoViewIfNeeded();
+  return part;
+}
+
+/** 한 장 주보에는 닫을 것이 없다: 맨 위로 돌아간다. */
 export async function closeStory(page: Page) {
-  await page.getByRole('button', { name: '주보 닫기' }).click();
+  await page.evaluate(() => window.scrollTo(0, 0));
 }

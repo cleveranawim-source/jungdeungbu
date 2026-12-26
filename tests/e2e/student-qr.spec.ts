@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { doc, writeBatch } from 'firebase/firestore';
 import { encode } from 'uqr';
 import { clear, seed, seedAdmin } from './seed';
-import { closeStudents, loginAsEmu, openStudent } from './helpers';
+import { closeStudents, loginAsEmu, openRoster, openStudent } from './helpers';
 
 const teacher = 'qr-teacher@example.com';
 const admin = 'qr-admin@example.com';
@@ -40,6 +40,7 @@ async function roster(page: Page) {
 test('우리 반을 차례로 보여 주고 QR과 같은 주소로 학생이 입장한다', async ({ page, browser }) => {
   await loginAsEmu(page, teacher, '라봄');
   await page.getByRole('tab', { name: '우리 반' }).click();
+  await openRoster(page);
   await page.getByRole('link', { name: names[0] }).click();
   const trigger = page.getByRole('button', { name: 'QR 보여 주기' });
   const href = await page.getByLabel('학생 링크', { exact: true }).inputValue();

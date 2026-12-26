@@ -1,5 +1,3 @@
-.layout { display: grid; gap: 12px; align-items: start; }
-.controls { display: grid; gap: 10px; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
 .roll { min-width: 0; }
 .head { display: flex; flex-direction: row-reverse; align-items: baseline; justify-content: space-between; gap: 12px; }
 .count { font-family: var(--font-body); font-size: var(--text-md); font-weight: 620; font-variant-numeric: tabular-nums; }
@@ -21,24 +19,10 @@
 .state { margin-left: auto; min-width: 60px; padding: 3px; justify-content: center; font-weight: 800; font-size: var(--text-sm); }
 .student[aria-pressed='true'] .state { background: var(--ink); color: var(--paper); rotate: -3deg; }
 @media (max-height: 720px) {
-  .layout, .grid { gap: 5px; }
+  .grid { gap: 5px; }
   .student { min-height: 50px; }
   .hint { margin-bottom: 8px; }
 }
-@media (min-width: 900px) {
-  .layout { grid-template-columns: 284px minmax(0, 1fr); gap: var(--space-6); padding-block: var(--space-5); }
-  .controls { position: sticky; top: calc(var(--tabbar-h) + 16px); background: var(--paper); padding: var(--space-4); }
-}
-
-@media (width < 900px) {
-  /* 지난 주일에는 날짜만 남기고 반 선택기는 목록과 함께 스크롤한다. */
-  .controls[data-past] { display: contents; }
-  .controls[data-past] > :first-child {
-    position: sticky; top: var(--safe-top); z-index: 1;
-    padding-block: var(--space-1); background: var(--paper); border-bottom: 1px solid var(--line);
-  }
-  :global(#root:has(> [role="status"] > div)) .controls[data-past] > :first-child {
-    top: calc(var(--safe-top) + var(--touch-min));
-  }
-  .controls[data-past] ~ .roll .student { scroll-margin-top: calc(var(--safe-top) + 100px); }
+@media (min-width: 700px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

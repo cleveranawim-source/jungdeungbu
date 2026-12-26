@@ -1,5 +1,4 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
 import { OfflineBar } from './OfflineBar';
 import { Icon } from '../ui/icons';
 import s from './Toast.module.css';
@@ -9,7 +8,6 @@ export type ToastKind = 'info' | 'error';
 interface ToastApi {
   /** 화면을 옮겨도 진행 중인 저장은 완료되거나 실패할 때까지 센다. */
   trackWrite<T>(write: Promise<T>): Promise<T>;
-  setStoryHost(host: HTMLElement | null): void;
   show(message: string, kind?: ToastKind): void;
 }
 
@@ -22,7 +20,6 @@ const MAX = 3;
 const Ctx = createContext<ToastApi | null>(null);
 
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [host, setStoryHost] = useState<HTMLElement | null>(null);
   const [writes, setWrites] = useState(0);
   const trackWrite = useCallback(<T,>(write: Promise<T>) => {
     setWrites(n => n + 1);
@@ -55,7 +52,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     return () => { t.forEach(clearTimeout); t.clear(); };
   }, []);
 
-  const api = useMemo(() => ({ show, setStoryHost, trackWrite }), [show, trackWrite]);
+  const api = useMemo(() => ({ show, trackWrite }), [show, trackWrite]);
 
   const notifications = (
     <>
@@ -78,7 +75,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   return (
     <Ctx.Provider value={api}>
-      {host ? createPortal(notifications, host) : notifications}
+      {notifications}
       {children}
     </Ctx.Provider>
   );
