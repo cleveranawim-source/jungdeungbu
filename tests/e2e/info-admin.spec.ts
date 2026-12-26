@@ -157,7 +157,7 @@ test('요약 줄을 펼쳐 고친 내용은 접어도 남고 전체 저장·새�
     contacts: [{ label: '고하람', phone: '010-0000-0000' }],
   }));
   await openInfoAdmin(page);
-  const servants = page.getByRole('group', { name: '찬양팀 · 학생임원 · 팀장', exact: true });
+  const servants = page.getByRole('group', { name: '학생임원 및 팀장', exact: true });
   const contacts = page.getByRole('group', { name: '연락처', exact: true });
   const summary = servants.getByRole('button', { name: /합창.*고하람/ });
   await expect(summary).toHaveAttribute('aria-expanded', 'false');
@@ -437,7 +437,7 @@ test('옛 안내를 두 표로 편집해 종이 주보와 학생 안내에 같�
   await openInfoAdmin(page);
   const save = page.getByRole('button', { name: '모든 주보에 반영', exact: true });
   const people = page.getByRole('group', { name: '섬기는 분들', exact: true });
-  const teams = page.getByRole('group', { name: '찬양팀 · 학생임원 · 팀장', exact: true });
+  const teams = page.getByRole('group', { name: '학생임원 및 팀장', exact: true });
   await expect(people.getByRole('listitem')).toHaveCount(3);
   await expect(teams.getByRole('listitem')).toHaveCount(1);
   await expect(save).toBeDisabled();
@@ -458,7 +458,7 @@ test('옛 안내를 두 표로 편집해 종이 주보와 학생 안내에 같�
   await people.getByRole('button', { name: /연주팀.*최나래/ }).click();
   await people.getByRole('button', { name: '아래 표로 옮기기' }).click();
   await expect(teams.getByRole('button', { name: /연주팀.*최나래/ })).toBeVisible();
-  await expect(cover).toContainText(/홍솔빛.*찬양팀 · 학생임원 · 팀장.*최나래/);
+  await expect(cover).toContainText(/홍솔빛.*학생임원 및 팀장.*최나래/);
   await teams.getByRole('button', { name: '한 줄 추가' }).click();
   await teams.getByLabel('3번 팀·모임').fill('환영팀');
   await teams.getByLabel('3번 이름들').fill('송가람, 오바다');
@@ -490,7 +490,7 @@ test('옛 안내를 두 표로 편집해 종이 주보와 학생 안내에 같�
   await expect(save).toBeDisabled();
   await expect(people.getByRole('listitem')).toHaveCount(1);
   await expect(teams.getByRole('listitem').last()).toContainText('최나래');
-  const table = /섬기는 분들.*홍솔빛.*찬양팀 · 학생임원 · 팀장.*정구름.*최나래.*송가람/;
+  const table = /섬기는 분들.*홍솔빛.*학생임원 및 팀장.*정구름.*최나래.*송가람/;
   await expect(cover).toContainText(table);
   await page.getByRole('link', { name: '관리 메뉴' }).click();
   await page.getByRole('link', { name: /^주보 작성/ }).click();

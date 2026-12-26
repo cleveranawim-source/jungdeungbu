@@ -44,7 +44,8 @@ test('섬기는 분들은 1~12명을 가로로 3칸씩 채우고 팀은 왼쪽 �
     const people = Array.from({ length: count }, () => ({ role: '담당', names: '고하늘 선생님' }));
     const { rows, columns } = servantsTables(people);
     expect(rows).toHaveLength(Math.ceil(count / 3));
-    expect(rows.flat()).toHaveLength(count);
+    expect(rows.every((row) => !row.wide)).toBe(true);
+    expect(rows.flatMap((row) => row.cells)).toHaveLength(count);
     expect(columns).toEqual([]);
   }
   const { rows, columns } = servantsTables(['·', ',', '/', ' · ', ' / '].map((sep, i) => ({
@@ -53,6 +54,20 @@ test('섬기는 분들은 1~12명을 가로로 3칸씩 채우고 팀은 왼쪽 �
   expect(rows).toEqual([]);
   expect(columns.map((c) => c.role)).toEqual(['0', '3', '1', '4', '2']);
   for (const entry of columns) expect(entry.names).toEqual(['가나비', '도하늘']);
+});
+
+test('위 표에 여러 분을 적은 줄은 적은 자리에서 한 줄 전체를 쓰고 앞뒤 줄은 다시 세 칸씩 채운다', () => {
+  const one = (role: string) => ({ role, names: '고하늘 선생님', group: 'people' as const });
+  const { rows, columns } = servantsTables([
+    one('담당'), one('부장'), one('부감'), one('총무'),
+    { role: '찬양팀', names: '도나비 선생님 · 가나비, 안다솜', group: 'people' },
+    one('서기'), one('회계'),
+  ]);
+  expect(rows.map((row) => [row.wide, row.cells.map((c) => c.role).join()])).toEqual([
+    [false, '담당,부장,부감'], [false, '총무'], [true, '찬양팀'], [false, '서기,회계'],
+  ]);
+  expect(rows[2].cells[0].names).toEqual(['도나비 선생님', '가나비', '안다솜']);
+  expect(columns).toEqual([]);
 });
 
 test('예물 이름은 쉼표와 줄바꿈으로 나눈다. 띄어쓰기와 동명이인은 그대로 둔다', () => {

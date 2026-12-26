@@ -20,18 +20,28 @@ function split(text: string, separator: RegExp) {
 
 export const offeringNames = (text: string) => split(text, /[,\r\n]/);
 
+type ServantCell = { role: string; names: string[] };
+export type ServantRow = { wide: boolean; cells: ServantCell[] };
+
 export function servantsTables(servants: MemberInfo['servants']) {
   const groups = groupServants(servants);
-  // 위 표는 한 칸에 입력한 이름 전체를 보존한다. 아래 표는 한 명이어도 해당 단에 둔다.
-  const people = groups.people.map(({ role, names }) => ({ role, names: [names.trim()] }));
   const teams = groups.teams.map(({ role, names }) => ({ role, names: split(names, /[·,/\r\n]/) }));
   const half = Math.ceil(teams.length / 2);
   const left = teams.slice(0, half);
   const right = teams.slice(half);
+  // 위 표는 적은 순서대로 가로 세 칸씩 채운다. 여러 분을 적은 줄(찬양팀 등)은 그 자리에서 한 줄 전체를 쓴다.
+  const rows: ServantRow[] = [];
+  for (const { role, names } of groups.people) {
+    const list = split(names, /[·,/\r\n]/);
+    const last = rows.at(-1);
+    if (list.length > 1) rows.push({ wide: true, cells: [{ role, names: list }] });
+    // 한 분인 줄은 한 칸에 입력한 이름 전체를 보존한다.
+    else if (last && !last.wide && last.cells.length < 3) last.cells.push({ role, names: [names.trim()] });
+    else rows.push({ wide: false, cells: [{ role, names: [names.trim()] }] });
+  }
   return {
-    // 위 표는 가로로 세 칸씩, 아래 표는 왼쪽 단을 먼저 채운다.
-    rows: Array.from({ length: Math.ceil(people.length / 3) }, (_, i) =>
-      people.slice(i * 3, i * 3 + 3)),
+    rows,
+    // 아래 표는 왼쪽 단을 먼저 채운다. 한 명이어도 해당 단에 둔다.
     columns: left.flatMap((team, i) => right[i] ? [team, right[i]] : [team]),
   };
 }
