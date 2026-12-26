@@ -30,13 +30,13 @@ export interface ScreenProps {
   actions?: ReactNode;
   /** 하단 탭 바(<TabBar />). 넣으면 내용이 탭 바 뒤로 숨지 않게 아래 여백이 늘어난다. */
   tabBar?: ReactNode;
-  /** 홈·주보처럼 읽기 면과 보조 소식을 나란히 놓는 화면만 넓혀요. */
+  /** 탭 화면은 기본 틀에서 학생 홈(reading)·읽기 면(article)·관리 하위 화면(admin)만 폭을 달리해요. */
   layout?: 'default' | 'reading' | 'article' | 'admin';
   landscape?: boolean;
   children?: ReactNode;
 }
 
-/** 기본 640px, 읽기 화면은 넓을 때 1080px. 안전 영역과 탭 바 여백을 마련해요. */
+/** 제목과 본문의 폭을 맞추고 안전 영역과 탭 바 여백을 마련해요. */
 export function Screen({ title, sub, actions, tabBar, layout = 'default', landscape, children }: ScreenProps) {
   const wide = useSyncExternalStore(subscribeMenu, menuAtTop);
   const restoreFocus = useRef(false);

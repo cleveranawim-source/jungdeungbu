@@ -81,7 +81,12 @@
 .loginPage [data-ink] { height: 170px; background: var(--sky); }
 .loginPage p { background: var(--community-bg); color: var(--community-ink); padding: var(--space-4); }
 .fullPage { min-width: 0; }
-.classPage, .workPage { width: 100%; max-width: 1060px; margin-inline: auto; padding: 0 clamp(14px,3vw,28px) 24px; }
-.workPage { max-width: var(--admin-layout-max); }
+.classPage, .workPage { padding-bottom: var(--space-6); }
 .classPage > *, .fullPage > *, .workPage > * { min-width: 0; }
 .classPage :where(section, article) { border-radius: 0; }
+@media (width < 900px) {
+  .classPage, .workPage { padding-inline: clamp(14px,3vw,28px); }
+}
+@media (min-width: 900px) {
+  .footer > button { padding-inline-start: 0; border-inline-start: 0; }
+}

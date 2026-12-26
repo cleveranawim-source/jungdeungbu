@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { doc, setDoc, Timestamp } from 'firebase/firestore';
 import { addDays, formatMonthDay, nearestSunday, toDateId } from '../../src/lib/dates';
 import { loginAsEmu } from './helpers';
@@ -142,6 +142,63 @@ test('세 반을 보는 관리자는 첫 화면에서 전체 출석·입력한 �
     expect(box!.width).toBeGreaterThanOrEqual(44);
     expect(box!.height).toBeGreaterThanOrEqual(44);
   }
+});
+
+test('1280px 교사 여섯 탭의 제목·본문 양끝과 관리 로그아웃이 같은 틀에 맞는다', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 844 });
+  await seed(async db => {
+    await setDoc(doc(db, 'invites', email), { name: '관리자', role: 'admin', classIds: [] });
+    await setDoc(doc(db, 'classes/classA'), { name: '새싹반', order: 1, grade: 1 });
+    for (const date of [sunday, toDateId(addDays(nearestSunday(new Date()), -7))]) {
+      await setDoc(doc(db, 'bulletins', date), { date, published: true });
+    }
+  });
+  await loginAsEmu(page, email, '관리자');
+  await page.evaluate(() => document.fonts.ready);
+
+  const left = (1280 - 1060) / 2;
+  const right = 1280 - left;
+  async function startsAtFrame(item: Locator, tolerance = 2) {
+    await expect(item).toBeVisible();
+    expect(Math.abs((await item.boundingBox())!.x - left), item.toString()).toBeLessThanOrEqual(tolerance);
+  }
+  async function spansFrame(first: Locator, last = first, tolerance = 2) {
+    await startsAtFrame(first, tolerance);
+    await expect(last).toBeVisible();
+    const box = (await last.boundingBox())!;
+    expect(Math.abs(box.x + box.width - right), last.toString()).toBeLessThanOrEqual(2);
+  }
+  async function openTab(name: string) {
+    await page.getByRole('tab', { name, exact: true }).click();
+    await startsAtFrame(page.getByRole('heading', { level: 1, name, exact: true }));
+  }
+
+  await startsAtFrame(page.getByRole('heading', { level: 1 }));
+  // 홈은 종이가 1도 기울어 왼쪽 위 모서리만 약 4px 더 나온다.
+  await spansFrame(
+    page.getByRole('link', { name: '전체 출석' }).locator('..'),
+    page.getByRole('link', { name: '이번 주 주보' }).locator('..'),
+    6,
+  );
+  await openTab('출석');
+  await spansFrame(page.getByRole('group', { name: '출석 날짜' }).locator('..'), page.getByRole('button', { name: /은물결/ }));
+  await openTab('우리 반');
+  await spansFrame(page.locator('main [data-ink="teacher"]'));
+  await spansFrame(page.locator('section').filter({ has: page.getByRole('list', { name: '학생 목록' }) }));
+  await openTab('기도');
+  await spansFrame(page.locator('main [data-ink="cover"]'));
+  const prayers = page.locator('main section');
+  await spansFrame(prayers.first(), prayers.last());
+  await openTab('주보');
+  await spansFrame(page.getByRole('button', { name: /주일 주보 열기$/ }));
+  await spansFrame(page.getByRole('button', { name: '지난 주보' }));
+  await openTab('관리');
+  const groups = page.getByRole('navigation', { name: '관리 메뉴' }).locator('section');
+  await expect(groups).toHaveCount(3);
+  await spansFrame(groups.first(), groups.last());
+  const logout = page.getByRole('button', { name: '로그아웃' });
+  await startsAtFrame(logout);
+  await startsAtFrame(logout.locator('svg'));
 });
 
 test('학생 홈 HTML에 반 문서 ID와 같은 반 친구 이름이 없다', async ({ page }) => {

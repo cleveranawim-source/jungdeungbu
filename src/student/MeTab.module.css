@@ -16,7 +16,7 @@
 .acknowledgement, .count { font-size: var(--text-sm); color: var(--muted); }
 .summary { display: grid; align-content: start; gap: var(--space-2); }
 @media (min-width: 900px) {
-  .me, .semester { padding-inline: max(24px, calc((100% - 1060px) / 2)); }
+  .me, .semester { padding-inline: var(--space-6); }
   .me { display: flex; align-items: baseline; gap: var(--space-7); }
   .facts { margin: 0; }
   .semester { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr); padding-block: var(--space-7); }

@@ -92,6 +92,7 @@
   --space-8: 48px;
   --gutter: var(--space-4);
   --content-max: 640px;
+  --page-layout-max: 1060px;
   --reading-layout-max: 1080px;
   --admin-layout-max: 1248px;
   --radius-sm: 3px;
