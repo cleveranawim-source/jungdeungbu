@@ -308,3 +308,33 @@ test('다시 불러온 반 목록에서 선택한 반이 없어지면 선택 칸
   await expect(page.getByRole('combobox', { name: '반', exact: true }).locator('option:checked')).toHaveText('2반');
   for (const id of ['removedClass', 'remainingClass']) expect(await page.locator('body').innerHTML()).not.toContain(id);
 });
+
+test('작은 화면의 추가 바로가기와 마지막 학생을 펼쳤을 때 첫 입력칸 위치', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await seed(async db => {
+    await setDoc(doc(db, 'classes', 'groupA'), { name: '1반', grade: 1, order: 1 });
+    for (let i = 0; i < 12; i++) {
+      await setDoc(doc(db, 'students', 'mobileStudent' + String(i).padStart(9, '0')), {
+        name: '견본' + i, classId: 'groupA', birthday: null, active: true, streak: 0, lastPresent: null,
+      });
+    }
+  });
+  await loginAsEmu(page, ADMIN, '관리자');
+  await page.goto('#/t/admin/classes');
+  await page.getByRole('link', { name: '새 반으로 이동' }).click();
+  await expect(page.getByRole('form', { name: '새 반' })).toBeFocused();
+  await page.getByRole('link', { name: '초대 양식으로 이동' }).click();
+  await expect(page.getByRole('form', { name: '선생님 초대' })).toBeFocused();
+  await page.goto('#/t/admin/roster');
+  const last = page.getByRole('list', { name: '학생 목록' }).locator('button[aria-expanded]').last();
+  await last.evaluate(el => el.scrollIntoView({ block: 'end' }));
+  await last.focus();
+  await last.press('Enter');
+  await expect(last).toBeFocused();
+  const name = page.getByRole('form', { name: /정보 고치기/ }).getByLabel('이름');
+  await expect(name).toBeInViewport({ ratio: 1 });
+  const box = (await name.boundingBox())!;
+  expect(box.y + box.height).toBeLessThan((await page.getByRole('navigation').boundingBox())!.y);
+  await page.getByRole('link', { name: '학생 등록으로 이동' }).click();
+  await expect(page.locator('#new-student')).toBeFocused();
+});

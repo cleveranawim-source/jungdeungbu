@@ -26,7 +26,7 @@ export interface AttendanceMarks {
  * 저장이 거절되면(permission-denied 등) 마지막으로 서버가 받은 값으로 되돌리고 오류 토스트.
  */
 export function useAttendanceMarks(uid: string): AttendanceMarks {
-  const { show } = useToast();
+  const { show, trackWrite } = useToast();
   const [shownMap, setShownMap] = useState<ReadonlyMap<Key, boolean>>(new Map());
   const [pendingSet, setPendingSet] = useState<ReadonlySet<Key>>(new Set());
   const [streaks, setStreaks] = useState<ReadonlyMap<string, StreakInfo>>(new Map());
@@ -46,7 +46,8 @@ export function useAttendanceMarks(uid: string): AttendanceMarks {
     const want = desired.current.get(key)!;
     inflight.current.add(key);
     setPending(key, true);
-    setAttendance(db, uid, token, dateId, want).then(
+    // 출석 저장은 과거 기록 조회부터 시작하므로 Firestore 대기열에 들어가기 전에도 안내한다.
+    trackWrite(setAttendance(db, uid, token, dateId, want)).then(
       (res) => {
         confirmed.current.set(key, want);
         if (res) setStreaks((m) => new Map(m).set(token, res));
@@ -63,7 +64,7 @@ export function useAttendanceMarks(uid: string): AttendanceMarks {
         show(describeError(e), 'error');
       },
     );
-  }, [uid, show]);
+  }, [uid, show, trackWrite]);
 
   const toggle = useCallback((dateId: string, token: string, shown: boolean) => {
     const key = keyOf(dateId, token);

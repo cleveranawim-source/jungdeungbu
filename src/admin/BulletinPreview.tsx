@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BULLETIN_BRAND } from '../app/brand';
 import type { Announcement, ChurchInfo, MemberInfo, Sermon, WithId } from '../types';
 import { BulletinView } from '../ui/BulletinView';
@@ -26,10 +26,34 @@ export function BulletinPreview({
     // 열기를 누른 그 렌더에만 초점을 요청한다. 이후 입력 오류가 풀릴 때 편집 초점을 빼앗지 않는다.
     if (focusOnOpen) setFocusOnOpen(false);
   }, [focusOnOpen]);
+  const reader = useRef<HTMLDivElement>(null);
+  // 머리와 범위 선택의 실제 높이, 고정되기 전후 위치를 반영한다. 세로 스크롤은 주보 본문에만 둔다.
+  useLayoutEffect(() => {
+    const el = reader.current;
+    if (!el) return;
+    const section = el.closest('section')!;
+    const measure = () => {
+      const rect = el.getBoundingClientRect();
+      // 본문 아래의 관리 줄과 안쪽 여백도 실제 크기로 뺀다.
+      const below = section.getBoundingClientRect().bottom - rect.bottom;
+      const used = Math.ceil(Math.max(rect.top, 0) + below);
+      el.style.setProperty('--preview-surround', `${used}px`);
+    };
+    const resize = new ResizeObserver(measure);
+    resize.observe(section);
+    window.addEventListener('scroll', measure);
+    window.addEventListener('resize', measure);
+    measure();
+    return () => {
+      resize.disconnect();
+      window.removeEventListener('scroll', measure);
+      window.removeEventListener('resize', measure);
+    };
+  }, [open, read.errors]);
   const [publicPreview, setPublicPreview] = useState(false);
   return (
     <div className={s.reviewPanel}>
-      <Disclosure title="게시 전 미리보기" level={2} open={open} onOpenChange={expanded => {
+      <Disclosure title="좁은 미리보기" level={2} open={open} onOpenChange={expanded => {
         setFocusOnOpen(expanded);
         setOpen(expanded);
       }}>
@@ -58,7 +82,7 @@ export function BulletinPreview({
                 공개 안내만
               </label>
             </fieldset>
-            <div className={s.previewRead}>
+            <div className={s.previewRead} ref={reader}>
               <BulletinView
                 embedded focusOnOpen={focusOnOpen}
                 information={info && hasInfoContent(info.church, publicPreview ? null : info.members)

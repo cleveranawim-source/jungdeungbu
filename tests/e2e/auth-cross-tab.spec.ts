@@ -21,7 +21,7 @@ test.beforeEach(async () => {
 });
 test('학생 탭을 둔 채 다른 탭에서 선생님 로그인하면 재시도 없이 유지된다', async ({ page: student, context }) => {
   await student.goto(`#/s/${TOKEN}/prayer`);
-  await expect(student.getByRole('button', { name: '올리기', exact: true })).toBeEnabled();
+  await expect(student.getByRole('button', { name: '우리 반에 올리기', exact: true })).toBeEnabled();
   let anonymousSignIns = 0;
   context.on('request', request => { if (request.url().includes('accounts:signUp')) anonymousSignIns++; });
   const teacher = await context.newPage();
@@ -30,7 +30,7 @@ test('학생 탭을 둔 채 다른 탭에서 선생님 로그인하면 재시도
   // 첫 화면(홈)도 다시 불러오기 없이 열린다 — 공유 Listen 연결이 아직 익명이면 여기서 "권한이 없어요"가 뜬다.
   await expectFirstScreen(teacher);
   await expect(student.getByText('선생님 계정으로 로그인된 기기예요')).toBeVisible();
-  await expect(student.getByRole('button', { name: '올리기', exact: true })).toBeDisabled();
+  await expect(student.getByRole('button', { name: '우리 반에 올리기', exact: true })).toBeDisabled();
   // 학생 탭에서 다시 읽어도 교사 계정을 익명으로 덮어쓰지 않는다.
   await student.reload();
   await expect(student.getByText('선생님 계정으로 로그인된 기기예요')).toBeVisible();
@@ -48,7 +48,7 @@ test('이미 등록된 교사가 학생 탭을 둔 채 다른 탭에서 로그�
   await loginAsEmu(await other.newPage(), EMAIL, '담당');
   await other.close();
   await student.goto(`#/s/${TOKEN}/prayer`);
-  await expect(student.getByRole('button', { name: '올리기', exact: true })).toBeEnabled();
+  await expect(student.getByRole('button', { name: '우리 반에 올리기', exact: true })).toBeEnabled();
   const teacher = await context.newPage();
   await loginAsEmu(teacher, EMAIL, '담당');
   await expectFirstScreen(teacher);
@@ -74,7 +74,7 @@ test('이미 확인한 교사는 연결이 끊겨도 캐시로 다시 들어온�
 test('다른 탭에서 선생님이 로그아웃해도 학생 탭이 새로고침 없이 다시 동작한다', async ({ page: student, context }) => {
   test.setTimeout(45000);
   await student.goto(`#/s/${TOKEN}/prayer`);
-  await expect(student.getByRole('button', { name: '올리기', exact: true })).toBeEnabled();
+  await expect(student.getByRole('button', { name: '우리 반에 올리기', exact: true })).toBeEnabled();
   const teacher = await context.newPage();
   await loginAsEmu(teacher, EMAIL, '담당');
   await expect(student.getByText('선생님 계정으로 로그인된 기기예요')).toBeVisible();
@@ -88,7 +88,7 @@ test('다른 탭에서 선생님이 로그아웃해도 학생 탭이 새로고�
   }).toPass({ timeout: 15000 });
   await expect(student.getByText('불러오는 중이에요')).toHaveCount(0);
   await student.getByRole('tab', { name: '기도' }).click();
-  await expect(student.getByRole('button', { name: '올리기', exact: true })).toBeEnabled({ timeout: 10000 });
+  await expect(student.getByRole('button', { name: '우리 반에 올리기', exact: true })).toBeEnabled({ timeout: 10000 });
   await expect(student.getByText('선생님 계정으로 로그인된 기기예요')).toHaveCount(0);
 });
 

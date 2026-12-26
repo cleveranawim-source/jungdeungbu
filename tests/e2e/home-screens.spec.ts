@@ -121,8 +121,8 @@ test('세 반을 보는 관리자는 첫 화면에서 전체 출석·입력한 �
   });
   await loginAsEmu(page, email, '한이솔');
   const attendance = page.getByRole('link', { name: /전체 출석/ });
-  await expect(attendance).toContainText('전체 1 / 2명');
-  await expect(attendance).toContainText('3개 반 중 1개 반이 입력 전이에요.');
+  await expect(attendance).toContainText('출석 기록 / 등록 학생 1 / 2명');
+  await expect(attendance).toContainText('학생 있는 2개 반 중 2개 반에 출석 기록이 있어요.');
   await expect(attendance).not.toContainText('새봄');
   const prayer = page.getByRole('link', { name: /새 기도 제목/ });
   await expect(prayer).toContainText('새 기도 없음');
@@ -300,4 +300,76 @@ test('360px 첫 화면에서 주보가 가리지 않고 짧은 접기는 되돌�
   await expect(paper).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(dialog).toBeVisible();
+});
+
+test('다른 탭을 고르면 맨 위에서 시작하고 탭 초점과 뒤로 가기 위치는 유지한다', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await seed(async db => {
+    await setDoc(doc(db, 'bulletins', sunday), { date: sunday, published: true, sermonTitle: '함께 걷기' });
+    await setDoc(doc(db, 'students', token), { streak: 8, lastPresent: sunday }, { merge: true });
+    await setDoc(doc(db, 'invites', email), { name: '관리자', role: 'admin', classIds: [] });
+  });
+  const y = () => page.evaluate(() => scrollY);
+  await page.goto(`#/s/${token}`);
+  await expect(page.getByRole('link', { name: '이번 주 주보 보기' })).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 180));
+  expect(await y()).toBe(180);
+  await page.getByRole('tab', { name: '홈' }).press('End');
+  const me = page.getByRole('tab', { name: '나' });
+  await expect(me).toHaveAttribute('aria-selected', 'true');
+  await expect(me).toBeFocused();
+  await expect.poll(y).toBe(0);
+  await page.goBack();
+  await expect(page.getByRole('tab', { name: '홈' })).toHaveAttribute('aria-selected', 'true');
+  await expect.poll(y).toBe(180);
+  await loginAsEmu(page, email, '관리자');
+  await page.getByRole('tab', { name: '관리' }).click();
+  await page.getByRole('button', { name: '로그아웃' }).scrollIntoViewIfNeeded();
+  expect(await y()).toBeGreaterThan(0);
+  await page.getByRole('tab', { name: '홈' }).click();
+  await expect(page.getByRole('tab', { name: '홈' })).toHaveAttribute('aria-selected', 'true');
+  await expect.poll(y).toBe(0);
+});
+
+for (const manual of [false, true]) {
+  test(`뒤로 온 내용이 짧아도 ${manual ? '직접 스크롤한 뒤' : '1.5초 뒤'} 다시 끌려가지 않는다`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.goto(`#/s/${token}`);
+    await expect(page.getByRole('blockquote')).toBeVisible();
+    // 긴 홈을 떠난 사이 내용이 짧아졌다가 나중에 다시 늘어나는 상황.
+    const spacer = await page.addStyleTag({ content: 'body::after { content: ""; display: block; height: 3500px; }' });
+    await page.evaluate(() => window.scrollTo(0, 2800));
+    await page.getByRole('tab', { name: '나', exact: true }).click();
+    await expect(page.getByRole('tab', { name: '나', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await spacer.evaluate(el => { el.parentNode?.removeChild(el); });
+    await page.goBack();
+    await expect(page.getByRole('blockquote')).toBeVisible();
+    if (manual) {
+      await page.evaluate(() => new Promise<void>(resolve => {
+        window.addEventListener('scroll', () => resolve(), { once: true });
+        window.scrollTo(0, window.scrollY ? 0 : 64);
+      }));
+    } else {
+      await page.waitForTimeout(1600);
+    }
+    const y = await page.evaluate(() => window.scrollY);
+    expect(y).toBeLessThan(2800);
+    await page.addStyleTag({ content: 'body::after { content: ""; display: block; height: 3500px; }' });
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    expect(await page.evaluate(() => window.scrollY)).toBe(y);
+  });
+}
+
+test('세 반에 등록한 학생이 없으면 출석 요약에 빈 상자를 남기지 않는다', async ({ page }) => {
+  await seed(async db => {
+    await setDoc(doc(db, 'invites', email), { name: '관리자', role: 'admin', classIds: [] });
+    for (let i = 1; i <= 3; i++) {
+      await setDoc(doc(db, 'classes', 'empty' + i), { name: i + '반', order: i, grade: 1 });
+    }
+  });
+  await loginAsEmu(page, email, '관리자');
+  const attendance = page.getByRole('link', { name: '전체 출석' });
+  await expect(attendance).toContainText('학생 없음');
+  await expect(attendance.locator('div:empty')).toHaveCount(0);
+  await expect(attendance).not.toContainText('출석 기록이 있어요');
 });

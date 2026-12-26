@@ -26,7 +26,7 @@ test('연결이 늦으면 안내하고, 시간이 지나면 다시 시도할 수
 
   await page.goto(`#/s/${TOKEN}/prayer`);
   await page.getByLabel('기도 제목').fill('수련회에 같이 갈 수 있게');
-  const submit = page.getByRole('button', { name: '올리기' });
+  const submit = page.getByRole('button', { name: '우리 반에 올리기' });
   await expect(submit).toBeDisabled();
   await expect(page.getByRole('status').filter({ hasText: '연결되면 올릴 수 있어요' })).toHaveCount(1);
 
@@ -50,7 +50,7 @@ test('연결이 늦으면 안내하고, 시간이 지나면 다시 시도할 수
 test('로그인이 실패하면 올리기를 눌렀을 때 안내, 다시 되면 알림', async ({ page }) => {
   await page.route(SIGN_UP, (route) => route.abort());
   await page.goto(`#/s/${TOKEN}/prayer`);
-  const submit = page.getByRole('button', { name: '올리기' });
+  const submit = page.getByRole('button', { name: '우리 반에 올리기' });
   await expect(submit).toBeEnabled(); // failed 는 누를 수 있다
   await page.getByLabel('기도 제목').fill('시험 잘 보게');
   await page.unroute(SIGN_UP);
@@ -62,7 +62,7 @@ test('로그인이 실패하면 올리기를 눌렀을 때 안내, 다시 되면
 
 test('올리기가 서버에 늦게 닿으면 "연결되면 올라가요"', async ({ page }) => {
   await page.goto(`#/s/${TOKEN}/prayer`);
-  const submit = page.getByRole('button', { name: '올리기' });
+  const submit = page.getByRole('button', { name: '우리 반에 올리기' });
   await expect(submit).toBeEnabled(); // 세션 ready
   // 이제부터 Firestore 쓰기 요청을 붙잡는다
   const held: Route[] = [];
@@ -83,7 +83,7 @@ test('초대 없는 Google 계정이 남은 기기에서 학생 링크를 열면
   await expect(page.getByText('김하늘')).toBeVisible();
   await expectAnonymousStudent(page);
   await page.getByLabel('기도 제목').fill('친구랑 화해하게');
-  await page.getByRole('button', { name: '올리기' }).click();
+  await page.getByRole('button', { name: '우리 반에 올리기' }).click();
   await expectToast(page, '올렸어요');
   await expect(page.getByText('내 글')).toBeVisible();
 
@@ -97,7 +97,7 @@ test('등록된 선생님 기기에서 학생 링크를 열면 선생님 로그�
   await loginAsEmu(page, 'admin@example.com', '관리자');
   await page.goto(`#/s/${TOKEN}/prayer`);
   await expect(page.getByText('선생님 계정으로 로그인된 기기예요')).toBeVisible();
-  await expect(page.getByRole('button', { name: '올리기' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: '우리 반에 올리기' })).toBeDisabled();
   // 공용 기기에 학생 링크를 남기지 않는다: 첫 화면에 "내 화면 열기"가 없다
   await page.goto('#/');
   await expect(page.getByRole('link', { name: '선생님 로그인' })).toBeVisible();
@@ -147,4 +147,25 @@ test('닫힌(재발급·비활성) 링크는 첫 화면에서 다시 권하지 �
   await page.getByRole('link', { name: '첫 화면으로' }).click();
   await expect(page.getByRole('link', { name: '선생님 로그인' })).toBeVisible();
   await expect(page.getByRole('link', { name: '내 화면 열기' })).toHaveCount(0);
+});
+
+test('학생 말씀은 읽기만 하면 오프라인에서 저장을 안내하지 않는다', async ({ page, context }) => {
+  await page.goto(`#/s/${TOKEN}/sermon`);
+  await expect(page.getByRole('tab', { name: '말씀' })).toHaveAttribute('aria-selected', 'true');
+  await context.setOffline(true);
+  await expect(page.getByText('지금은 오프라인이에요', { exact: true })).toBeVisible();
+  await context.setOffline(false);
+});
+
+test('전송 대기 중인 기도가 있으면 다른 학생 탭에서도 저장을 안내한다', async ({ page, context }) => {
+  await page.goto(`#/s/${TOKEN}/prayer`);
+  const post = page.getByRole('button', { name: '우리 반에 올리기' });
+  await expect(post).toBeEnabled();
+  await page.getByLabel('기도 제목').fill('함께 기도해 주세요');
+  await context.setOffline(true);
+  await post.click();
+  await page.getByRole('tab', { name: '홈' }).click();
+  await expect(page.getByRole('tab', { name: '홈' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByText('지금은 오프라인이에요. 연결되면 저장돼요', { exact: true })).toBeVisible();
+  await context.setOffline(false);
 });

@@ -3,10 +3,11 @@ import {
   type PointerEvent, type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { focusReturningLauncher, type bulletinStoryRoute } from '../app/storyOrigin';
+import { focusReturningLauncher, rememberReading, takeReadingPosition, type bulletinStoryRoute } from '../app/storyOrigin';
 import { useToast } from '../app/Toast';
 import { useReducedMotion } from './useReducedMotion';
 import { InkArt } from './InkArt';
+import { Icon } from './icons';
 import { ThemeButton } from './ThemeButton';
 import s from './StoryReader.module.css';
 
@@ -17,6 +18,7 @@ export interface StoryPage {
 }
 
 interface ReaderProps {
+  date: string;
   pages: StoryPage[];
   label: string;
   embedded?: boolean;
@@ -25,7 +27,7 @@ interface ReaderProps {
   route?: ReturnType<typeof bulletinStoryRoute>;
 }
 
-export function StoryReader({ pages, label, embedded, focusOnOpen, showDraft, route }: ReaderProps) {
+export function StoryReader({ date, pages, label, embedded, focusOnOpen, showDraft, route }: ReaderProps) {
   const [previewOpen, setPreviewOpen] = useState(true);
   const focusPreview = useRef(focusOnOpen);
   const launcher = useRef<HTMLButtonElement>(null);
@@ -38,7 +40,7 @@ export function StoryReader({ pages, label, embedded, focusOnOpen, showDraft, ro
   }, [open, embedded]);
 
   if (open) return (
-    <StoryStage pages={pages} embedded={embedded} focusOnOpen={focusPreview.current} showDraft={showDraft}
+    <StoryStage date={date} pages={pages} embedded={embedded} focusOnOpen={focusPreview.current} showDraft={showDraft}
       close={() => embedded ? setPreviewOpen(false) : route?.close()} />
   );
   return (
@@ -56,9 +58,12 @@ export function StoryReader({ pages, label, embedded, focusOnOpen, showDraft, ro
   );
 }
 
-function StoryStage({ pages, embedded, focusOnOpen, showDraft, close }: Omit<ReaderProps, 'label' | 'route'> & { close(): void }) {
+function StoryStage({ date, pages, embedded, focusOnOpen, showDraft, close }: Omit<ReaderProps, 'label' | 'route'> & { close(): void }) {
+  const resume = useRef<ReturnType<typeof takeReadingPosition>>(undefined);
   const [position, setPosition] = useState({ key: 'cover', preceding: [] as string[] });
   const [playing, setPlaying] = useState(false);
+  const [more, setMore] = useState(false);
+  const [reading, setReading] = useState(false);
   const [held, setHeld] = useState(false);
   const reduce = useReducedMotion();
   const { setStoryHost } = useToast();
@@ -108,6 +113,17 @@ function StoryStage({ pages, embedded, focusOnOpen, showDraft, close }: Omit<Rea
     };
   }, [embedded, focusOnOpen]);
 
+  // 렌더 중에는 위치를 소모하지 않는다. 대화상자가 실제로 열렸을 때 한 번만 꺼낸다.
+  useLayoutEffect(() => {
+    if (embedded) return;
+    const saved = takeReadingPosition(date);
+    if (!saved) return;
+    const i = pages.findIndex(p => p.key === saved.key);
+    if (i < 0) return;
+    resume.current = saved;
+    setPosition({ key: saved.key, preceding: pages.slice(0, i).map(p => p.key) });
+  }, [date, embedded, pages]);
+
   function go(target: StoryPage) {
     const before = visible.slice(0, visible.indexOf(target)).map(p => p.key);
     setPosition({ key: target.key, preceding: before });
@@ -126,12 +142,17 @@ function StoryStage({ pages, embedded, focusOnOpen, showDraft, close }: Omit<Rea
   });
   useEffect(() => {
     if (reduce) setPlaying(false);
-    if (!playing || held || reduce) return;
+    if (!playing || held || reduce || more || reading) return;
     const timer = window.setTimeout(advance, 6500);
     return () => window.clearTimeout(timer);
-  }, [playing, held, reduce, page.key]);
+  }, [playing, held, reduce, page.key, more, reading]);
   useLayoutEffect(() => {
-    scroller.current?.scrollTo(0, 0);
+    const saved = resume.current?.key === page.key ? resume.current : undefined;
+    scroller.current?.scrollTo(0, saved?.top ?? 0);
+    if (saved) {
+      resume.current = undefined;
+      article.current?.querySelector('a')?.focus({ preventScroll: true });
+    }
     const track = rail.current!;
     const stopMotion = () => {
       motion.current?.cancel();
@@ -146,6 +167,30 @@ function StoryStage({ pages, embedded, focusOnOpen, showDraft, close }: Omit<Rea
     moveFocus.current = false;
     return stopMotion;
   }, [page.key, reduce]);
+
+  useLayoutEffect(() => {
+    const el = scroller.current!;
+    const measure = () => setMore(el.scrollHeight - el.scrollTop - el.clientHeight > 2);
+    measure();
+    // 접은 내용과 링크에 머무는 동안은 끝에 닿아도 읽는 시간을 보장한다.
+    const checkReading = () => setReading(!!el.querySelector('a:focus, [aria-expanded="true"]'));
+    checkReading();
+    const expanded = new MutationObserver(checkReading);
+    expanded.observe(el, { attributes: true, attributeFilter: ['aria-expanded'], childList: true, subtree: true });
+    el.addEventListener('focusin', checkReading);
+    el.addEventListener('focusout', checkReading);
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    observer.observe(article.current!);
+    el.addEventListener('scroll', measure);
+    return () => {
+      observer.disconnect();
+      expanded.disconnect();
+      el.removeEventListener('focusin', checkReading);
+      el.removeEventListener('focusout', checkReading);
+      el.removeEventListener('scroll', measure);
+    };
+  }, [page.key]);
 
   const handleKey = useEffectEvent((event: KeyboardEvent) => {
     if (event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
@@ -233,10 +278,12 @@ function StoryStage({ pages, embedded, focusOnOpen, showDraft, close }: Omit<Rea
           {!reduce && (
             <button type="button" aria-label={playing ? '자동 넘김 멈춤' : '자동 넘김 재생'}
               aria-pressed={playing} onClick={() => setPlaying(!playing)}>
-              {playing ? 'Ⅱ' : '▷'}
+              <Icon name={playing ? 'pause' : 'play'} />
             </button>
           )}
-          <button ref={closeButton} type="button" aria-label="주보 닫기" onClick={close}>×</button>
+          <button ref={closeButton} type="button" aria-label={embedded ? '미리보기 접기' : '주보 닫기'} onClick={close}>
+            {embedded ? '접기' : <Icon name="close" />}
+          </button>
         </div>
       </header>
       <div className={s.window}
@@ -253,7 +300,13 @@ function StoryStage({ pages, embedded, focusOnOpen, showDraft, close }: Omit<Rea
         <div className={s.rail} ref={rail}>
           <div ref={scroller} className={s.scroll}>
             <article ref={article} key={page.key} className={s.sheet} data-page={page.key}
-              aria-labelledby={heading} tabIndex={-1}>
+              aria-labelledby={heading} tabIndex={-1}
+              onClick={e => {
+                if (embedded || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+                if ((e.target as Element).closest('a[href*="/sermon/"]')) {
+                  rememberReading(date, page.key, scroller.current!.scrollTop);
+                }
+              }}>
               <Heading id={heading} className={s.title}>{page.title}</Heading>
               {page.content}
             </article>
@@ -271,14 +324,15 @@ function StoryStage({ pages, embedded, focusOnOpen, showDraft, close }: Omit<Rea
       {showDraft && <p className={s.draft}>임시저장 · 학생에게는 아직 보이지 않아요</p>}
       <footer className={s.foot}>
         <button type="button" disabled={!index} onClick={() => turn(-1)} aria-label="이전 장">
-          <span aria-hidden="true">←</span> 이전
+          <Icon name="arrowLeft" /> 이전
         </button>
+        {more && <span className={s.more}>아래로 ↓</span>}
         {next ? (
           <button type="button" onClick={() => turn(1)} aria-label="다음 장" aria-describedby={destination}>
-            <span id={destination}>{next.title}</span> <span aria-hidden="true">→</span>
+            <span id={destination}>{next.title}</span> <Icon name="arrowRight" />
           </button>
         ) : (
-          <button type="button" onClick={close}>다 읽었어요 <span aria-hidden="true">✓</span></button>
+          <button type="button" onClick={close}>다 읽었어요 <Icon name="check" /></button>
         )}
       </footer>
       {!embedded && <div ref={setStoryHost} className={s.notifications} />}

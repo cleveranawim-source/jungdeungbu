@@ -36,7 +36,7 @@ import { EditorLayout, EditorSection } from './EditorLayout';
 import { HymnEditor } from './HymnEditor';
 import { OrderEditor } from './OrderEditor';
 import { PairRows } from './PairRows';
-import { useEditorDraft } from './useEditorDraft';
+import { useEditorDraft, useSaveShortcut } from './useEditorDraft';
 import { useNow } from './editorUtils';
 import { useBulletinActions } from './useBulletinActions';
 import { BulletinPreview } from './BulletinPreview';
@@ -147,16 +147,10 @@ export function BulletinEditor({
       titleRef.current?.focus();
     }
   }, [busy]);
-  useEffect(() => {
-    function shortcut(e: KeyboardEvent) {
-      if ((!e.metaKey && !e.ctrlKey) || e.altKey || e.shiftKey || e.code !== 'KeyS') return;
-      e.preventDefault();
-      if (e.isComposing || e.keyCode === 229 || rootRef.current?.querySelector('[data-confirm-action]:not([hidden] *)')) return;
-      if (!e.repeat && !busy && loaded && draft.value && !draft.pending && (draft.dirty || meta.status === 'new')) void save(false);
-    }
-    window.addEventListener('keydown', shortcut);
-    return () => window.removeEventListener('keydown', shortcut);
-  }, [busy, loaded, draft, meta.status, save]);
+  useSaveShortcut(() => {
+    if (rootRef.current?.querySelector('[data-confirm-action]:not([hidden] *)')) return;
+    if (!busy && loaded && draft.value && !draft.pending && (draft.dirty || meta.status === 'new')) void save(false);
+  });
   const form = draft.value;
   if (!loaded || !form)
     return one.error && !one.loading ? (
@@ -417,7 +411,7 @@ export function BulletinEditor({
         dirty={draft.dirty}
         note={
           meta.status === 'published' && !draft.dirty
-            ? <LinkButton onClick={rememberStoryOrigin} ref={el => { publishedLink.current = el; focusReturningStoryLink(el); }} variant="ghost" size="sm" href={teacherHref('bulletin', date)}>학생 화면으로 보기</LinkButton>
+            ? <LinkButton onClick={rememberStoryOrigin} ref={el => { publishedLink.current = el; focusReturningStoryLink(el); }} variant="ghost" size="sm" href={teacherHref('bulletin', date)}>게시된 주보 보기</LinkButton>
             : hasPublished
             ? '초안 저장은 학생이 보는 주보를 바꾸지 않아요.'
             : '게시해야 학생에게 보여요.'

@@ -4,7 +4,7 @@ import { useLoader } from '../app/useLoader';
 import { listStudents } from '../data/students';
 import { isBirthdayWeek } from '../lib/dates';
 import { db } from '../lib/firebase';
-import { activeStreak } from '../lib/streak';
+import { listStreak } from '../lib/streak';
 import { isToken } from '../lib/token';
 import { LinkButton } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -117,7 +117,7 @@ function Roster({
     <Card title={`${className} ${students.data.length}명`} tone="work">
       <ul className={s.list} aria-label="학생 목록">
         {students.data.map((st) => {
-          const streak = activeStreak(st, thisSunday);
+          const streak = listStreak(st, thisSunday);
           const birthday = st.birthday !== null && isBirthdayWeek(st.birthday, thisSunday);
           return (
             <li key={st.id}>

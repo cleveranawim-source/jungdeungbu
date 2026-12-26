@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { teacherHref } from '../app/router';
 import { describeError, useToast } from '../app/Toast';
 import { useLoader } from '../app/useLoader';
@@ -11,6 +11,7 @@ import {
   reissueToken,
   updateStudent,
 } from '../data/students';
+import { listStreak } from '../lib/streak';
 import { db } from '../lib/firebase';
 import { normalizeBirthday, parseRoster } from '../lib/roster';
 import type { ClassDoc, Student, WithId } from '../types';
@@ -23,6 +24,7 @@ import { Icon } from '../ui/icons';
 import { List, ListRow } from '../ui/List';
 import { LoadError } from '../ui/LoadError';
 import { Loading } from '../ui/Loading';
+import { SectionJump } from '../ui/SectionJump';
 import { ShareLink } from '../ui/ShareLink';
 import s from './RosterAdmin.module.css';
 
@@ -80,7 +82,7 @@ function validateStudent(name: string, birthday: string): { name?: string; birth
  * 관리 → 학생 명단: 반 보기 → 학생 목록(이름·생일·연속 출석). 줄을 열면 링크 공유·이름·생일 고치기·반 옮기기·링크 재발급·비활성화.
  * 아래에 학생 추가 폼과 일괄 등록(붙여 넣기 → 미리보기 → n명 등록).
  */
-export function RosterAdmin() {
+export function RosterAdmin({ thisSunday }: { thisSunday: string }) {
   const { show } = useToast();
   const { data, error, loading, reload } = useLoader(useCallback(loadAll, []));
   const [filter, setFilter] = useState<string>(ALL);
@@ -135,6 +137,7 @@ export function RosterAdmin() {
 
   return (
     <div className={s.stack} aria-busy={loading || undefined}>
+      <SectionJump mobile target="new-student">학생 등록으로 이동</SectionJump>
       <div className={s.filter}>
         <Select
           label="반 보기"
@@ -170,6 +173,7 @@ export function RosterAdmin() {
                 <StudentRow
                   key={st.id}
                   st={st}
+                  streak={listStreak(st, thisSunday)}
                   classes={classes}
                   meta={
                     [
@@ -199,7 +203,7 @@ export function RosterAdmin() {
           )}
         </Card>
 
-        <aside className={s.register}>
+        <aside className={s.register} id="new-student" tabIndex={-1} aria-label="학생 등록">
           <NewStudent
             classes={classes}
             defaultClassId={activeFilter === ALL ? classes[0].id : activeFilter}
@@ -214,6 +218,7 @@ export function RosterAdmin() {
 
 function StudentRow({
   st,
+  streak,
   classes,
   meta,
   open,
@@ -223,6 +228,7 @@ function StudentRow({
   onDeactivated,
 }: {
   st: Stu;
+  streak: number;
   classes: Cls[];
   meta?: string;
   open: boolean;
@@ -232,6 +238,11 @@ function StudentRow({
   onDeactivated(): Promise<void>;
 }) {
   const { show } = useToast();
+  const edit = useRef<HTMLFormElement>(null);
+  useLayoutEffect(() => {
+    // 탭 바 아래에 가린 만큼만 옮기고 키보드 초점은 펼침 버튼에 둔다.
+    if (open) edit.current?.querySelector('input')?.scrollIntoView({ block: 'nearest' });
+  }, [open]);
   const [moveTo, setMoveTo] = useState(st.classId);
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState(st.name);
@@ -278,12 +289,12 @@ function StudentRow({
       id={rowDomId(st.id)}
       title={st.name}
       meta={meta}
-      aside={st.streak > 0 ? <span className={s.streak}>{st.streak}주 연속</span> : undefined}
+      aside={streak > 0 ? <span className={s.streak}>{streak}주 연속</span> : undefined}
       open={open}
       onToggle={onToggle}
     >
       <ShareLink token={st.id} name={st.name} />
-      <form className={s.edit} onSubmit={save} noValidate aria-label={`${st.name} 정보 고치기`}>
+      <form ref={edit} className={s.edit} onSubmit={save} noValidate aria-label={`${st.name} 정보 고치기`}>
         <div className={s.pair}>
           <Field
             label="이름"

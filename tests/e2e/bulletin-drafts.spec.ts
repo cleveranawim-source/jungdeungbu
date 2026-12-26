@@ -166,7 +166,7 @@ test('게시 확인을 취소할 수 있고 저장 단축키는 초안만 바꾼
   const copy = page.getByRole('button', { name: '지난 주에서 가져오기' });
   await expect(copy).toBeDisabled();
   await expect(copy).toHaveAccessibleDescription('이 날짜보다 앞서 게시한 주보가 없어 가져올 순서가 없어요.');
-  const view = page.getByRole('link', { name: '학생 화면으로 보기' });
+  const view = page.getByRole('link', { name: '게시된 주보 보기' });
   await expect(view).toBeFocused();
   await expect(publish).toHaveAccessibleDescription('저장된 내용과 같아요');
   const saveDraft = page.getByRole('button', { name: '초안 저장', exact: true });
@@ -198,7 +198,7 @@ test('게시 확인을 취소할 수 있고 저장 단축키는 초안만 바꾼
 
 test('한글 저장 단축키는 조합과 확인을 기다리고, 조합이 끝나면 초안만 저장한다', async ({ page }) => {
   await published(page);
-  const href = await page.getByRole('link', { name: '학생 화면으로 보기' }).getAttribute('href');
+  const href = await page.getByRole('link', { name: '게시된 주보 보기' }).getAttribute('href');
   const date = href!.split('/').at(-1);
   const draftPath = `bulletinDrafts/${date}`;
   await page.getByLabel('설교 제목').fill(AFTER);

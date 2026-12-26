@@ -73,6 +73,7 @@ test('학생이 이번 주 주보·설교·광고를 본다', async ({ page }) =
   // 홈: 이번 주 주보 요약 카드와 광고
   await expect(page.getByRole('heading', { name: SERMON_TITLE })).toBeVisible();
   await expect(page.getByText(ANNOUNCEMENT)).toBeVisible();
+  await expect(page.getByText(/게시 종료/)).toHaveCount(0);
 
   // 주보: 세 칸 순서표(순서 | 내용 | 맡은 사람)와 찬양
   await page.getByRole('tab', { name: '주보' }).click();
@@ -95,6 +96,9 @@ test('학생이 이번 주 주보·설교·광고를 본다', async ({ page }) =
   const detail = word.getByRole('link', { name: '말씀 자세히 보기' });
   await expect(detail).toBeVisible();
   await expect(detail).toHaveAttribute('href', `#/s/${TOKEN}/sermon/${THIS_SUNDAY}`);
+  await storyPage(page, 'news');
+  await expect(page.getByRole('article')).toContainText(ANNOUNCEMENT);
+  await expect(page.getByRole('article')).not.toContainText('게시 종료');
   await closeStory(page);
 
   // 말씀: 목록 → 상세(요약·적용 질문)
@@ -294,4 +298,26 @@ test('주보 편집: 모양이 깨진 복구본은 버리고 저장된 내용으
   await openAdmin(page, '주보 작성');
   await expect(page.getByLabel('1번 순서 이름', { exact: true })).toHaveValue('경배와 찬양');
   await expect(page.getByText('저장 안 된 내용을 복구했어요')).toHaveCount(0);
+});
+
+test('설교 단축키는 조합을 기다리고 저장한 내용은 다시 올리지 않는다', async ({ page }) => {
+  await loginAsEmu(page, ADMIN, '관리자');
+  await openAdmin(page, '설교 작성');
+  const title = page.getByLabel('설교 제목');
+  const publish = page.getByRole('button', { name: '학생에게 올리기' });
+  await expect(publish).toBeEnabled();
+  await title.fill(SERMON);
+  await title.dispatchEvent('keydown', { code: 'KeyS', ctrlKey: true, isComposing: true });
+  await expect(publish).toBeEnabled();
+  await title.press('Control+s');
+  await expectToast(page, '학생에게 올렸어요');
+  await expect(publish).toBeDisabled();
+  await page.reload();
+  await expect(publish).toBeDisabled();
+  await title.fill('함께 걷는 길');
+  await expect(publish).toBeEnabled();
+  await title.press('Meta+s');
+  await expect(publish).toBeDisabled();
+  await page.reload();
+  await expect(title).toHaveValue('함께 걷는 길');
 });

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { activeStreak, computeStreak } from '../../src/lib/streak';
+import { activeStreak, computeStreak, listStreak } from '../../src/lib/streak';
 
 const r = (date: string, present = true) => ({ date, present });
 test('3주 연속', () => expect(computeStreak([r('2026-11-01'), r('2026-11-08'), r('2026-11-15')], '2026-11-15')).toEqual({ streak: 3, lastPresent: '2026-11-15' }));
@@ -23,4 +23,11 @@ test('activeStreak 경계: 이번 주일 / 지난 주일(이번 주 기록 없�
   expect(activeStreak(st('2026-11-08'), '2026-11-15')).toBe(4); // 7일 전까지 포함
   expect(activeStreak(st('2026-11-07'), '2026-11-15')).toBe(0); // 8일 전(주일 아님이지만 경계 확인)
   expect(activeStreak(st('2026-11-01'), '2026-11-15')).toBe(0);
+});
+
+test('교사 목록은 지금 이어지는 4주부터 같은 기준으로 표시한다', () => {
+  const sunday = '2026-11-15';
+  expect(listStreak({ streak: 3, lastPresent: sunday }, sunday)).toBe(0);
+  expect(listStreak({ streak: 4, lastPresent: '2026-11-08' }, sunday)).toBe(4);
+  expect(listStreak({ streak: 8, lastPresent: '2026-11-01' }, sunday)).toBe(0);
 });

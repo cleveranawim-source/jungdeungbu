@@ -14,3 +14,9 @@
 .pairs dd { margin: 0; min-width: 0; overflow-wrap: anywhere; white-space: pre-line; }
 .bullets { margin: 0; padding-left: 1.2em; font-size: var(--text-sm); }
 .bullets li + li { margin-top: var(--space-3); }
+
+[data-page="info"] :is(.heading, .mottoPanel, .body) { padding-block: var(--space-2); }
+[data-page="info"] :is(.motto, .subtitle) { margin-top: 0; }
+[data-page="info"] .subtitle { margin-top: var(--space-1); }
+
+:global(:root[data-theme='dark']) [data-page="info"] .heading { background: var(--pen); color: var(--white); }

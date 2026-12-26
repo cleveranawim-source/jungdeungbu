@@ -81,3 +81,5 @@
   from { transform: translateY(-12px) rotate(-5deg); opacity: 0; }
   70% { transform: translateY(2px); }
 }
+
+.hint { font-size: var(--text-sm); text-align: center; color: var(--muted); margin-top: var(--space-1); }

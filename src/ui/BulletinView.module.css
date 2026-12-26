@@ -1,6 +1,7 @@
 .art { flex: 1 0 clamp(180px, 30dvh, 270px); position: relative; }
 .art > span { position: absolute; inset: 0; }
-.banner { height: clamp(150px, 27dvh, 240px); }
+:is([data-page="news"], [data-page="servers"], [data-page="attendance"]) .art,
+.banner { height: clamp(110px, 20dvh, 190px); flex: none; }
 .coverMeta { padding: 0 12px 12px; font-size: var(--text-xs); background: var(--paper); color: var(--muted); text-align: center; }
 .arrival { text-align: center; padding: 0 4% 20px; }
 .arrival :is(strong,h2,h3) {
@@ -39,7 +40,7 @@
 .order .range[data-wide] { font-size: min(1em,3.55cqw); word-spacing: -.06em; letter-spacing: -.035em; }
 .sermonLink { display: inline-flex; align-items: center; justify-content: center; min-height: var(--touch-min); min-width: var(--touch-min); max-width: 100%; font-weight: 800; }
 .extra { padding: 16px 0; }
-.hymns { padding-left: 20px; margin-top: 8px; }
+.hymns { padding: 0; margin-top: 8px; list-style: none; text-align: center; }
 .wordReading { padding: 0 6% 14px; text-align: center; }
 .wordReading p { font-size: clamp(17px,5cqw,22px); white-space: pre-line; margin: 0 auto 10px; text-wrap: pretty; max-width: 26em; }
 .wordReading a::after { content: '〉'; margin-left: 6px; }
@@ -59,7 +60,7 @@
 }
 .counts strong { font-size: 32px; }
 .classCounts { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
-.classCounts :is(th,td) { padding: 10px 0; text-align: right; border-bottom: 1px solid var(--line); }
+.classCounts :is(th,td) { padding: 6px 0; text-align: right; border-bottom: 1px solid var(--line); }
 .classCounts th:first-child { text-align: left; }
 .community { flex: 1; background: var(--community-bg); color: var(--community-ink); }
 .communityPart { background: transparent; }

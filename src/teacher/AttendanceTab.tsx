@@ -5,7 +5,7 @@ import { listAttendanceByDate } from '../data/attendance';
 import { listStudents } from '../data/students';
 import { isBirthdayWeek } from '../lib/dates';
 import { db } from '../lib/firebase';
-import { activeStreak } from '../lib/streak';
+import { listStreak } from '../lib/streak';
 import { LinkButton } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
 import { Icon } from '../ui/icons';
@@ -65,7 +65,7 @@ export function AttendanceTab({ uid, teacher, thisSunday }: TeacherTabProps) {
 
   return (
     <div className={s.layout}>
-      <div className={s.controls}>
+      <div className={s.controls} data-past={dateId < thisSunday || undefined}>
         <SundayStepper
           label="출석 날짜"
           value={dateId}
@@ -164,7 +164,7 @@ function Roll({
       <ul className={s.grid}>
         {rows.map(({ st, on }, index) => {
           const busy = marks.pending(dateId, st.id);
-          const streak = activeStreak({ ...st, ...marks.streak(st.id) }, thisSunday);
+          const streak = listStreak({ ...st, ...marks.streak(st.id) }, thisSunday);
           const birthday = st.birthday !== null && isBirthdayWeek(st.birthday, dateId);
           return (
             <li key={st.id}>
@@ -186,10 +186,10 @@ function Roll({
                   {String(index + 1).padStart(2, '0')}
                 </span>
                 <span className={s.name}>{st.name}</span>
-                {(streak >= 4 || birthday) && (
+                {(streak > 0 || birthday) && (
                   <span className={s.marks}>
                     {birthday && <Icon name="cake" size={16} label="생일 주간" />}
-                    {streak >= 4 && (
+                    {streak > 0 && (
                       <span>
                         <span aria-hidden="true">{streak}주 연속</span>
                         <span className="sr-only">{streak}주 연속 출석</span>

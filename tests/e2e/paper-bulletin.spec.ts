@@ -170,7 +170,7 @@ test('세션을 못 만든 기기: 잠긴 구역만 빠지고 나머지는 보�
     await closeStory(page);
     // 세션이 정말 실패했는지 기도 탭에서 확인한다(failed 면 올리기를 누를 수 있다)
     await page.getByRole('tab', { name: '기도' }).click();
-    await expect(page.getByRole('button', { name: '올리기' })).toBeEnabled({ timeout: 12000 });
+    await expect(page.getByRole('button', { name: '우리 반에 올리기' })).toBeEnabled({ timeout: 12000 });
     await page.getByRole('tab', { name: '주보' }).click();
 
     await storyPage(page, 'order');
@@ -308,7 +308,7 @@ test('학생 홈·주보·기도·나 화면의 HTML 에 반 ID 가 없다', asy
   const { page } = await openStudent(browser, `#/s/${TOKEN}`);
   // 세션이 준비되어 잠긴 구역(새 친구·생일·섬기는 분들)까지 그려진 상태에서 본다
   await page.getByRole('tab', { name: '기도' }).click();
-  await expect(page.getByRole('button', { name: '올리기', exact: true })).toBeEnabled();
+  await expect(page.getByRole('button', { name: '우리 반에 올리기', exact: true })).toBeEnabled();
   for (const tab of ['홈', '주보', '기도', '나']) {
     await page.getByRole('tab', { name: tab }).click();
     await expect(page.getByRole('tab', { name: tab })).toHaveAttribute('aria-selected', 'true');
@@ -547,8 +547,11 @@ test('넓은 작성 화면의 좁은 미리보기는 쪽수·표지·조작 버�
   for (const width of [1280, 1100]) {
     await page.setViewportSize({ width, height: 844 });
     const label = header.locator('[aria-live]');
+    const previous = page.getByRole('button', { name: '이전 장' });
+    await expect(previous).toHaveCSS('white-space', 'nowrap');
     const play = header.getByRole('button', { name: '자동 넘김 재생' });
-    const close = header.getByRole('button', { name: '주보 닫기' });
+    await expect(play.locator('svg')).toBeVisible();
+    const close = header.getByRole('button', { name: '미리보기 접기' });
     await expect(label.locator('[aria-hidden="true"]')).toBeVisible();
     await expect(label.locator('[aria-hidden="true"]')).toHaveText('표지', { useInnerText: true });
     expect(await label.evaluate(el =>
@@ -570,8 +573,8 @@ test('관리 미리보기는 작성 화면 안에서 열리고 공개 범위를 
   await seedFull();
   await loginAsEmu(page, ADMIN, '관리자');
   await page.goto('#/t/admin/bulletin');
-  await page.getByRole('button', { name: /게시 전 미리보기/ }).click();
-  await expect(page.getByRole('button', { name: '주보 닫기' })).toBeFocused();
+  await page.getByRole('button', { name: /좁은 미리보기/ }).click();
+  await expect(page.getByRole('button', { name: '미리보기 접기' })).toBeFocused();
   await storyPage(page, 'people');
   await expect(page.getByRole('region', { name: '새 친구', exact: true })).toContainText('윤새봄');
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -581,11 +584,11 @@ test('관리 미리보기는 작성 화면 안에서 열리고 공개 범위를 
   await page.getByRole('button', { name: '다음 장', exact: true }).click();
   await expect(page.locator('[data-story]')).toHaveAttribute('data-story', 'info');
   await expect(page.locator('[data-story]')).not.toContainText('고하람 목사님');
-  await closeStory(page);
+  await page.getByRole('button', { name: '미리보기 접기' }).click();
   await expect(page.getByRole('button', { name: /주일 주보 열기$/ })).toBeFocused();
   const launcher = page.getByRole('button', { name: /주일 주보 열기$/ });
   await launcher.click();
-  await expect(page.getByRole('button', { name: '주보 닫기' })).toBeFocused();
+  await expect(page.getByRole('button', { name: '미리보기 접기' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(launcher).toBeFocused();
 });
@@ -663,4 +666,128 @@ test('복귀할 홈 링크가 사라진 뒤 다음 이동까지 초점 요청이
   await home.click();
   await expect(opener).toBeVisible();
   await expect(home).toBeFocused();
+});
+
+test('1280 첫 화면에서 미리보기와 저장 줄을 따로 누른다', async ({ page }) => {
+  await seedFull();
+  await page.setViewportSize({ width: 1280, height: 844 });
+  await loginAsEmu(page, ADMIN, '관리자');
+  await page.goto('#/t/admin/bulletin');
+  await page.getByLabel('호수', { exact: true }).fill('견본 호수');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  for (const name of ['다음 장', '이전 장', '초안 저장', '게시']) {
+    const button = page.getByRole('button', { name, exact: true });
+    await expect(button).toBeEnabled();
+    await expect.poll(() => button.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      return scrollY === 0 && el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    }), { message: name }).toBe(true);
+    if (name.endsWith(' 장')) {
+      const box = await button.boundingBox();
+      await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
+    }
+  }
+  await expect(page.locator('[data-story]')).toHaveAttribute('data-story', 'cover');
+  expect(await page.locator('aside:has([data-story])').evaluate(el => el.scrollHeight - el.clientHeight)).toBe(0);
+});
+
+test('390 주보의 뒷장은 표와 안내를 먼저 보여 주고 넘칠 때만 아래를 가리킨다', async ({ page }) => {
+  await seedFull();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`#/s/${TOKEN}/bulletin`);
+  for (const key of ['servers', 'attendance', 'info']) {
+    await storyPage(page, key);
+    const art = page.locator('article [data-ink]');
+    await expect(art).toBeVisible();
+    expect((await art.boundingBox())!.height).toBeCloseTo(169, 0);
+  }
+  await expect(page.getByRole('link', { name: '지도 보기' })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('button', { name: /선생님 연락처/ })).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 360, height: 540 });
+  const hint = page.getByText('아래로 ↓');
+  await expect(hint).toBeVisible();
+  await page.locator('article').evaluate(el => el.parentElement!.scrollTo(0, el.scrollHeight));
+  await expect(hint).toHaveCount(0);
+});
+
+test('자동 넘김은 끝까지 읽고 링크와 펼친 내용을 떠날 때까지 기다린다', async ({ page }) => {
+  await seedFull();
+  await page.setViewportSize({ width: 360, height: 410 });
+  await page.goto(`#/s/${TOKEN}/bulletin`);
+  await storyPage(page, 'attendance');
+  const stage = page.locator('[data-story]');
+  const hint = page.getByText('아래로 ↓');
+  const play = page.getByRole('button', { name: '자동 넘김 재생' });
+  await expect(hint).toBeVisible();
+  await page.clock.install();
+  await play.click();
+  await page.clock.fastForward(7000);
+  await expect(stage).toHaveAttribute('data-story', 'attendance');
+  await page.locator('article').evaluate(el => el.parentElement!.scrollTo(0, el.scrollHeight));
+  await expect(hint).toHaveCount(0);
+  await page.clock.fastForward(7000);
+  await expect(stage).toHaveAttribute('data-story', 'people');
+  await page.setViewportSize({ width: 390, height: 1100 });
+  await storyPage(page, 'order');
+  await play.click();
+  await stage.locator('article a').focus();
+  await page.clock.fastForward(7000);
+  await expect(stage).toHaveAttribute('data-story', 'order');
+  await storyPage(page, 'info');
+  await page.getByRole('button', { name: /섬기는 분들/ }).click();
+  await expect(hint).toHaveCount(0);
+  await play.click();
+  await page.clock.fastForward(7000);
+  await expect(page.getByRole('button', { name: '자동 넘김 멈춤' })).toBeVisible();
+});
+
+test('설교 상세에서 뒤로 가면 예배 순서의 같은 위치와 설교 링크로 돌아온다', async ({ page }) => {
+  await seedFull();
+  await page.setViewportSize({ width: 360, height: 360 });
+  await page.goto(`#/s/${TOKEN}`);
+  const opener = page.getByRole('link', { name: '이번 주 주보 보기' });
+  await opener.click();
+  await storyPage(page, 'order');
+  const link = page.locator('article a');
+  await link.scrollIntoViewIfNeeded();
+  const scroll = () => page.locator('article').evaluate(el => el.parentElement!.scrollTop);
+  const top = await scroll();
+  await link.click();
+  await expect(page).toHaveURL(/\/sermon\//);
+  await page.goBack();
+  await expect(page.locator('[data-story]')).toHaveAttribute('data-story', 'order');
+  await expect(link).toBeFocused();
+  expect(await scroll()).toBe(top);
+  await closeStory(page);
+  await expect(opener).toBeFocused();
+});
+
+test('390 편집기는 저장된 내용과 같으면 저장 줄이 80px 이내다', async ({ page }) => {
+  await seedFull();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await loginAsEmu(page, ADMIN, '관리자');
+  for (const key of ['bulletin', 'sermon', 'info']) {
+    await page.goto(`#/t/admin/${key}`);
+    const bar = page.locator('[data-clean]');
+    await expect(bar).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    expect((await bar.boundingBox())!.height).toBeLessThanOrEqual(80);
+    for (const control of await bar.locator('a,button').all()) {
+      expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+  }
+});
+
+test('넓은 학생 주보·말씀·기도는 그림과 내용을 가운데 읽기 폭에 둔다', async ({ page }) => {
+  await seedFull();
+  await page.setViewportSize({ width: 1280, height: 844 });
+  for (const tab of ['bulletin', 'sermon', 'sermon/' + THIS_SUNDAY, 'prayer']) {
+    await page.goto(`#/s/${TOKEN}/${tab}`);
+    const art = page.locator('main [data-ink]').first();
+    await expect(art).toBeVisible();
+    const box = (await art.boundingBox())!;
+    expect(box.width).toBeLessThanOrEqual(840);
+    expect(box.x + box.width / 2).toBeCloseTo(640, 0);
+    expect((await page.getByRole('main').boundingBox())!.width).toBeLessThanOrEqual(840);
+  }
 });

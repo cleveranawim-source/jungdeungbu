@@ -29,13 +29,14 @@ test.beforeEach(async () => {
 /** 학생 기도 탭을 열고 세션이 묶일 때까지(올리기를 누를 수 있을 때까지) 기다린다. */
 async function openStudentPrayer(page: Page, token: string): Promise<void> {
   await page.goto(`#/s/${token}/prayer`);
-  await expect(page.getByRole('button', { name: '올리기' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: '우리 반에 올리기' })).toBeEnabled();
 }
 
 async function post(page: Page, text: string, visibility: '우리 반' | '선생님만'): Promise<void> {
   await page.getByLabel('기도 제목').fill(text);
   await page.getByRole('radio', { name: visibility }).check();
-  await page.getByRole('button', { name: '올리기' }).click();
+  const submit = visibility === '우리 반' ? '우리 반에 올리기' : '선생님께만 보내기';
+  await page.getByRole('button', { name: submit, exact: true }).click();
   await expectToast(page, visibility === '우리 반' ? '올렸어요' : '선생님께 전했어요');
 }
 
@@ -95,6 +96,8 @@ test('선생님만 글은 학생 목록에 없고 교사에게만 보인다', as
   await expect(page.getByText('아직 올라온 기도 제목이 없어요')).toBeVisible();
 
   const teacher = await openTeacher(browser);
+  await teacher.getByRole('link', { name: '선생님께만 · 1건' }).click();
+  await expect(teacher.locator('#private-prayers')).toBeFocused();
   const priv = section(teacher, PRIVATE_SECTION);
   await expect(priv).toContainText('학생이 선생님께만 보낸 기도예요');
   await expect(priv.getByRole('listitem').filter({ hasText: '할머니 수술이 잘 되게' })).toContainText('김하늘');
@@ -123,6 +126,8 @@ test('교사가 지운 글은 학생 목록에서도 사라진다', async ({ pag
 
   const teacher = await openTeacher(browser);
   const classRow = section(teacher, CLASS_SECTION).getByRole('listitem').filter({ hasText: '수련회에 같이 가게' });
+  await expect(classRow.getByRole('button')).toHaveAccessibleName('우리 반 기도 1번째 글 삭제');
+  await expect(section(teacher, PRIVATE_SECTION).getByRole('button')).toHaveAccessibleName('선생님께만 기도 1번째 글 삭제');
   // 취소하면 그대로
   await classRow.getByRole('button', { name: '삭제' }).click();
   await classRow.getByRole('button', { name: '취소' }).click();

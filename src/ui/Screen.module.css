@@ -42,6 +42,7 @@
   padding-inline: 0;
   padding-top: var(--safe-top);
 }
+.landscape.article { max-width: 820px; }
 .landscape > .head {
   background: transparent;
   color: var(--cover-ink);
@@ -49,17 +50,11 @@
   padding: 16px max(20px, calc((100% - 1060px) / 2));
 }
 .landscape .main { gap: 0; }
-.head:has(.headArt) { position: relative; isolation: isolate; align-items: center; min-height: 60px; padding-right: 32%; }
-.landscape .head:has(.headArt) { padding-right: max(35%, calc((100% - 1060px) / 2 + 175px)); }
-.headArt { position: absolute; inset: 6px max(10px, calc((100% - 1060px) / 2)) 6px auto; width: min(30%, 160px); z-index: -1; background: var(--sky); rotate: 2deg; border: 1px solid var(--pen); box-shadow: 2px 2px var(--pen); }
 
 @media (width < 900px) {
-  .landscape > .head, .landscape .head:has(.headArt) {
+  .landscape > .head {
     align-items: center;
     min-height: 67px;
     padding: 9px 14px 9px 20px;
   }
-  /* 관리 제목과 해·달 사이에 그림 한 칸을 따로 잡는다. */
-  .headArt { position: relative; inset: auto; width: min(20%, 100px); height: 48px; flex: none; }
-  .head:has(.headArt) .titles { order: -1; }
 }

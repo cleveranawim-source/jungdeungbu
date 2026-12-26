@@ -4,7 +4,7 @@ import { isToken } from '../lib/token';
 import { AdminTab } from '../admin/AdminTab';
 import { findAdminSection } from '../admin/sections';
 import { EmuLogin } from '../app/EmuLogin';
-import { LeaveGuardProvider, useGuardedNavigate } from '../app/leaveGuard';
+import { LeaveGuardProvider, useTabNavigate } from '../app/leaveGuard';
 import { teacherHref } from '../app/router';
 import { TabBar, type TabItem } from '../app/TabBar';
 import { describeError, useToast } from '../app/Toast';
@@ -344,7 +344,7 @@ function Ready({
   // "이번 주" = 가장 가까운 주일. 날이 바뀌거나 화면이 다시 보일 때만 다시 계산
   const { sunday: thisSunday, greeting, sundayLabel } = useChurchDay();
   const props: TeacherTabProps = { uid: user.uid, teacher, thisSunday, sub };
-  const navigate = useGuardedNavigate();
+  const navigate = useTabNavigate();
 
   let body;
   if (current.key === 'admin')
@@ -365,7 +365,6 @@ function Ready({
   return (
     <Screen
       landscape
-      headerArt={section && <InkArt scene={section.scene} />}
       layout={current.key === 'admin' ? 'admin' : 'reading'}
       title={isHome ? undefined : section?.label ?? current.label}
       tabBar={

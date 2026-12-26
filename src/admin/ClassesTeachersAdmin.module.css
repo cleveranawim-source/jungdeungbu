@@ -51,7 +51,10 @@ li .form {
     gap: var(--space-6);
     align-items: start;
   }
-  .stack > section:first-child {
+  .stack > section:first-of-type {
     grid-row: span 2;
   }
 }
+
+.jumps { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+@media (min-width: 900px) { .jumps { display: none; } }

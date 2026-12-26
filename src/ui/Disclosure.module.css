@@ -1,4 +1,6 @@
 .disclosure { min-width: 0; border-top: 1px solid var(--line); margin-top: var(--space-3); padding-top: var(--space-2); }
+[data-page="info"] .disclosure { margin-top: var(--space-1); padding-top: 0; }
+[data-page="info"] .trigger { min-height: var(--touch-min); }
 .title { font: var(--weight-medium) var(--text-md)/1.5 var(--font-body); }
 .trigger { width: 100%; min-height: var(--touch); display: flex; gap: var(--space-3); align-items: center; padding: var(--space-2) 0; border: 0; background: transparent; text-align: left; font: inherit; cursor: pointer; border-radius: var(--radius-sm); }
 .trigger:hover { text-decoration: underline; text-underline-offset: 4px; }

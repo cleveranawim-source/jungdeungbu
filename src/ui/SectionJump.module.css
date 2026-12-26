@@ -1,0 +1,6 @@
+.jump, .mobile {
+  display: inline-flex; align-items: center; justify-self: start; gap: var(--space-1);
+  min-height: var(--touch-min); padding-inline: var(--space-2);
+  font-weight: var(--weight-bold); font-size: var(--text-sm); color: var(--accent-text);
+}
+@media (min-width: 900px) { .mobile { display: none; } }

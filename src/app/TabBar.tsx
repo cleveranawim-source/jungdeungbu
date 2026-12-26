@@ -35,7 +35,7 @@ export function TabBar<K extends string>({ items, current, onChange, label = 'ый
     if (next < 0) return;
     e.preventDefault();
     refs.current[next]?.focus();
-    onChange(items[next].key);
+    if (items[next].key !== current) onChange(items[next].key);
   }
 
   return (

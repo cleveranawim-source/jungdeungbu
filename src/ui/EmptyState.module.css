@@ -5,7 +5,7 @@
   padding: var(--space-6);
   background: var(--section-soft);
   color: var(--section-soft-ink);
-  border-left: 5px solid var(--tape);
+  border: 1.5px solid currentColor;
   border-radius: var(--radius-lg);
 }
 .mark {

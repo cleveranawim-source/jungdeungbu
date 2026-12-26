@@ -7,6 +7,7 @@ import s from './ConfirmAction.module.css';
 export interface ConfirmActionProps {
   /** 처음 보이는 버튼 글자("링크 재발급") */
   label: string;
+  triggerLabel?: string;
   icon?: IconName;
   /** 확인 단계에서 보이는 설명: 무슨 일이 생기는지, 되돌릴 수 있는지 */
   message: ReactNode;
@@ -28,7 +29,7 @@ export interface ConfirmActionProps {
  * 되돌리기 어려운 행동의 줄 안 확인(브라우저 confirm 창을 쓰지 않는다).
  * 버튼을 누르면 그 자리에 설명 + 취소 + 빨간 확인 버튼이 열린다. Esc 나 취소로 닫힌다.
  */
-export function ConfirmAction({ label, icon, message, confirmLabel, onConfirm, disabled, describedBy, successFocus, quiet = false, tone = 'danger', errorAudience }: ConfirmActionProps) {
+export function ConfirmAction({ label, triggerLabel, icon, message, confirmLabel, onConfirm, disabled, describedBy, successFocus, quiet = false, tone = 'danger', errorAudience }: ConfirmActionProps) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const cancelRef = useRef<HTMLButtonElement>(null);
@@ -84,7 +85,7 @@ export function ConfirmAction({ label, icon, message, confirmLabel, onConfirm, d
   if (!open) {
     return (
       <span className={s.wrap}>
-        <Button ref={triggerRef} variant={tone === 'action' ? (quiet ? 'secondary' : 'primary') : quiet ? 'ghost' : 'secondary'} size="sm" className={tone === 'action' ? undefined : quiet ? `${s.trigger} ${s.quiet}` : s.trigger} disabled={disabled} aria-describedby={describedBy}
+        <Button ref={triggerRef} aria-label={triggerLabel} variant={tone === 'action' ? (quiet ? 'secondary' : 'primary') : quiet ? 'ghost' : 'secondary'} size="sm" className={tone === 'action' ? undefined : quiet ? `${s.trigger} ${s.quiet}` : s.trigger} disabled={disabled} aria-describedby={describedBy}
           icon={icon && <Icon name={icon} size={18} />} onClick={() => setOpen(true)}>
           {label}
         </Button>

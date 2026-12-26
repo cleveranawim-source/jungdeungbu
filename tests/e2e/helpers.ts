@@ -68,7 +68,7 @@ export async function closeStudents(): Promise<void> {
  */
 export async function expectAnonymousStudent(page: Page): Promise<void> {
   await page.getByRole('tab', { name: '기도' }).click();
-  await expect(page.getByRole('button', { name: '올리기' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: '우리 반에 올리기' })).toBeEnabled();
   await expect(page.getByText('선생님 계정으로 로그인된 기기예요')).toHaveCount(0);
 }
 

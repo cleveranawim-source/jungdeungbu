@@ -38,7 +38,7 @@ export function InfoAdmin() {
   const [focusBad, setFocusBad] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
   // 저장 안 한 내용이 있을 때 붙잡아 둔 이동(묻는 중이면 그 이동, 아니면 null)
-  const [pending, setPending] = useState<{ go(): void } | null>(null);
+  const [pending, setPending] = useState<{ go(): void; origin: Element | null } | null>(null);
 
   const data = loaded.data;
   useEffect(() => {
@@ -54,7 +54,10 @@ export function InfoAdmin() {
   }, [focusBad]);
 
   const dirty = form !== null && snapshot(form) !== base;
-  useLeaveGuard(useMemo(() => (dirty ? (go: () => void) => setPending({ go }) : null), [dirty]));
+  useLeaveGuard(useMemo(() => dirty ? (go: () => void) => {
+    const origin = document.activeElement;
+    setPending(previous => ({ go, origin: previous?.origin ?? origin }));
+  } : null, [dirty]), true);
 
   if (!form) {
     if (loaded.error && !loaded.loading)
@@ -97,8 +100,7 @@ export function InfoAdmin() {
   return (
     <div className={s.stack} ref={rootRef}>
       <div className={s.intro}>
-        <p className={s.kicker}>우리 중등부를 소개해요</p>
-        <h2>한 번 고치면, 모든 주보에</h2>
+        <h2>한 번 고치면 모든 주보에 반영돼요</h2>
         <p>저장하면 지난 주보를 포함한 모든 주보의 안내가 바뀌어요.</p>
       </div>
       <EditorLayout
@@ -248,7 +250,10 @@ export function InfoAdmin() {
         leave={
           pending
             ? {
-                onStay: () => setPending(null),
+                onStay: () => {
+                  setPending(null);
+                  if (pending.origin instanceof HTMLElement) pending.origin.focus({ preventScroll: true });
+                },
                 onLeave: () => {
                   const { go } = pending;
                   setPending(null);

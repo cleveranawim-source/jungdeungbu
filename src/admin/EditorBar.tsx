@@ -34,7 +34,7 @@ export function EditorBar({ dirty, statusId, note, validation, leave, children }
     return () => { ro?.disconnect(); root.style.removeProperty('--toast-lift'); };
   }, []);
   return (
-    <div className={s.bar} ref={ref}>
+    <div className={s.bar} data-clean={!dirty && !validation && !leave || undefined} ref={ref}>
       {leave ? (
         <LeaveConfirm onStay={leave.onStay} onLeave={leave.onLeave} />
       ) : (

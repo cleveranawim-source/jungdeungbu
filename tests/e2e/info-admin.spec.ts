@@ -363,9 +363,59 @@ test('큰 화면은 저장 알림 중에도 오프라인 띠에 윗자리를 내
   const nav = page.getByRole('navigation', { name: '교사 메뉴' });
   await expect(nav).toHaveCSS('position', 'sticky');
   await context.setOffline(true);
-  await expect(page.getByText('오프라인이에요. 연결되면 저장돼요')).toBeVisible();
+  await expect(page.getByText('지금은 오프라인이에요', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: '알림 닫기' })).toBeVisible();
   await expect(nav).toHaveCSS('position', 'static');
   await context.setOffline(false);
   await expect(nav).toHaveCSS('position', 'sticky');
+});
+
+test('안내 편집 중 뒤로 가면 입력과 초점을 보존하고 확인한 뒤에만 나간다', async ({ page }) => {
+  await openInfoAdmin(page);
+  await expect(page.getByRole('heading', { name: '한 번 고치면 모든 주보에 반영돼요' })).toBeVisible();
+  const field = page.getByLabel('표어', { exact: true });
+  await field.fill('기기에 남기지 않을 임시 문구');
+  const stay = page.getByRole('button', { name: '계속 쓰기' });
+  await page.goBack();
+  await expect(stay).toBeFocused();
+  await expect(page).toHaveURL('#/t/admin/info');
+  await page.keyboard.press('Escape');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('기기에 남기지 않을 임시 문구');
+  expect(await page.evaluate(() => JSON.stringify([sessionStorage, localStorage, history.state]))).not.toContain('임시 문구');
+  await page.goBack();
+  await expect(page).toHaveURL('#/t/admin/info');
+  await page.getByRole('button', { name: '저장하지 않고 이동' }).click();
+  await expect(page.getByRole('navigation', { name: '관리 메뉴' })).toBeVisible();
+  await page.goForward();
+  await expect(field).toHaveValue('');
+});
+
+test('미저장 안내의 전화·메일 링크는 이탈 확인 없이 열고 다음 이탈은 보호한다', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 844 });
+  await openInfoAdmin(page);
+  const motto = page.getByLabel('표어', { exact: true });
+  await motto.fill('작성 중인 표어');
+  await page.getByLabel('교회 전화', { exact: true }).fill('010-0000-0000');
+  const dialogs: string[] = [];
+  page.on('dialog', async dialog => {
+    dialogs.push(dialog.type());
+    await dialog.dismiss();
+  });
+  const link = page.locator('#church-info a[href^="tel:"]');
+  await link.click();
+  await expect(motto).toHaveValue('작성 중인 표어');
+  // 현재 양식은 전화만 제공하므로 같은 자리에서 수신자 없는 메일 링크도 확인한다.
+  await link.evaluate(el => el.setAttribute('href', 'mailto:'));
+  await page.locator('#church-info a[href^="mailto:"]').click();
+  await page.evaluate(() => new Promise<void>(resolve => setTimeout(resolve, 0)));
+  expect(dialogs).toEqual([]);
+  expect(await page.evaluate(() => {
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  })).toBe(true);
+  await page.goBack();
+  await page.getByRole('button', { name: '계속 쓰기' }).click();
+  await expect(motto).toHaveValue('작성 중인 표어');
 });

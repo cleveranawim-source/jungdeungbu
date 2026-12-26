@@ -134,6 +134,7 @@ export function StatsAdmin({ thisSunday }: { thisSunday: string }) {
             {dates.length}주 동안 전체 평균 출석률 <strong>{pct(stats.overall)}</strong>
           </p>
         )}
+        <p>현재 등록 학생 기준이에요. 기록이 없는 주일은 결석으로 계산해요</p>
       </Card>
 
       {failed ? (
