@@ -170,7 +170,7 @@ test('세션을 못 만든 기기: 잠긴 구역만 빠지고 나머지는 보�
     await closeStory(page);
     // 세션이 정말 실패했는지 기도 탭에서 확인한다(failed 면 올리기를 누를 수 있다)
     await page.getByRole('tab', { name: '기도' }).click();
-    await expect(page.getByRole('button', { name: '올리기' })).toBeEnabled({ timeout: 12000 });
+    await expect(page.getByRole('button', { name: '우리 반에 올리기' })).toBeEnabled({ timeout: 12000 });
     await page.getByRole('tab', { name: '주보' }).click();
 
     await storyPage(page, 'order');
@@ -308,7 +308,7 @@ test('학생 홈·주보·기도·나 화면의 HTML 에 반 ID 가 없다', asy
   const { page } = await openStudent(browser, `#/s/${TOKEN}`);
   // 세션이 준비되어 잠긴 구역(새 친구·생일·섬기는 분들)까지 그려진 상태에서 본다
   await page.getByRole('tab', { name: '기도' }).click();
-  await expect(page.getByRole('button', { name: '올리기', exact: true })).toBeEnabled();
+  await expect(page.getByRole('button', { name: '우리 반에 올리기', exact: true })).toBeEnabled();
   for (const tab of ['홈', '주보', '기도', '나']) {
     await page.getByRole('tab', { name: tab }).click();
     await expect(page.getByRole('tab', { name: tab })).toHaveAttribute('aria-selected', 'true');

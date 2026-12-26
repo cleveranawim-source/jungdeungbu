@@ -29,13 +29,14 @@ test.beforeEach(async () => {
 /** 학생 기도 탭을 열고 세션이 묶일 때까지(올리기를 누를 수 있을 때까지) 기다린다. */
 async function openStudentPrayer(page: Page, token: string): Promise<void> {
   await page.goto(`#/s/${token}/prayer`);
-  await expect(page.getByRole('button', { name: '올리기' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: '우리 반에 올리기' })).toBeEnabled();
 }
 
 async function post(page: Page, text: string, visibility: '우리 반' | '선생님만'): Promise<void> {
   await page.getByLabel('기도 제목').fill(text);
   await page.getByRole('radio', { name: visibility }).check();
-  await page.getByRole('button', { name: '올리기' }).click();
+  const submit = visibility === '우리 반' ? '우리 반에 올리기' : '선생님께만 보내기';
+  await page.getByRole('button', { name: submit, exact: true }).click();
   await expectToast(page, visibility === '우리 반' ? '올렸어요' : '선생님께 전했어요');
 }
 

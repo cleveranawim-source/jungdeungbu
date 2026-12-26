@@ -170,7 +170,7 @@ export function PrayerTab({
             disabled={teacherDevice || sessionState === 'pending'}
             icon={<Icon name="prayer" size={20} />}
           >
-            올리기
+            {visibility === 'class' ? '우리 반에 올리기' : '선생님께만 보내기'}
           </Button>
         </form>
       </section>
