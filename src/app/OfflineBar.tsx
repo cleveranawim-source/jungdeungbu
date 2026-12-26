@@ -1,6 +1,4 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { waitForPendingWrites } from 'firebase/firestore';
-import { db } from '../lib/firebase';
 import { parseHash } from './router';
 import { Icon } from '../ui/icons';
 import s from './OfflineBar.module.css';
@@ -34,6 +32,11 @@ function useQueuedWrites(enabled: boolean) {
     async function check() {
       timer = window.setTimeout(() => setPending(true), 200);
       try {
+        // 오프라인일 때만 불러온다. 이 파일을 거쳐 가는 Toast 를 Firebase 설정 없이도 쓸 수 있게(단위 시험·CI).
+        const [{ waitForPendingWrites }, { db }] = await Promise.all([
+          import('firebase/firestore'),
+          import('../lib/firebase'),
+        ]);
         await waitForPendingWrites(db);
         if (!stopped) setPending(false);
       } catch {
