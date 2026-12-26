@@ -28,13 +28,21 @@ function useRoute(): Route {
     history.replaceState(rest, '');
     if (!y) return;
     const observer = new ResizeObserver(() => {
+      // 중간 높이에서 여러 번 움직이지 않고 목표 위치까지 길어졌을 때 한 번만 복원한다.
+      const root = document.documentElement;
+      if (root.scrollHeight - root.clientHeight < y - 1) return;
       window.scrollTo({ top: y, behavior: 'instant' });
-      if (window.scrollY >= y - 1) stop();
+      stop();
     });
     const controller = new AbortController();
-    const stop = () => { observer.disconnect(); controller.abort(); };
+    const stop = () => {
+      window.clearTimeout(timeout);
+      observer.disconnect();
+      controller.abort();
+    };
+    const timeout = window.setTimeout(stop, 1500);
     observer.observe(document.body);
-    for (const event of ['wheel', 'touchstart', 'keydown', 'pointerdown']) {
+    for (const event of ['scroll', 'wheel', 'touchstart', 'keydown', 'pointerdown']) {
       window.addEventListener(event, stop, { signal: controller.signal });
     }
     return stop;

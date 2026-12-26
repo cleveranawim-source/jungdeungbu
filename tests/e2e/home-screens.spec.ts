@@ -330,3 +330,32 @@ test('다른 탭을 고르면 맨 위에서 시작하고 탭 초점과 뒤로 �
   await expect(page.getByRole('tab', { name: '홈' })).toHaveAttribute('aria-selected', 'true');
   await expect.poll(y).toBe(0);
 });
+
+for (const manual of [false, true]) {
+  test(`뒤로 온 내용이 짧아도 ${manual ? '직접 스크롤한 뒤' : '1.5초 뒤'} 다시 끌려가지 않는다`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.goto(`#/s/${token}`);
+    await expect(page.getByRole('blockquote')).toBeVisible();
+    // 긴 홈을 떠난 사이 내용이 짧아졌다가 나중에 다시 늘어나는 상황.
+    const spacer = await page.addStyleTag({ content: 'body::after { content: ""; display: block; height: 3500px; }' });
+    await page.evaluate(() => window.scrollTo(0, 2800));
+    await page.getByRole('tab', { name: '나', exact: true }).click();
+    await expect(page.getByRole('tab', { name: '나', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await spacer.evaluate(el => { el.parentNode?.removeChild(el); });
+    await page.goBack();
+    await expect(page.getByRole('blockquote')).toBeVisible();
+    if (manual) {
+      await page.evaluate(() => new Promise<void>(resolve => {
+        window.addEventListener('scroll', () => resolve(), { once: true });
+        window.scrollTo(0, window.scrollY ? 0 : 64);
+      }));
+    } else {
+      await page.waitForTimeout(1600);
+    }
+    const y = await page.evaluate(() => window.scrollY);
+    expect(y).toBeLessThan(2800);
+    await page.addStyleTag({ content: 'body::after { content: ""; display: block; height: 3500px; }' });
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    expect(await page.evaluate(() => window.scrollY)).toBe(y);
+  });
+}
