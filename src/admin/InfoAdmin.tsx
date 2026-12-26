@@ -100,8 +100,7 @@ export function InfoAdmin() {
   return (
     <div className={s.stack} ref={rootRef}>
       <div className={s.intro}>
-        <p className={s.kicker}>우리 중등부를 소개해요</p>
-        <h2>한 번 고치면, 모든 주보에</h2>
+        <h2>한 번 고치면 모든 주보에 반영돼요</h2>
         <p>저장하면 지난 주보를 포함한 모든 주보의 안내가 바뀌어요.</p>
       </div>
       <EditorLayout

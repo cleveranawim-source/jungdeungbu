@@ -18,7 +18,7 @@ export function useOnline(): boolean {
 }
 
 /** 연결이 끊기면 화면 맨 위에 붙는 띠. 연결되면 사라진다. */
-export function OfflineBar() {
+export function OfflineBar({ attendancePending }: { attendancePending: boolean }) {
   const online = useOnline();
   // 알림 영역(role=status)은 늘 두고 안의 띠만 넣고 빼야 화면 읽기가 바뀜을 읽어 준다.
   return (
@@ -26,7 +26,7 @@ export function OfflineBar() {
       {!online && (
         <div className={s.bar}>
           <Icon name="offline" size={18} />
-          오프라인이에요. 연결되면 저장돼요
+          지금은 오프라인이에요{attendancePending && '. 연결되면 저장돼요'}
         </div>
       )}
     </div>

@@ -212,7 +212,7 @@ function ClassFields({
         label="반 이름"
         value={name}
         onChange={(e) => onName(e.target.value)}
-        placeholder="1학년 1반"
+        placeholder="예: 1학년 4반"
         autoComplete="off"
         maxLength={30}
         error={errors.name}

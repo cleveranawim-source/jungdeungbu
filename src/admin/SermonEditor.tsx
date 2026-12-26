@@ -166,7 +166,7 @@ export function SermonEditor({ thisSunday }: { thisSunday: string }) {
               maxLength={300}
               showCount
               value={form.summary}
-              hint="홈 카드와 목록에 보여요"
+              hint="말씀 목록과 상세, 주보의 오늘 말씀에 보여요"
               onChange={(e) => update({ summary: e.target.value })}
             />
             <TextArea

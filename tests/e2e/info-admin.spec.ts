@@ -363,7 +363,7 @@ test('큰 화면은 저장 알림 중에도 오프라인 띠에 윗자리를 내
   const nav = page.getByRole('navigation', { name: '교사 메뉴' });
   await expect(nav).toHaveCSS('position', 'sticky');
   await context.setOffline(true);
-  await expect(page.getByText('오프라인이에요. 연결되면 저장돼요')).toBeVisible();
+  await expect(page.getByText('지금은 오프라인이에요', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: '알림 닫기' })).toBeVisible();
   await expect(nav).toHaveCSS('position', 'static');
   await context.setOffline(false);
@@ -372,6 +372,7 @@ test('큰 화면은 저장 알림 중에도 오프라인 띠에 윗자리를 내
 
 test('안내 편집 중 뒤로 가면 입력과 초점을 보존하고 확인한 뒤에만 나간다', async ({ page }) => {
   await openInfoAdmin(page);
+  await expect(page.getByRole('heading', { name: '한 번 고치면 모든 주보에 반영돼요' })).toBeVisible();
   const field = page.getByLabel('표어', { exact: true });
   await field.fill('기기에 남기지 않을 임시 문구');
   const stay = page.getByRole('button', { name: '계속 쓰기' });

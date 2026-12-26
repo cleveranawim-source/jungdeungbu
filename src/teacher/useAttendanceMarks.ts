@@ -1,5 +1,5 @@
 // 출석 버튼의 낙관적 토글. 누르면 화면이 바로 바뀌고(오프라인에서도), 저장은 뒤에서 한다.
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { describeError, useToast } from '../app/Toast';
 import { setAttendance } from '../data/attendance';
 import { db } from '../lib/firebase';
@@ -26,9 +26,14 @@ export interface AttendanceMarks {
  * 저장이 거절되면(permission-denied 등) 마지막으로 서버가 받은 값으로 되돌리고 오류 토스트.
  */
 export function useAttendanceMarks(uid: string): AttendanceMarks {
-  const { show } = useToast();
+  const { show, setAttendancePending } = useToast();
   const [shownMap, setShownMap] = useState<ReadonlyMap<Key, boolean>>(new Map());
   const [pendingSet, setPendingSet] = useState<ReadonlySet<Key>>(new Set());
+  const waiting = pendingSet.size > 0;
+  useEffect(() => {
+    setAttendancePending(waiting);
+    return () => setAttendancePending(false);
+  }, [waiting, setAttendancePending]);
   const [streaks, setStreaks] = useState<ReadonlyMap<string, StreakInfo>>(new Map());
   const confirmed = useRef(new Map<Key, boolean>()); // 서버가 받았다고 아는 값
   const desired = useRef(new Map<Key, boolean>());   // 마지막으로 누른 값
