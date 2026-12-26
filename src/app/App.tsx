@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useState } from 'react';
 import { StudentApp } from '../student/StudentApp';
 import { TeacherApp } from '../teacher/TeacherApp';
 import { InvalidLink } from './InvalidLink';
+import { interceptHistory } from './leaveGuard';
 import { Landing } from './Landing';
 import { storyRouteChanged } from './storyOrigin';
 import { parseHash, type Route } from './router';
@@ -11,6 +12,7 @@ function useRoute(): Route {
   const [route, setRoute] = useState(() => parseHash(location.hash));
   useEffect(() => {
     const onChange = (event: HashChangeEvent) => {
+      if (interceptHistory(event.newURL)) return;
       storyRouteChanged(new URL(event.oldURL).hash, new URL(event.newURL).hash);
       setRoute(parseHash(location.hash));
     };

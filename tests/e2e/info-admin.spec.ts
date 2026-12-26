@@ -369,3 +369,23 @@ test('큰 화면은 저장 알림 중에도 오프라인 띠에 윗자리를 내
   await context.setOffline(false);
   await expect(nav).toHaveCSS('position', 'sticky');
 });
+
+test('안내 편집 중 뒤로 가면 입력과 초점을 보존하고 확인한 뒤에만 나간다', async ({ page }) => {
+  await openInfoAdmin(page);
+  const field = page.getByLabel('표어', { exact: true });
+  await field.fill('기기에 남기지 않을 임시 문구');
+  const stay = page.getByRole('button', { name: '계속 쓰기' });
+  await page.goBack();
+  await expect(stay).toBeFocused();
+  await expect(page).toHaveURL('#/t/admin/info');
+  await page.keyboard.press('Escape');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('기기에 남기지 않을 임시 문구');
+  expect(await page.evaluate(() => JSON.stringify([sessionStorage, localStorage, history.state]))).not.toContain('임시 문구');
+  await page.goBack();
+  await expect(page).toHaveURL('#/t/admin/info');
+  await page.getByRole('button', { name: '저장하지 않고 이동' }).click();
+  await expect(page.getByRole('navigation', { name: '관리 메뉴' })).toBeVisible();
+  await page.goForward();
+  await expect(field).toHaveValue('');
+});
