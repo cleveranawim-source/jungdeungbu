@@ -94,6 +94,7 @@ for (const weeks of [0, 1, 3, 8, 14, 15, 28, 40]) {
     await expect(stones).toHaveCount(count);
     await expect(door.locator('[stroke-dasharray]')).toHaveCount(count && count < 14 ? 1 : 0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    if (weeks > 14) await expect(door.getByText(/^이번 문 · /)).toBeVisible();
     if (weeks) {
       await expect(door.locator('li:has(button)').last()).toHaveCSS('animation-name', 'none');
       await expect(stones.last()).toHaveAccessibleName(`${SUN.slice(0, 4)}년 ${formatMonthDay(SUN)}`);

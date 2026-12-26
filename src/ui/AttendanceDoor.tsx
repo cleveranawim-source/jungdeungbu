@@ -112,7 +112,7 @@ export function AttendanceDoor({ weeks, lastPresent }: { weeks: number; lastPres
             setSelected(null);
             setReplay(playing ? null : 0);
           }}>
-            <span aria-hidden="true">↻</span> {playing ? '그만 보기' : '다시 보기'}
+            <span aria-hidden="true">↻</span> {playing ? '그만 보기' : doors.length > 1 ? '이번 문 다시 보기' : '다시 보기'}
           </button>
         )}
       </div>
@@ -156,7 +156,7 @@ export function AttendanceDoor({ weeks, lastPresent }: { weeks: number; lastPres
             </ol>
           </div>
           <p className={s.period} aria-live={playing ? 'off' : 'polite'}>
-            {active ? <time dateTime={active}>{fullDate(active)}</time> : <>연속 출석　{period(dates)}</>}
+            {active ? <time dateTime={active}>{fullDate(active)}</time> : <>{doors.length > 1 ? '이번 문 · ' : '연속 출석　'}{period(dates)}</>}
           </p>
         </>
       )}
