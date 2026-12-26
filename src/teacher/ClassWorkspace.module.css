@@ -1,8 +1,0 @@
-.workspace {
-  display: grid;
-  gap: var(--space-5);
-  padding-block: var(--space-6);
-}
-@media (width < 900px) {
-  .workspace { padding-inline: var(--space-5); }
-}

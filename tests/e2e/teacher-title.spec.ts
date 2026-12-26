@@ -25,7 +25,7 @@ test('관리자가 자기 호칭을 목사님으로 바꾸면 위 이름 줄이 
 
   await expect(page.locator('header p').filter({ hasText: '관리자 목사님' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /관리자 목사님 \(나\)/ })).toBeVisible();
-  await page.getByRole('tab', { name: '홈', exact: true }).click();
+  await page.getByRole('tab', { name: '주보', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('관리자 목사님, 반가워요');
 });
 
@@ -47,7 +47,8 @@ test('초대 때 정한 호칭으로 들어오고, 등록 뒤에도 이름·호�
   await loginAsEmu(page, 'jeon@example.com', '김전도');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('김전도 전도사님, 반가워요');
 
-  // 다시 관리자로: 직접 적은 호칭, 이름 바꾸기
+  // 다시 관리자로: 직접 적은 호칭, 이름 바꾸기 (일반 선생님의 로그아웃은 「우리 반」 맨 아래)
+  await page.getByRole('tab', { name: '우리 반' }).click();
   await page.getByRole('button', { name: '로그아웃' }).click();
   await expect(page.getByRole('button', { name: '에뮬레이터 로그인' })).toBeVisible();
   await loginAsEmu(page, ADMIN, '관리자');

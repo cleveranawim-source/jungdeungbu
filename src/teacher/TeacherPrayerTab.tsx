@@ -1,5 +1,4 @@
 import { useCallback, type ReactNode } from 'react';
-import { teacherHref } from '../app/router';
 import { useToast } from '../app/Toast';
 import { useLoader, type Loaded } from '../app/useLoader';
 import {
@@ -11,75 +10,26 @@ import {
 import { formatMonthDay, toDateId } from '../lib/dates';
 import { db } from '../lib/firebase';
 import type { Prayer, WithId } from '../types';
-import { LinkButton } from '../ui/Button';
-import { InkArt } from '../ui/InkArt';
-import { SectionJump } from '../ui/SectionJump';
 import { Card } from '../ui/Card';
 import { ConfirmAction } from '../ui/ConfirmAction';
-import { EmptyState } from '../ui/EmptyState';
 import { Icon } from '../ui/icons';
 import { LoadError } from '../ui/LoadError';
 import { Loading } from '../ui/Loading';
-import layout from './ClassWorkspace.module.css';
-import { ClassPicker } from './ClassPicker';
-import type { TeacherTabProps } from './types';
-import { useClassChoice, useMyClasses } from './useClassChoice';
+import { SectionJump } from '../ui/SectionJump';
 import s from './TeacherPrayerTab.module.css';
 
 /**
- * 기도: 반 고르기 → "우리 반에 나눈 기도"(반 친구들도 보는 글) · "선생님께만"(교사만 보는 글).
+ * 한 반의 기도: "우리 반에 나눈 기도"(반 친구들도 보는 글) · "선생님께만"(교사만 보는 글).
  * 교사는 어느 글이든 지울 수 있다(줄 안 확인 뒤). 숨기기는 없다.
  */
-export function TeacherPrayerTab({ teacher }: TeacherTabProps) {
-  const classes = useMyClasses(teacher);
-  const [current, choose] = useClassChoice(classes.data);
-
-  if (classes.data === undefined) {
-    return classes.error ? (
-      <LoadError error={classes.error} onRetry={classes.reload} />
-    ) : (
-      <Loading />
-    );
-  }
-  if (current === null) {
-    return teacher.role === 'admin' ? (
-      <EmptyState
-        icon="class"
-        title="아직 반이 없어요"
-        action={
-          <LinkButton href={teacherHref('admin', 'classes')} variant="secondary" size="sm">
-            반 만들기
-          </LinkButton>
-        }
-      >
-        반·교사에서 반을 먼저 만들어 주세요.
-      </EmptyState>
-    ) : (
-      <EmptyState icon="class" title="담당 반이 없어요">
-        관리자에게 담당 반을 정해 달라고 해 주세요.
-      </EmptyState>
-    );
-  }
-  const klass = classes.data.find((c) => c.id === current)!;
-  return (
-    <>
-      <div className={s.water}><InkArt scene="prayer" /></div>
-      <div className={layout.workspace}>
-        <ClassPicker classes={classes.data} value={current} onChange={choose} />
-        <ClassPrayers key={current} classId={current} className={klass.name} />
-      </div>
-    </>
-  );
-}
-
-function ClassPrayers({ classId, className }: { classId: string; className: string }) {
+export function ClassPrayers({ classId, className }: { classId: string; className: string }) {
   const { show } = useToast();
   const shared = useLoader(useCallback(() => listClassPrayers(db, classId), [classId]));
   const privates = useLoader(useCallback(() => listTeacherPrayers(db, [classId]), [classId]));
 
   return (
     <div>
-      {privates.data && (
+      {privates.data && privates.data.length > 0 && (
         <SectionJump target="private-prayers">선생님께만 · {privates.data.length}건</SectionJump>
       )}
       <div className={s.columns}>
@@ -191,7 +141,7 @@ function PrayerSection({
   }
 
   return (
-    <Card title={heading} tone={isPrivate ? 'tint' : 'community'}>
+    <Card title={heading} level={3} tone={isPrivate ? 'tint' : 'community'}>
       <p className={s.hint}>{hint}</p>
       {body}
     </Card>

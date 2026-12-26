@@ -14,6 +14,7 @@ mkdirSync(outDir, { recursive: true });
 const ADMIN = 'shots-admin@example.com';
 const studentToken = i => `shotStudent${String.fromCharCode(65 + i)}0000000000`;
 const STUDENT = studentToken(0);
+const SERMON_TITLE = '지금의 자리에서 감사';
 const pad = (n) => String(n).padStart(2, '0');
 const id = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
@@ -26,7 +27,7 @@ const sunday = nearestSunday(new Date());
 const SUN = id(sunday);
 const ago = (weeks) => id(addDays(sunday, -7 * weeks));
 const MM = pad(sunday.getMonth() + 1);
-// 학생 홈과 선생님 상세의 첫 학생은 8주, 나머지는 돌문이 달라지는 주차별 견본이다.
+// 학생 「나」와 선생님 상세의 첫 학생은 8주, 나머지는 돌문이 달라지는 주차별 견본이다.
 const students = [
   ['서가온', `${MM}-${pad(sunday.getDate())}`, 8], ['이바다', '03-05', 0],
   ['박별', '07-21', 3], ['최하람', null, 1], ['정새벽', '12-24', 14],
@@ -109,7 +110,7 @@ async function seedAll() {
         '옆 친구에게 먼저 반갑게 인사했나요?',
         '예배가 끝난 뒤 자리를 깨끗이 정리했나요?',
       ],
-      place: { name: '명지대학교교회', address: '서울 서대문구, 명지대학교 인문캠퍼스 안 교회 건물 3층', mapUrl: 'https://example.com/map' },
+      place: { name: '견본 예배실', address: '견본시 견본로 1', mapUrl: 'https://example.com/map' },
       churchPhone: '010-0000-0000',
     });
     await put('memberInfo/main', {
@@ -160,10 +161,9 @@ async function teacherPage(browser, opts) {
   return { context, t };
 }
 const teacherRoutes = [
- ['teacher-home', '#/t'],
- ['teacher-attendance', '#/t/attendance'], ['teacher-class', '#/t/class'],
- ['teacher-student-detail', `#/t/class/${STUDENT}`], ['teacher-prayer', '#/t/prayer'],
- ['teacher-bulletin', '#/t/bulletin'], ['admin-menu', '#/t/admin'],
+ ['teacher-bulletin', '#/t'],
+ ['teacher-class', '#/t/class'], ['teacher-class-prayers', '#/t/prayer'],
+ ['teacher-student-detail', `#/t/class/${STUDENT}`], ['admin-menu', '#/t/admin'],
  ['admin-bulletin-editor', '#/t/admin/bulletin'], ['admin-info', '#/t/admin/info'],
  ['admin-roster', '#/t/admin/roster'], ['admin-stats', '#/t/admin/attendance'],
  ['admin-classes-teachers', '#/t/admin/classes'], ['admin-announcements', '#/t/admin/announcements'],
@@ -201,43 +201,34 @@ try {
    const shot = async (p, name) => {
     await settle(p);
     if (await p.locator('html').getAttribute('data-theme') !== scheme) throw new Error(name + ' 화면 색을 확인해 주세요.');
-    if(name !== 'home-fold') await p.mouse.move(0,0);
+    await p.mouse.move(0,0);
     const check = await p.evaluate(ids => ({
      width:innerWidth, scrollWidth:document.documentElement.scrollWidth,
      h1:(document.querySelector('dialog[open]') ?? document).querySelectorAll('h1').length,
      classIdsInDom: ids.some(id => document.documentElement.outerHTML.includes(id)),
     }), CLASSES.map(([id]) => id));
-    if (name === 'student-home' || name.startsWith('home-height-')) {
-     check.paperVisible = await p.getByRole('link',{name:'이번 주 주보 보기'}).evaluate(link => {
-      const box = link.getBoundingClientRect();
+    if (name === 'student-bulletin' || name.startsWith('bulletin-height-')) {
+     // 열자마자: 오늘 말씀 제목이 누르지 않아도 첫 화면 안에 들어온다
+     check.titleVisible = await p.locator('[data-part="cover"]').getByText(SERMON_TITLE,{exact:true}).evaluate(title => {
+      const box = title.getBoundingClientRect();
       const menu = document.querySelector('[role=tablist]').getBoundingClientRect();
       return box.left>=0 && box.right<=innerWidth && (innerWidth >= 900
        ? box.top>=menu.bottom && box.bottom<=innerHeight
        : box.top>=0 && box.bottom<=menu.top);
      });
     }
-    if (name === 'story-order' || name === 'order-height-640') {
+    if (name === 'part-order') {
      Object.assign(check, await p.getByRole('table',{name:'예배 순서'}).evaluate(table => {
       const rows = table.tBodies[0].rows;
-      const last = rows[rows.length-1].getBoundingClientRect();
-      const reader = table.closest('[data-story]');
-      const footer = reader.querySelector('footer').getBoundingClientRect();
-      const scroller = table.closest('article').parentElement;
-      const start = scroller.scrollTop;
-      scroller.scrollTop += Math.max(0,last.bottom - footer.top + 2);
-      const lastStopReachable = rows[rows.length-1].getBoundingClientRect().bottom <= footer.top + 1;
-      scroller.scrollTop = start;
+      const frame = table.getBoundingClientRect();
       const aligned = [...rows].every(row => {
        const [name, title, person] = row.cells;
        const box = title.getBoundingClientRect();
        return getComputedStyle(name).textAlign === 'left' && getComputedStyle(title).textAlign === 'center'
-        && getComputedStyle(person).textAlign === 'right' && Math.abs(box.left+box.width/2 - innerWidth/2)<1
+        && getComputedStyle(person).textAlign === 'right' && Math.abs(box.left+box.width/2 - (frame.left+frame.width/2))<1
         && [...row.cells].every(c => c.scrollWidth <= c.clientWidth + 1);
       });
-      const viewport = scroller.getBoundingClientRect();
-      const unobstructed = viewport.top >= reader.querySelector('header').getBoundingClientRect().bottom
-       && viewport.bottom <= footer.top;
-      return {stops:rows.length, aligned, unobstructed, lastStopFits:last.bottom <= footer.top, lastStopReachable};
+      return {stops:rows.length, aligned};
      }));
     }
     const file=`${name}-${width}-${scheme}.png`;
@@ -253,62 +244,30 @@ try {
     await a.goto('#/s/abc'); await shot(a,'invalid');
    }
    await a.goto('#/t'); await shot(a,'login');
-   for (const tab of ['home','bulletin','sermon','prayer','me']) {
-    await a.goto(`#/s/${STUDENT}/${tab}`);
-    if (tab === 'home') await a.getByRole('link',{name:'이번 주 주보 보기'}).waitFor();
+   for (const tab of ['bulletin','sermon','prayer','me']) {
+    await a.goto(tab === 'bulletin' ? `#/s/${STUDENT}` : `#/s/${STUDENT}/${tab}`);
+    if (tab === 'bulletin') await a.locator('[data-bulletin]').waitFor();
     if (tab === 'me') await waitForDoor(a, 8);
     await shot(a, `student-${tab}`);
-    if (tab === 'home' && width < 900) {
+    if (tab !== 'bulletin') continue;
+    if (width < 900) {
      for (const height of width === 360 ? [640] : [760]) {
       await a.setViewportSize({width,height});
-      await shot(a,'home-height-' + height);
+      await shot(a,'bulletin-height-' + height);
      }
      await a.setViewportSize(opts.viewport);
-     await a.getByRole('blockquote').evaluate(el => el.scrollIntoView({block:'center'}));
-     await shot(a,'student-home-verse');
-     await a.evaluate(() => window.scrollTo(0,0));
-     if (width === 390 && scheme === 'light') {
-      const paper = await a.getByRole('link',{name:'이번 주 주보 보기'}).boundingBox();
-      const x = paper.x + paper.width - 44, y = paper.y + paper.height - 52;
-      await a.mouse.move(x,y);
-      await a.mouse.down();
-      await a.mouse.move(x-134,y-42,{steps:6});
-      await shot(a,'home-fold');
-      await a.mouse.move(x-20,y,{steps:5});
-      await a.mouse.up();
-      await settle(a);
-     }
     }
-    if (tab === 'bulletin') {
-     const archive = a.getByRole('button',{name:'지난 주보'});
-     await archive.click();
-     await shot(a,'student-bulletin-archive');
-     await archive.click();
+    // 한 장을 위에서 아래로: 구역마다 화면 위로 올려 찍는다
+    for (const key of await a.locator('[data-part]').evaluateAll(parts => parts.map(part => part.dataset.part))) {
+     await a.locator('[data-part="' + key + '"]').evaluate(part => part.scrollIntoView({block:'start'}));
+     await shot(a,'part-' + key);
     }
-    if (tab === 'bulletin') {
-     await a.getByRole('button',{name:/주일 주보 열기$/}).click();
-     for (const key of ['cover','order','word','news','servers','attendance','people','info']) {
-      await a.locator('[data-story="' + key + '"]').waitFor();
-      await shot(a,'story-' + key);
-      if (key === 'order' && width === 360) {
-       await a.setViewportSize({width,height:640});
-       await shot(a,'order-height-640');
-       await a.setViewportSize(opts.viewport);
-      }
-      if (key === 'cover' && width === 390 && scheme === 'light') {
-       const touch = await a.context().newCDPSession(a);
-       await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:306,y:406}]});
-       await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:110,y:406}]});
-       await a.locator('[inert] [data-page="order"]').waitFor();
-       await shot(a,'story-swipe');
-       await touch.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
-       await touch.detach();
-       await a.locator('[inert] [data-page="order"]').waitFor({state:'detached'});
-      }
-      if (key !== 'info') await a.getByRole('button',{name:'다음 장'}).click();
-     }
-     await a.getByRole('button',{name:'주보 닫기'}).click();
-    }
+    const archive = a.getByRole('button',{name:'지난 주보'});
+    await archive.click();
+    await archive.evaluate(button => button.scrollIntoView({block:'start'}));
+    await shot(a,'student-bulletin-archive');
+    await archive.click();
+    await a.evaluate(() => window.scrollTo(0,0));
    }
    if (width < 900) {
     for (const [i, [, , weeks]] of students.entries()) {
@@ -324,8 +283,8 @@ try {
    await a.clock.setFixedTime(addDays(sunday,2));
    await a.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
    await a.goto(`#/s/${STUDENT}`);
-   await a.getByRole('link',{name:/지난 주일 말씀/}).waitFor();
-   await shot(a,'student-home-weekday');
+   await a.locator('[data-bulletin]').waitFor();
+   await shot(a,'student-bulletin-weekday');
    await a.goto(`#/s/${STUDENT}/sermon/${SUN}`); await shot(a,'student-sermon-detail');
    if(width===390) {
     await anon.setOffline(true); await shot(a,'state-offline'); await anon.setOffline(false);
@@ -338,13 +297,13 @@ try {
     if (name === 'admin-bulletin-editor') await t.getByLabel('호수', {exact:true}).waitFor();
     if (name === 'teacher-student-detail') await waitForDoor(t, 8);
     await shot(t,name);
-    if (name === 'teacher-attendance') {
+    if (name === 'teacher-class') {
      const roll = t.locator('button[aria-pressed]').filter({has:t.locator('span')}).last();
      const before = await roll.getAttribute('aria-pressed');
      await roll.click();
      await t.waitForFunction(() => !document.querySelector('button[aria-busy="true"]'));
      if (await roll.getAttribute('aria-pressed') === before) throw new Error('출석 누름이 반영되지 않았어요.');
-     await shot(t,'teacher-attendance-changed');
+     await shot(t,'teacher-class-changed');
      await roll.click();
      await t.waitForFunction(() => !document.querySelector('button[aria-busy="true"]'));
     }
@@ -360,16 +319,10 @@ try {
     if (name === 'admin-bulletin-editor') {
      const toggle = t.getByRole('button',{name:/좁은 미리보기/});
      if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
-     const preview = t.locator('[data-story]:visible');
-     await preview.getByRole('button',{name:'다음 장'}).click();
-     await preview.evaluate(el => el.parentElement.scrollIntoView({block:'start'}));
-     const next = preview.getByRole('button',{name:'다음 장'});
-     const reachable = await next.evaluate(el => {
-      const r = el.getBoundingClientRect();
-      return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
-     });
-     if (!reachable) throw new Error('관리 미리보기의 다음 장이 저장 줄에 가려졌어요.');
-     await shot(t,'admin-story-preview');
+     const preview = t.locator('#editor-preview [data-bulletin]');
+     await preview.waitFor();
+     await preview.evaluate(el => el.scrollIntoView({block:'start'}));
+     await shot(t,'admin-preview');
     }
 
    }
@@ -403,5 +356,5 @@ try {
  writeFileSync(`${outDir}/layout-checks.json`,JSON.stringify(checks,null,2));
 }
 console.log(`찍었어요: ${outDir} (${checks.length}장)`);
-const failures=checks.filter(x=>x.scrollWidth>x.width || x.h1!==1 || x.classIdsInDom || x.paperVisible===false || ('stops' in x && (x.stops!==12 || !x.aligned || !x.unobstructed || !x.lastStopReachable || (x.width >= 390 && !x.lastStopFits))));
+const failures=checks.filter(x=>x.scrollWidth>x.width || x.h1!==1 || x.classIdsInDom || x.titleVisible===false || ('stops' in x && (x.stops!==12 || !x.aligned)));
 if(failures.length) { console.error('확인할 화면:',failures); process.exitCode=1; }

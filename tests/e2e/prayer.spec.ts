@@ -58,7 +58,8 @@ async function openTeacher(browser: Browser): Promise<Page> {
   teacherContexts.push(ctx);
   const page = await ctx.newPage();
   await loginAsEmu(page, TEACHER, '김선생');
-  await page.getByRole('tab', { name: '기도' }).click();
+  // 기도 제목은 「우리 반」 한 화면의 아래쪽에 있다
+  await page.getByRole('tab', { name: '우리 반' }).click();
   return page;
 }
 
@@ -67,15 +68,18 @@ const section = (page: Page, heading: RegExp) =>
 const CLASS_SECTION = /^우리 반에 나눈 기도/;
 const PRIVATE_SECTION = /^선생님께만/;
 
-test('학생과 교사의 기도 그림은 기도 탭의 각 높이 안에 들어간다', async ({ page, browser }) => {
+test('학생 기도 그림은 제 높이 안에 들어가고, 선생님은 「우리 반」에서 한 번에 기도 제목으로 내려간다', async ({ page, browser }) => {
   await openStudentPrayer(page, TOKEN_A);
+  const art = page.locator('main [data-ink="prayer"]');
+  await expect(art).toBeVisible();
+  expect((await art.boundingBox())!.height).toBeCloseTo(152, 0);
+  await expect(art.locator('img')).toHaveAttribute('alt', '');
+
   const teacher = await openTeacher(browser);
-  for (const [tab, height] of [[page, 152], [teacher, 118]] as const) {
-    const art = tab.locator('main [data-ink="prayer"]');
-    await expect(art).toBeVisible();
-    expect((await art.boundingBox())!.height).toBeCloseTo(height, 0);
-    await expect(art.locator('img')).toHaveAttribute('alt', '');
-  }
+  await expect(teacher.locator('main [data-ink]')).toHaveCount(0);
+  await teacher.getByRole('link', { name: /기도 제목$/ }).click();
+  await expect(teacher.locator('#class-prayers')).toBeFocused();
+  await expect(teacher.getByRole('heading', { name: /기도 제목$/ })).toBeInViewport();
 });
 
 test('학생이 올린 기도 제목이 교사 탭에 보인다', async ({ page, browser }) => {
@@ -167,7 +171,7 @@ test('한 휴대폰을 같이 쓰는 형제: 동생 링크에서는 형의 글�
 
   // 같은 브라우저(같은 기기)에서 동생 링크
   await openStudentPrayer(page, TOKEN_B);
-  await page.getByRole('tab', { name: '홈' }).click();
+  await page.getByRole('tab', { name: '주보' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('김바다, 반가워요');
   await page.getByRole('tab', { name: '기도' }).click();
   const brother = studentRow(page, '형의 기도');

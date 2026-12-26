@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { BULLETIN_BRAND } from '../app/brand';
 import type { Announcement, ChurchInfo, MemberInfo, Sermon, WithId } from '../types';
 import { BulletinView } from '../ui/BulletinView';
@@ -21,11 +21,6 @@ export function BulletinPreview({
   info?: { church: ChurchInfo; members: MemberInfo | null };
 }) {
   const [open, setOpen] = useState(() => window.matchMedia('(min-width: 1100px)').matches);
-  const [focusOnOpen, setFocusOnOpen] = useState(false);
-  useEffect(() => {
-    // 열기를 누른 그 렌더에만 초점을 요청한다. 이후 입력 오류가 풀릴 때 편집 초점을 빼앗지 않는다.
-    if (focusOnOpen) setFocusOnOpen(false);
-  }, [focusOnOpen]);
   const reader = useRef<HTMLDivElement>(null);
   // 머리와 범위 선택의 실제 높이, 고정되기 전후 위치를 반영한다. 세로 스크롤은 주보 본문에만 둔다.
   useLayoutEffect(() => {
@@ -53,10 +48,7 @@ export function BulletinPreview({
   const [publicPreview, setPublicPreview] = useState(false);
   return (
     <div className={s.reviewPanel}>
-      <Disclosure title="좁은 미리보기" level={2} open={open} onOpenChange={expanded => {
-        setFocusOnOpen(expanded);
-        setOpen(expanded);
-      }}>
+      <Disclosure title="좁은 미리보기" level={2} open={open} onOpenChange={setOpen}>
         {open && (read.errors ? (
           <p>미리보기 전에 출석 인원과 생일을 확인해 주세요.</p>
         ) : (
@@ -84,9 +76,10 @@ export function BulletinPreview({
             </fieldset>
             <div className={s.previewRead} ref={reader}>
               <BulletinView
-                embedded focusOnOpen={focusOnOpen}
+                embedded
                 information={info && hasInfoContent(info.church, publicPreview ? null : info.members)
-                  ? <InfoCard info={info.church} members={publicPreview ? null : info.members} /> : undefined}
+                  ? <InfoCard info={info.church} members={publicPreview ? null : info.members} showMotto={false} /> : undefined}
+                motto={info?.church.motto}
                 bulletin={{ date, ...read.doc }}
                 sermon={sermon}
                 members={publicPreview ? null : read.members}

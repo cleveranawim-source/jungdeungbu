@@ -170,7 +170,7 @@ test('학생과 일반 교사는 주보 인쇄 화면을 열 수 없다', async 
   await seedPaper();
   await loginAsEmu(page, 'p0@example.com', '가나비');
   await page.goto('#/t/admin/bulletin');
-  await expect(page.getByRole('tab', { name: '홈' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: '주보' })).toBeVisible();
   const { page: student } = await openStudent(browser, '#/s/' + token(0) + '/bulletin');
   await expect(student.getByRole('tab', { name: '주보' })).toBeVisible();
   for (const p of [page, student]) {

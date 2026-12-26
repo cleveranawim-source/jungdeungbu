@@ -1,7 +1,7 @@
 import { expect, test, type Route } from '@playwright/test';
 import { collection, doc, getDocs, query, setDoc, updateDoc, where } from 'firebase/firestore';
 import { formatMonthDay, nearestSunday, toDateId } from '../../src/lib/dates';
-import { closeStudents, expectToast, loginAsEmu, openStudent, readClipboard, studentHash } from './helpers';
+import { closeStudents, expectToast, loginAsEmu, openRoster, openStudent, readClipboard, studentHash } from './helpers';
 import { clear, seed } from './seed';
 
 const ADMIN = 'admin@example.com';
@@ -37,7 +37,7 @@ test('네 반 이상은 선택 칸에서 반을 바꾸고, 반 ID는 DOM에 남�
   });
   await page.setViewportSize({ width: 360, height: 800 });
   await loginAsEmu(page, ADMIN, '관리자');
-  await page.getByRole('tab', { name: '출석' }).click();
+  await page.getByRole('tab', { name: '우리 반' }).click();
   const picker = page.getByRole('combobox', { name: '반', exact: true });
   await expect(picker).toHaveValue('0');
   await expect(page.getByRole('button', { name: /김하늘/ })).toBeVisible();
@@ -47,16 +47,17 @@ test('네 반 이상은 선택 칸에서 반을 바꾸고, 반 ID는 DOM에 남�
   expect(await page.locator('html').innerHTML()).not.toMatch(/\bclass[A-D]\b/);
   await picker.selectOption({ label: '4반' });
   await expect(page.getByRole('heading', { name: '이 반에는 아직 학생이 없어요' })).toBeVisible();
-  await page.getByRole('tab', { name: '우리 반' }).click();
-  await page.getByRole('combobox', { name: '반', exact: true }).selectOption({ label: '1반' });
+  // 같은 화면의 학생 목록도 고른 반을 따른다
+  await picker.selectOption({ label: '1반' });
+  await openRoster(page);
   await expect(page.getByRole('link', { name: /김하늘/ })).toBeVisible();
   expect(await page.locator('html').innerHTML()).not.toMatch(/\bclass[A-D]\b/);
 });
 
 test('교사가 출석을 찍으면 학생 "나" 탭에 보인다', async ({ page, browser }) => {
   await loginAsEmu(page, ADMIN, '관리자');
-  await page.getByRole('tab', { name: '출석' }).click();
-  await expect(page.getByRole('tab', { name: '출석' })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('tab', { name: '우리 반' }).click();
+  await expect(page.getByRole('tab', { name: '우리 반' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByText(`${formatMonthDay(THIS_SUNDAY)} 주일`)).toBeVisible();
 
   // 관리자는 모든 반을 고른다. 처음엔 첫 반(1반)
@@ -72,8 +73,8 @@ test('교사가 출석을 찍으면 학생 "나" 탭에 보인다', async ({ pag
   // 서버에 닿을 때까지 기다린다(처리 중 표시가 사라짐)
   await expect(sky).not.toHaveAttribute('aria-busy', 'true');
 
-  // 우리 반 → 김하늘: 연속 출석, 링크 공유
-  await page.getByRole('tab', { name: '우리 반' }).click();
+  // 같은 화면 아래 학생 목록 → 김하늘: 연속 출석, 링크 공유
+  await openRoster(page);
   await expect(page.getByRole('link', { name: /김하늘/ })).not.toContainText('1주 연속');
   await page.getByRole('link', { name: /김하늘/ }).click();
   await expect(page).toHaveURL(new RegExp(`#/t/class/${TOKEN_A}$`));
@@ -89,10 +90,9 @@ test('교사가 출석을 찍으면 학생 "나" 탭에 보인다', async ({ pag
   await expect(student.getByText('연속 출석 1주')).toBeVisible();
   await expect(student.getByRole('img', { name: `${formatMonthDay(THIS_SUNDAY)} 출석, 이번 주` })).toBeVisible();
 
-  // 선생님 화면: 뒤로 → 목록, 출석 탭에서 다시 눌러 취소
+  // 선생님 화면: 뒤로 → 펼쳐 둔 목록이 그대로, 같은 화면에서 다시 눌러 취소
   await page.getByRole('link', { name: '우리 반 목록' }).click();
   await expect(page.getByRole('link', { name: /김하늘/ })).toBeVisible();
-  await page.getByRole('tab', { name: '출석' }).click();
   await expect(page.getByText('출석 1 / 1')).toBeVisible();
   await page.getByRole('button', { name: /김하늘/ }).click();
   await expect(page.getByText('출석 0 / 1')).toBeVisible();
@@ -101,7 +101,7 @@ test('교사가 출석을 찍으면 학생 "나" 탭에 보인다', async ({ pag
 
 test('날짜는 7일씩 옮기고, 이번 주일보다 뒤로는 못 간다(미리 찍기 없음)', async ({ page }) => {
   await loginAsEmu(page, ADMIN, '관리자');
-  await page.getByRole('tab', { name: '출석' }).click();
+  await page.getByRole('tab', { name: '우리 반' }).click();
   const [y, m, d] = THIS_SUNDAY.split('-').map(Number);
   const shift = (n: number) => toDateId(new Date(y, m - 1, d + n));
 
@@ -127,21 +127,21 @@ test('날짜는 7일씩 옮기고, 이번 주일보다 뒤로는 못 간다(미�
 
 test('2반 교사는 1반을 볼 수 없다', async ({ page }) => {
   await loginAsEmu(page, TEACHER, '김선생');
-  await page.getByRole('tab', { name: '출석' }).click();
+  await page.getByRole('tab', { name: '우리 반' }).click();
   await expect(page.getByRole('button', { name: /이바다/ })).toBeVisible();
   await expect(page.getByText('출석 0 / 1')).toBeVisible();
   await expect(page.getByRole('button', { name: /김하늘/ })).toHaveCount(0);
   await expect(page.getByRole('radio', { name: /1반/ })).toHaveCount(0);
   await expect(page.getByText('2반', { exact: true })).toBeVisible();
 
-  await page.getByRole('tab', { name: '우리 반' }).click();
+  await openRoster(page);
   await expect(page.getByRole('link', { name: /이바다/ })).toBeVisible();
   await expect(page.getByRole('link', { name: /김하늘/ })).toHaveCount(0);
 });
 
 test('저장이 거절되면 되돌리고 알린다', async ({ page }) => {
   await loginAsEmu(page, TEACHER, '김선생');
-  await page.getByRole('tab', { name: '출석' }).click();
+  await page.getByRole('tab', { name: '우리 반' }).click();
   const sea = page.getByRole('button', { name: /이바다/ });
   await expect(sea).toHaveAttribute('aria-pressed', 'false');
 
@@ -159,7 +159,7 @@ test('저장이 거절되면 되돌리고 알린다', async ({ page }) => {
 
 test('저장 중에 다시 누르면 화면은 바로 바뀌고, 마지막 값이 저장된다', async ({ page }) => {
   await loginAsEmu(page, ADMIN, '관리자');
-  await page.getByRole('tab', { name: '출석' }).click();
+  await page.getByRole('tab', { name: '우리 반' }).click();
   const sky = page.getByRole('button', { name: /김하늘/ });
   await expect(sky).toHaveAttribute('aria-pressed', 'false');
 
@@ -245,7 +245,7 @@ test('지난 주 출석 날짜는 휴대폰으로 긴 명단을 내려도 남는
     }
   });
   await loginAsEmu(page, ADMIN, '관리자');
-  await page.getByRole('tab', { name: '출석' }).click();
+  await page.getByRole('tab', { name: '우리 반' }).click();
   await page.getByRole('button', { name: '지난 주일' }).click();
   await expect(page.getByRole('button', { name: /견본/ })).toHaveCount(16);
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
@@ -253,16 +253,16 @@ test('지난 주 출석 날짜는 휴대폰으로 긴 명단을 내려도 남는
   expect(await page.evaluate(() => scrollY)).toBeGreaterThan(300);
 });
 
-test('오프라인 출석 저장 안내는 우리 반으로 옮겨도 유지된다', async ({ page, context }) => {
+test('오프라인 출석 저장 안내는 주보로 옮겨도 유지된다', async ({ page, context }) => {
   await loginAsEmu(page, ADMIN, '관리자');
-  await page.getByRole('tab', { name: '출석' }).click();
+  await page.getByRole('tab', { name: '우리 반' }).click();
   const student = page.getByRole('button', { name: /김하늘/ });
   await expect(student).toHaveAttribute('aria-pressed', 'false');
   await context.setOffline(true);
   const pending = page.getByText('지금은 오프라인이에요. 연결되면 저장돼요', { exact: true });
   await student.click();
   await expect(pending).toBeVisible();
-  const other = page.getByRole('tab', { name: '우리 반' });
+  const other = page.getByRole('tab', { name: '주보' });
   await other.click();
   await expect(other).toHaveAttribute('aria-selected', 'true');
   await expect(pending).toBeVisible();

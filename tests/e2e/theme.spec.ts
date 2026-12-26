@@ -76,7 +76,7 @@ test('폭이 900px 경계를 오가면 초점이 화면 버튼을 따라가요',
   await seedAdmin('theme-resize@example.com');
   await page.setViewportSize({ width: 860, height: 844 });
   await loginAsEmu(page, 'theme-resize@example.com', '관리자');
-  for (const name of ['홈', '관리']) {
+  for (const name of ['주보', '관리']) {
     await page.getByRole('tab', { name, exact: true }).click();
     const header = page.locator('header').getByRole('button', { name: darken });
     await header.focus();
@@ -104,7 +104,7 @@ test('저장소 접근이 막혀도 같은 탭에서 화면을 오가며 바꿀 
   await expectAnnouncement(page, '밝은 화면으로 바뀌었어요');
 });
 
-test('390×844 학생 홈에서 화면을 바꾼 직후 연속 출석 스티커를 누를 수 있어요', async ({ page }) => {
+test('390×844 학생 첫 화면에서 화면을 바꾸면 주보 종이도 함께 바뀌고 바로 이어 누를 수 있어요', async ({ page }) => {
   await clear();
   const sunday = toDateId(nearestSunday(new Date()));
   await seed(async db => {
@@ -119,19 +119,22 @@ test('390×844 학생 홈에서 화면을 바꾼 직후 연속 출석 스티커�
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(`#/s/${token}/home`);
-  await expect(page.getByRole('heading', { name: '함께 지어져 가는 우리' })).toBeVisible();
-  const sticker = page.getByRole('link', { name: '8주 연속' });
-  await expect(sticker).toBeInViewport({ ratio: 1 });
+  const sheet = page.locator('[data-bulletin]');
+  await expect(sheet).toContainText('함께 지어져 가는 우리');
   await page.evaluate(() => document.fonts.ready);
+  const paper = () => sheet.evaluate(el => getComputedStyle(el).backgroundColor);
+  const light = await paper();
   await toggle(page).click();
   await expectTheme(page, 'dark');
-  // 자동 스크롤이나 재시도 없이 지금 보이는 스티커 한가운데를 누른다.
-  const box = await sticker.boundingBox();
+  await expect.poll(paper).not.toBe(light);
+  // 자동 스크롤이나 재시도 없이 지금 보이는 탭 한가운데를 누른다.
+  const me = page.getByRole('tab', { name: '나' });
+  const box = await me.boundingBox();
   await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
   await expect(page).toHaveURL(`#/s/${token}/me`);
 });
 
-test('학생 다섯 탭에 버튼이 하나씩 있고 스토리에서도 장과 스크롤, 자동 넘김, 초점이 유지돼요', async ({ page }) => {
+test('학생 세 탭과 말씀 화면에 버튼이 하나씩 있고 주보를 읽다 바꿔도 읽던 자리가 유지돼요', async ({ page }) => {
   await clear();
   const sunday = toDateId(nearestSunday(new Date()));
   await seed(async db => {
@@ -140,46 +143,39 @@ test('학생 다섯 탭에 버튼이 하나씩 있고 스토리에서도 장과 
     });
     await setDoc(doc(db, 'bulletins', sunday), {
       date: sunday, published: true, sermonTitle: '함께 지어 가는 우리',
-      // 본문이 실제로 스크롤되도록 각 행에 두 줄 이상의 제목을 둔다.
       order: Array.from({ length: 12 }, () => ({ type: '찬송', title: '다 함께 일어서서 마음을 모아 부르는 찬송', detail: '다함께' })),
       nextServers: [{ role: '인도', name: '담당 선생님' }],
     });
   });
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto(`#/s/${token}/home`);
-  for (const name of ['홈', '말씀', '기도', '나', '주보']) {
+  await expect(page.getByRole('tab')).toHaveText(['주보', '기도', '나']);
+  for (const name of ['기도', '나', '주보']) {
     await page.getByRole('tab', { name, exact: true }).click();
     await expect(page.getByRole('tab', { name, exact: true })).toHaveAttribute('aria-selected', 'true');
     await expectOneButton(page);
   }
-  await storyPage(page, 'order');
-  const dialog = page.getByRole('dialog');
+  await page.goto(`#/s/${token}/sermon`);
   await expectOneButton(page);
-  await expect(dialog.getByRole('button', { name: darken })).toBeVisible();
-  await expect(page.locator('#root')).toHaveJSProperty('inert', true);
-  await dialog.getByRole('button', { name: '자동 넘김 재생' }).click();
-  const article = dialog.getByRole('article', { name: '예배 순서' });
+  await page.goto(`#/s/${token}`);
+  await storyPage(page, 'order');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(toggle(page)).toHaveCount(1);
   await page.evaluate(() => document.fonts.ready);
-  const offset = await article.evaluate(el => {
-    const scroller = el.parentElement!;
-    scroller.scrollTop = scroller.scrollHeight;
-    return scroller.scrollTop;
-  });
-  expect(offset).toBeGreaterThan(0);
-  await toggle(page).click();
+  // 화면 버튼은 맨 위에 있다: 키보드로 바꾼 뒤 읽던 자리로 돌아와도 내용과 길이가 그대로다
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  await toggle(page).focus();
+  await page.keyboard.press('Enter');
   await expectTheme(page, 'dark');
   await expectAnnouncement(page, '어두운 화면으로 바뀌었어요');
-  await expect(dialog.getByRole('status').filter({ hasText: '어두운 화면으로 바뀌었어요' })).toHaveCount(1);
   await expect(toggle(page)).toBeFocused();
-  await expect(dialog.getByRole('button', { name: '자동 넘김 멈춤' })).toHaveAttribute('aria-pressed', 'true');
-  expect(await article.evaluate(el => el.parentElement!.scrollTop)).toBe(offset);
-  expect(await article.getByRole('row').last().evaluate(row => {
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(height);
+  const last = page.getByRole('table', { name: '예배 순서' }).getByRole('row').last();
+  await last.scrollIntoViewIfNeeded();
+  expect(await last.evaluate(row => {
     const box = row.getBoundingClientRect();
     return row.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
   })).toBe(true);
-  await page.keyboard.press('Escape');
-  await expect(dialog).toHaveCount(0);
-  await expectTheme(page, 'dark');
 });
 
 test('선생님과 관리 메뉴, 넓은 편집기에서 화면 버튼이 한 번만 보여요', async ({ page }) => {
@@ -187,7 +183,8 @@ test('선생님과 관리 메뉴, 넓은 편집기에서 화면 버튼이 한 �
   await seedAdmin('theme-admin@example.com');
   await page.setViewportSize({ width: 360, height: 740 });
   await loginAsEmu(page, 'theme-admin@example.com', '관리자');
-  for (const name of ['홈', '출석', '우리 반', '기도', '주보', '관리']) {
+  await expect(page.getByRole('tab')).toHaveText(['주보', '우리 반', '관리']);
+  for (const name of ['우리 반', '주보', '관리']) {
     await page.getByRole('tab', { name, exact: true }).click();
     await expect(page.getByRole('tab', { name, exact: true })).toHaveAttribute('aria-selected', 'true');
     await expectOneButton(page);
@@ -200,8 +197,9 @@ test('선생님과 관리 메뉴, 넓은 편집기에서 화면 버튼이 한 �
   await expect(page.locator('header:has(h1) [data-ink]')).toHaveCount(0);
   await expectOneButton(page);
   await expect(page.locator('nav').getByRole('button', { name: darken })).toBeVisible();
-  await expect(page.locator('[data-story]')).toBeVisible();
-  await expect(page.locator('[data-story]').getByRole('button', { name: /화면으로 바꾸기/ })).toHaveCount(0);
+  const preview = page.locator('#editor-preview [data-bulletin]');
+  await expect(preview).toBeVisible();
+  await expect(preview.getByRole('button', { name: /화면으로 바꾸기/ })).toHaveCount(0);
   await toggle(page).click();
   await expectTheme(page, 'dark');
   await expect(issue).toHaveValue('견본 호수');

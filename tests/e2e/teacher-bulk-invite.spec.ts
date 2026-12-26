@@ -68,9 +68,11 @@ test('네 줄 중 두 분만 초대하고 다시 붙이면 건너뛰며 로그�
   await loginAsEmu(page, 'sky@example.com', '고하늘');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('고하늘 부장님, 반가워요');
   await expect(page.getByRole('tab', { name: '관리' })).toHaveCount(0);
-  const attendance = page.getByRole('link', { name: '우리 반 출석' });
-  await expect(attendance).toContainText('1-1');
-  await expect(attendance).toContainText('1-2');
+  // 「우리 반」에서 고를 수 있는 반은 초대 때 정한 두 반뿐이다
+  await page.getByRole('tab', { name: '우리 반' }).click();
+  await expect(page.getByRole('radio')).toHaveCount(2);
+  await expect(page.getByRole('radio', { name: /1-1/ })).toBeVisible();
+  await expect(page.getByRole('radio', { name: /1-2/ })).toBeVisible();
 });
 
 test('미리보기 다음에 다른 관리자가 초대했다면 최신 초대를 보존한다', async ({ page }) => {
