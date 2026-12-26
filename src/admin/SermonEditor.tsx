@@ -1,5 +1,5 @@
 import { GrowingTextarea } from '../ui/GrowingTextarea';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { describeError, useToast } from '../app/Toast';
 import { useLoader } from '../app/useLoader';
 import { getSermon, saveSermon } from '../data/content';
@@ -14,7 +14,7 @@ import { LoadError } from '../ui/LoadError';
 import { Loading } from '../ui/Loading';
 import { EditorBar, EditorHead, StateBadge } from './EditorBar';
 import { hasStrings, isRows, newKey } from './editorUtils';
-import { useEditorDraft } from './useEditorDraft';
+import { useEditorDraft, useSaveShortcut } from './useEditorDraft';
 import ed from './editor.module.css';
 import s from './SermonEditor.module.css';
 
@@ -73,13 +73,18 @@ export function SermonEditor({ thisSunday }: { thisSunday: string }) {
     if (loaded) open(fromDoc(loaded.sermon ?? EMPTY));
   }, [loaded, open]);
 
+  const statusId = useId();
   const form = draft.value;
+  const exists = !!loaded?.sermon || savedDate === date;
+  const unchanged = exists && !draft.dirty;
+  useSaveShortcut(() => {
+    if (loaded && form && !busy && !draft.pending && !unchanged) void save();
+  });
   if (!loaded || !form) {
     if (one.error && !one.loading) return <LoadError error={one.error} onRetry={one.reload} />;
     return <Loading />;
   }
 
-  const exists = loaded.sermon !== null || savedDate === date;
   const update = (patch: Partial<Form>) => draft.set((f) => ({ ...f, ...patch }));
 
   async function save() {
@@ -183,10 +188,12 @@ export function SermonEditor({ thisSunday }: { thisSunday: string }) {
         </Card>
       </div>
       <EditorBar
+        statusId={statusId}
         dirty={draft.dirty}
         leave={pending?.kind === 'nav' ? { onStay: draft.stay, onLeave: draft.leave } : null}
       >
-        <Button busy={busy} onClick={save}>
+        <Button busy={busy} disabled={unchanged} aria-describedby={unchanged ? statusId : undefined}
+          aria-keyshortcuts="Control+S Meta+S" onClick={save}>
           학생에게 올리기
         </Button>
       </EditorBar>

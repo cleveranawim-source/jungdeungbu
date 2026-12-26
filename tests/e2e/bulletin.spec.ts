@@ -295,3 +295,25 @@ test('주보 편집: 모양이 깨진 복구본은 버리고 저장된 내용으
   await expect(page.getByLabel('1번 순서 이름', { exact: true })).toHaveValue('경배와 찬양');
   await expect(page.getByText('저장 안 된 내용을 복구했어요')).toHaveCount(0);
 });
+
+test('설교 단축키는 조합을 기다리고 저장한 내용은 다시 올리지 않는다', async ({ page }) => {
+  await loginAsEmu(page, ADMIN, '관리자');
+  await openAdmin(page, '설교 작성');
+  const title = page.getByLabel('설교 제목');
+  const publish = page.getByRole('button', { name: '학생에게 올리기' });
+  await expect(publish).toBeEnabled();
+  await title.fill(SERMON);
+  await title.dispatchEvent('keydown', { code: 'KeyS', ctrlKey: true, isComposing: true });
+  await expect(publish).toBeEnabled();
+  await title.press('Control+s');
+  await expectToast(page, '학생에게 올렸어요');
+  await expect(publish).toBeDisabled();
+  await page.reload();
+  await expect(publish).toBeDisabled();
+  await title.fill('함께 걷는 길');
+  await expect(publish).toBeEnabled();
+  await title.press('Meta+s');
+  await expect(publish).toBeDisabled();
+  await page.reload();
+  await expect(title).toHaveValue('함께 걷는 길');
+});

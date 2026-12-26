@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { useLeaveGuard, type LeaveBlocker } from '../app/leaveGuard';
 import { DRAFT_STORE_PREFIX } from '../lib/deviceData';
 import { afterSave, openDraft, type DraftState } from './draftState';
@@ -156,4 +156,18 @@ export function useEditorDraft<T>(
     stay,
     leave,
   };
+}
+
+/** 한글 자판의 ㄴ도 같은 물리 키다. 조합과 길게 누르기에는 저장하지 않는다. */
+export function useSaveShortcut(save: () => void) {
+  const run = useEffectEvent(save);
+  useEffect(() => {
+    function shortcut(e: KeyboardEvent) {
+      if ((!e.metaKey && !e.ctrlKey) || e.altKey || e.shiftKey || e.code !== 'KeyS') return;
+      e.preventDefault();
+      if (!e.isComposing && e.keyCode !== 229 && !e.repeat) run();
+    }
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  }, []);
 }

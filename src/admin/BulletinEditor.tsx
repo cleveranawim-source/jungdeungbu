@@ -36,7 +36,7 @@ import { EditorLayout, EditorSection } from './EditorLayout';
 import { HymnEditor } from './HymnEditor';
 import { OrderEditor } from './OrderEditor';
 import { PairRows } from './PairRows';
-import { useEditorDraft } from './useEditorDraft';
+import { useEditorDraft, useSaveShortcut } from './useEditorDraft';
 import { useNow } from './editorUtils';
 import { useBulletinActions } from './useBulletinActions';
 import { BulletinPreview } from './BulletinPreview';
@@ -147,16 +147,10 @@ export function BulletinEditor({
       titleRef.current?.focus();
     }
   }, [busy]);
-  useEffect(() => {
-    function shortcut(e: KeyboardEvent) {
-      if ((!e.metaKey && !e.ctrlKey) || e.altKey || e.shiftKey || e.code !== 'KeyS') return;
-      e.preventDefault();
-      if (e.isComposing || e.keyCode === 229 || rootRef.current?.querySelector('[data-confirm-action]:not([hidden] *)')) return;
-      if (!e.repeat && !busy && loaded && draft.value && !draft.pending && (draft.dirty || meta.status === 'new')) void save(false);
-    }
-    window.addEventListener('keydown', shortcut);
-    return () => window.removeEventListener('keydown', shortcut);
-  }, [busy, loaded, draft, meta.status, save]);
+  useSaveShortcut(() => {
+    if (rootRef.current?.querySelector('[data-confirm-action]:not([hidden] *)')) return;
+    if (!busy && loaded && draft.value && !draft.pending && (draft.dirty || meta.status === 'new')) void save(false);
+  });
   const form = draft.value;
   if (!loaded || !form)
     return one.error && !one.loading ? (
