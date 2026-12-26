@@ -27,12 +27,15 @@ export const checkGoogleDomain = (domain: string) => checkDomains.has(domain.toL
 const compact = (s: string) => s.replace(/\s/g, '');
 const normalizeEmail = (s: string) => s.trim().toLowerCase();
 
+/** 설문 응답 시트의 첫 칸: '타임스탬프' 머리글이나 '2027. 1. 3 오후 2:10:05' 같은 날짜·시각. */
+function isTimestamp(cell: string) {
+  return /^(타임스탬프|timestamp)$/i.test(cell) || /^\d{4}\s*[.\-/]\s*\d{1,2}\s*[.\-/]\s*\d{1,2}/.test(cell);
+}
+
 function isHeader(first: string, second: string) {
-  const name = /^(?:선생님)?(?:이름|성명|성함|name)$/i;
-  const email = /^(?:google|구글)?(?:계정)?(?:이메일|메일|e-mail|email)(?:주소)?$/i;
-  const a = compact(first);
-  const b = compact(second);
-  return (name.test(a) && email.test(b)) || (name.test(b) && email.test(a));
+  // 머리글에는 주소가 없고 '이메일'이라는 말이 있다. 설문 문항처럼 설명이 길게 붙어 있어도 알아본다.
+  if (first.includes('@') || second.includes('@')) return false;
+  return /이메일|메일|e-?mail/i.test(first + ' ' + second);
 }
 
 // 공백은 반 이름 안에도, 여러 반 사이에도 올 수 있어 가장 긴 이름부터 맞춘다.
@@ -70,7 +73,10 @@ export function parseBulkInvites(text: string, directory: InviteDirectory): Invi
   let first = true;
   text.split(/\r\n?|\n/).forEach((raw, index) => {
     if (!raw.trim()) return;
-    const [a, b = '', classes = '', title = ''] = raw.split(raw.includes('\t') ? '\t' : ',').map((s) => s.trim());
+    const cells = raw.split(raw.includes('\t') ? '\t' : ',').map((s) => s.trim());
+    // 구글 설문 응답 시트를 첫 칸(타임스탬프)부터 복사해도 되게 그 칸은 건너뛴다.
+    if (cells.length > 2 && isTimestamp(cells[0])) cells.shift();
+    const [a, b = '', classes = '', title = ''] = cells;
     const header = first && isHeader(a, b);
     first = false;
     if (header) return;
@@ -86,7 +92,7 @@ export function parseBulkInvites(text: string, directory: InviteDirectory): Invi
     if (existing.has(email)) return rows.push({ ...row, status: 'skip', reason: '이미 등록되어 있어요' });
     if (!name) return fix('이름이 없어요');
     if (name.length > 20) return fix('이름은 20자까지 적어 주세요');
-    if (title.length > TITLE_MAX) return fix(`직책은 ${TITLE_MAX}자까지 적어 주세요`);
+    if (title.length > TITLE_MAX) return fix(`호칭은 ${TITLE_MAX}자까지 적어 주세요`);
     const resolved = resolveClasses(classes, byName);
     if (resolved.error !== undefined) return fix(resolved.error);
     const check = checkGoogleDomain(email.split('@')[1]);

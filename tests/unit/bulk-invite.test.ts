@@ -38,7 +38,7 @@ test('이름·이메일·없는 반 중 잘못된 칸을 알려 주고 초대에
   expect(rows.map((r) => r.reason)).toEqual(['이메일 모양이 아니에요', '이름이 없어요', '3-3 반이 없어요', '이메일 모양이 아니에요']);
 });
 
-test('직책은 자유 입력 10자까지이고 비워도 된다', () => {
+test('호칭은 자유 입력 10자까지이고 비워도 된다', () => {
   const rows = parseBulkInvites('초록,green@example.com,, 새친구 담당 \n소리,sound@example.com,,1234567890\n별빛,star@example.com,,12345678901', directory);
   expect(rows.map((r) => r.status)).toEqual(['ready', 'ready', 'fix']);
   expect(rows[0].title).toBe('새친구 담당');
@@ -53,4 +53,17 @@ test('살펴볼 도메인은 정확히 대조하고 경고만 있는 줄은 초�
   expect(checkGoogleDomain('notnaver.com')).toBe(false);
   const [row] = parseBulkInvites('별빛,star@example.com', directory);
   expect(canInvite({ ...row, status: 'check' })).toBe(true);
+});
+
+test('구글 설문 응답 시트를 타임스탬프 칸과 긴 문항 머리글째 붙여도 읽는다', () => {
+  const sheet = [
+    '타임스탬프\t이름\tGoogle 로그인 이메일 (Gmail처럼 Google로 로그인할 때 쓰는 주소)\t맡은 반 (예: 1-2)\t호칭 (예: 선생님)',
+    '2027. 1. 3 오후 2:10:05\t고하늘\tsky2@example.com\t1-1\t부장님',
+    '2027/01/03 14:12:40\t윤새봄\tspring2@example.com\t\t',
+  ].join('\n');
+  const rows = parseBulkInvites(sheet, directory);
+  expect(rows.map((r) => [r.name, r.email, r.title, r.status])).toEqual([
+    ['고하늘', 'sky2@example.com', '부장님', 'ready'],
+    ['윤새봄', 'spring2@example.com', '', 'ready'],
+  ]);
 });

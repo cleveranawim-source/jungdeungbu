@@ -14,7 +14,7 @@ function Preview({ rows }: { rows: InviteRow[] }) {
   return (
     <table className={s.table} aria-label="초대 미리보기">
       <thead>
-        <tr><th>이름</th><th>이메일</th><th>반</th><th>직책</th><th>상태</th></tr>
+        <tr><th>이름</th><th>이메일</th><th>반</th><th>호칭</th><th>상태</th></tr>
       </thead>
       <tbody>
         {rows.map((row) => (
@@ -22,7 +22,7 @@ function Preview({ rows }: { rows: InviteRow[] }) {
             <td className={s.name}>{row.name || '—'}</td>
             <td className={s.email}>{row.email || '—'}</td>
             <td><span className={s.label}>반 </span>{row.classNames || '없음'}</td>
-            <td><span className={s.label}>직책 </span>{row.title || DEFAULT_TITLE}</td>
+            <td><span className={s.label}>호칭 </span>{row.title || DEFAULT_TITLE}</td>
             <td className={s[row.status]}>
               <strong>{labels[row.status]}</strong>
               {row.reason && <span className={s.reason}>{row.reason}</span>}
@@ -88,7 +88,7 @@ export function BulkInvite({ directory, read, invite, onDone }: Props) {
   return (
     <Disclosure title="명단 붙여 넣기">
       <div className={s.form}>
-        <p className={s.help}>한 줄에 한 분씩 이름, 이메일, 반, 직책 순서로 적어요. 시트에서 네 칸을 복사해 붙여 넣어도 돼요.</p>
+        <p className={s.help}>한 줄에 한 분씩 이름, 이메일, 반, 호칭 순서로 적어요. 시트에서 네 칸을 복사해 붙여 넣어도 돼요.</p>
         <p className={s.help}>이메일은 선생님이 Google 로 로그인할 때 쓰는 주소여야 해요.</p>
         <TextArea
           label="선생님 명단"
@@ -101,7 +101,7 @@ export function BulkInvite({ directory, read, invite, onDone }: Props) {
           autoCorrect="off"
           spellCheck={false}
           placeholder={'고하늘, sky@example.com, 1-1/1-2, 부장님\n윤새봄, spring@example.com'}
-          hint="반과 직책은 비워도 돼요. 여러 반은 / 또는 공백으로 나눠 주세요."
+          hint="반과 호칭은 비워도 돼요. 여러 반은 / 또는 공백으로 나눠 주세요."
         />
         <p className={s.help}>명단으로는 교사만 초대해요. 관리자는 위에서 한 분씩 초대해 주세요.</p>
         {rows.length > 0 && (
