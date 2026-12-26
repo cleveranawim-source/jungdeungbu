@@ -547,8 +547,11 @@ test('넓은 작성 화면의 좁은 미리보기는 쪽수·표지·조작 버�
   for (const width of [1280, 1100]) {
     await page.setViewportSize({ width, height: 844 });
     const label = header.locator('[aria-live]');
+    const previous = page.getByRole('button', { name: '이전 장' });
+    await expect(previous).toHaveCSS('white-space', 'nowrap');
     const play = header.getByRole('button', { name: '자동 넘김 재생' });
-    const close = header.getByRole('button', { name: '주보 닫기' });
+    await expect(play.locator('svg')).toBeVisible();
+    const close = header.getByRole('button', { name: '미리보기 접기' });
     await expect(label.locator('[aria-hidden="true"]')).toBeVisible();
     await expect(label.locator('[aria-hidden="true"]')).toHaveText('표지', { useInnerText: true });
     expect(await label.evaluate(el =>
@@ -570,8 +573,8 @@ test('관리 미리보기는 작성 화면 안에서 열리고 공개 범위를 
   await seedFull();
   await loginAsEmu(page, ADMIN, '관리자');
   await page.goto('#/t/admin/bulletin');
-  await page.getByRole('button', { name: /게시 전 미리보기/ }).click();
-  await expect(page.getByRole('button', { name: '주보 닫기' })).toBeFocused();
+  await page.getByRole('button', { name: /좁은 미리보기/ }).click();
+  await expect(page.getByRole('button', { name: '미리보기 접기' })).toBeFocused();
   await storyPage(page, 'people');
   await expect(page.getByRole('region', { name: '새 친구', exact: true })).toContainText('윤새봄');
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -581,11 +584,11 @@ test('관리 미리보기는 작성 화면 안에서 열리고 공개 범위를 
   await page.getByRole('button', { name: '다음 장', exact: true }).click();
   await expect(page.locator('[data-story]')).toHaveAttribute('data-story', 'info');
   await expect(page.locator('[data-story]')).not.toContainText('고하람 목사님');
-  await closeStory(page);
+  await page.getByRole('button', { name: '미리보기 접기' }).click();
   await expect(page.getByRole('button', { name: /주일 주보 열기$/ })).toBeFocused();
   const launcher = page.getByRole('button', { name: /주일 주보 열기$/ });
   await launcher.click();
-  await expect(page.getByRole('button', { name: '주보 닫기' })).toBeFocused();
+  await expect(page.getByRole('button', { name: '미리보기 접기' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(launcher).toBeFocused();
 });

@@ -90,6 +90,10 @@ const PATHS = {
       <path d="M12 16v-4M12 8h.01" />
     </>
   ),
+  play: <path d="M6 4 20 12 6 20Z" />,
+  pause: <path d="M8 5v14M16 5v14" />,
+  arrowLeft: <path d="M20 12H4m7-7-7 7 7 7" />,
+  arrowRight: <path d="M4 12h16m-7-7 7 7-7 7" />,
   check: <path d="M20 6 9 17l-5-5" />,
   close: <path d="M18 6 6 18M6 6l12 12" />,
   login: (

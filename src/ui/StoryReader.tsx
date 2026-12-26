@@ -7,6 +7,7 @@ import { focusReturningLauncher, readingPosition, rememberReading, type bulletin
 import { useToast } from '../app/Toast';
 import { useReducedMotion } from './useReducedMotion';
 import { InkArt } from './InkArt';
+import { Icon } from './icons';
 import { ThemeButton } from './ThemeButton';
 import s from './StoryReader.module.css';
 
@@ -266,10 +267,12 @@ function StoryStage({ pages, embedded, focusOnOpen, showDraft, close }: Omit<Rea
           {!reduce && (
             <button type="button" aria-label={playing ? '자동 넘김 멈춤' : '자동 넘김 재생'}
               aria-pressed={playing} onClick={() => setPlaying(!playing)}>
-              {playing ? 'Ⅱ' : '▷'}
+              <Icon name={playing ? 'pause' : 'play'} />
             </button>
           )}
-          <button ref={closeButton} type="button" aria-label="주보 닫기" onClick={close}>×</button>
+          <button ref={closeButton} type="button" aria-label={embedded ? '미리보기 접기' : '주보 닫기'} onClick={close}>
+            {embedded ? '접기' : <Icon name="close" />}
+          </button>
         </div>
       </header>
       <div className={s.window}
@@ -310,15 +313,15 @@ function StoryStage({ pages, embedded, focusOnOpen, showDraft, close }: Omit<Rea
       {showDraft && <p className={s.draft}>임시저장 · 학생에게는 아직 보이지 않아요</p>}
       <footer className={s.foot}>
         <button type="button" disabled={!index} onClick={() => turn(-1)} aria-label="이전 장">
-          <span aria-hidden="true">←</span> 이전
+          <Icon name="arrowLeft" /> 이전
         </button>
         {more && <span className={s.more}>아래로 ↓</span>}
         {next ? (
           <button type="button" onClick={() => turn(1)} aria-label="다음 장" aria-describedby={destination}>
-            <span id={destination}>{next.title}</span> <span aria-hidden="true">→</span>
+            <span id={destination}>{next.title}</span> <Icon name="arrowRight" />
           </button>
         ) : (
-          <button type="button" onClick={close}>다 읽었어요 <span aria-hidden="true">✓</span></button>
+          <button type="button" onClick={close}>다 읽었어요 <Icon name="check" /></button>
         )}
       </footer>
       {!embedded && <div ref={setStoryHost} className={s.notifications} />}

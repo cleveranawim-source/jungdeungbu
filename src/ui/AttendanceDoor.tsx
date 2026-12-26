@@ -158,6 +158,7 @@ export function AttendanceDoor({ weeks, lastPresent }: { weeks: number; lastPres
           <p className={s.period} aria-live={playing ? 'off' : 'polite'}>
             {active ? <time dateTime={active}>{fullDate(active)}</time> : <>{doors.length > 1 ? '이번 문 · ' : '연속 출석　'}{period(dates)}</>}
           </p>
+          {!active && !playing && <p className={s.hint}>돌을 누르면 함께한 날짜가 보여요</p>}
         </>
       )}
     </section>

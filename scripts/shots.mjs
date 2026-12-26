@@ -358,7 +358,7 @@ try {
      await issue.fill(original);
     }
     if (name === 'admin-bulletin-editor') {
-     const toggle = t.getByRole('button',{name:/게시 전 미리보기/});
+     const toggle = t.getByRole('button',{name:/좁은 미리보기/});
      if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
      const preview = t.locator('[data-story]:visible');
      await preview.getByRole('button',{name:'다음 장'}).click();

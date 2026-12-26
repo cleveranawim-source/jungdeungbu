@@ -14,6 +14,7 @@ import { db } from '../lib/firebase';
 import { withTitle } from '../lib/korean';
 import type { ClassDoc, Invite, Role, Teacher, WithId } from '../types';
 import { Button } from '../ui/Button';
+import { SectionJump } from '../ui/SectionJump';
 import { Card } from '../ui/Card';
 import { ChoiceChips } from '../ui/ChoiceChips';
 import { ConfirmAction } from '../ui/ConfirmAction';
@@ -72,6 +73,10 @@ export function ClassesTeachersAdmin({
 
   return (
     <div className={s.stack} aria-busy={loading || undefined}>
+      <div className={s.jumps}>
+        <SectionJump mobile target="new-class">새 반으로 이동</SectionJump>
+        <SectionJump mobile target="new-invite">초대 양식으로 이동</SectionJump>
+      </div>
       <Card title="반" tone="work">
         {classes.length === 0 ? (
           <p className={s.muted}>아직 반이 없어요. 아래에서 첫 반을 만들어 주세요.</p>
@@ -290,7 +295,7 @@ function NewClass({
   }
 
   return (
-    <form className={s.form} onSubmit={submit} noValidate aria-label="새 반">
+    <form id="new-class" tabIndex={-1} className={s.form} onSubmit={submit} noValidate aria-label="새 반">
       <h3>새 반</h3>
       <ClassFields
         name={name}
@@ -443,7 +448,7 @@ function NewInvite({
   }
 
   return (
-    <form className={s.form} onSubmit={submit} noValidate aria-label="선생님 초대">
+    <form id="new-invite" tabIndex={-1} className={s.form} onSubmit={submit} noValidate aria-label="선생님 초대">
       <p className={s.muted}>초대한 이메일의 Google 계정으로 로그인하면 바로 들어와요.</p>
       <Field
         label="선생님 이메일"

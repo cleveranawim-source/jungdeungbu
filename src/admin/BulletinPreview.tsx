@@ -53,7 +53,7 @@ export function BulletinPreview({
   const [publicPreview, setPublicPreview] = useState(false);
   return (
     <div className={s.reviewPanel}>
-      <Disclosure title="게시 전 미리보기" level={2} open={open} onOpenChange={expanded => {
+      <Disclosure title="좁은 미리보기" level={2} open={open} onOpenChange={expanded => {
         setFocusOnOpen(expanded);
         setOpen(expanded);
       }}>

@@ -29,3 +29,16 @@
   .layout { grid-template-columns: minmax(210px,.65fr) minmax(0,1.45fr); gap: 30px; padding-block: 20px; }
   .controls { position: sticky; top: calc(var(--tabbar-h) + 16px); background: var(--paper); padding: 18px; }
 }
+
+@media (width < 900px) {
+  /* 지난 주일에는 날짜만 남기고 반 선택기는 목록과 함께 스크롤한다. */
+  .controls[data-past] { display: contents; }
+  .controls[data-past] > :first-child {
+    position: sticky; top: var(--safe-top); z-index: 1;
+    padding-block: var(--space-1); background: var(--paper); border-bottom: 1px solid var(--line);
+  }
+  :global(#root:has(> [role="status"] > div)) .controls[data-past] > :first-child {
+    top: calc(var(--safe-top) + var(--touch-min));
+  }
+  .controls[data-past] ~ .roll .student { scroll-margin-top: calc(var(--safe-top) + 100px); }
+}

@@ -411,7 +411,7 @@ export function BulletinEditor({
         dirty={draft.dirty}
         note={
           meta.status === 'published' && !draft.dirty
-            ? <LinkButton onClick={rememberStoryOrigin} ref={el => { publishedLink.current = el; focusReturningStoryLink(el); }} variant="ghost" size="sm" href={teacherHref('bulletin', date)}>학생 화면으로 보기</LinkButton>
+            ? <LinkButton onClick={rememberStoryOrigin} ref={el => { publishedLink.current = el; focusReturningStoryLink(el); }} variant="ghost" size="sm" href={teacherHref('bulletin', date)}>게시된 주보 보기</LinkButton>
             : hasPublished
             ? '초안 저장은 학생이 보는 주보를 바꾸지 않아요.'
             : '게시해야 학생에게 보여요.'

@@ -65,7 +65,7 @@ export function AttendanceTab({ uid, teacher, thisSunday }: TeacherTabProps) {
 
   return (
     <div className={s.layout}>
-      <div className={s.controls}>
+      <div className={s.controls} data-past={dateId < thisSunday || undefined}>
         <SundayStepper
           label="출석 날짜"
           value={dateId}

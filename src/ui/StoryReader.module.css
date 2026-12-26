@@ -24,7 +24,7 @@
   border: none; border-radius: var(--radius-md); min-width: var(--touch-min); min-height: var(--touch-min);
   background: transparent; color: var(--ink); line-height: 1.2; font-weight: 780;
 }
-.bar button { flex-shrink: 0; font-size: 24px; }
+.bar button { flex-shrink: 0; font-size: var(--text-sm); display: grid; place-items: center; }
 /* 관리 화면의 미리보기는 창이 넓어도 실제 주보 폭은 좁다. */
 @container (max-width: 340px) {
   .bar span[aria-hidden] { margin-left: 8px; }
@@ -66,11 +66,16 @@
 .foot button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; }
 .foot button:last-child { min-width: 43%; padding: 5px 14px; background: var(--accent); color: var(--accent-ink); }
 .foot button:disabled { color: var(--muted); }
-.foot button span[aria-hidden] { font-size: 23px; }
+.foot button svg { flex: none; }
 .frame { height: min(720px, calc(100dvh - var(--tabbar-h) - var(--toast-lift, 0px) - var(--safe-top) - var(--safe-bottom) - var(--space-8))); min-height: min(220px, 40dvh); scroll-margin-block: var(--space-2) var(--toast-lift, 0px); overflow: clip; border: 1px solid var(--line-strong); border-radius: var(--radius-lg); }
 .frame .stage { max-width: none; }
 .frame .tools { padding-top: 8px; }
 .frame .foot { padding-bottom: 6px; }
+@container (width < 310px) {
+  .frame .foot { padding-inline: 8px; gap: 4px; }
+  .frame .foot button { padding-inline: 4px; gap: 4px; font-size: var(--text-sm); }
+  .frame .foot button:first-child, .frame .more { flex: none; white-space: nowrap; }
+}
 .launch {
   width: 100%; display: flex; flex-direction: column; text-align: left; padding: 0; border: 2px solid;
   background: var(--sky); color: var(--pen); box-shadow: var(--sheet-shadow);

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { teacherHref } from '../app/router';
 import { describeError, useToast } from '../app/Toast';
 import { useLoader } from '../app/useLoader';
@@ -24,6 +24,7 @@ import { Icon } from '../ui/icons';
 import { List, ListRow } from '../ui/List';
 import { LoadError } from '../ui/LoadError';
 import { Loading } from '../ui/Loading';
+import { SectionJump } from '../ui/SectionJump';
 import { ShareLink } from '../ui/ShareLink';
 import s from './RosterAdmin.module.css';
 
@@ -136,6 +137,7 @@ export function RosterAdmin({ thisSunday }: { thisSunday: string }) {
 
   return (
     <div className={s.stack} aria-busy={loading || undefined}>
+      <SectionJump mobile target="new-student">학생 등록으로 이동</SectionJump>
       <div className={s.filter}>
         <Select
           label="반 보기"
@@ -201,7 +203,7 @@ export function RosterAdmin({ thisSunday }: { thisSunday: string }) {
           )}
         </Card>
 
-        <aside className={s.register}>
+        <aside className={s.register} id="new-student" tabIndex={-1} aria-label="학생 등록">
           <NewStudent
             classes={classes}
             defaultClassId={activeFilter === ALL ? classes[0].id : activeFilter}
@@ -236,6 +238,11 @@ function StudentRow({
   onDeactivated(): Promise<void>;
 }) {
   const { show } = useToast();
+  const edit = useRef<HTMLFormElement>(null);
+  useLayoutEffect(() => {
+    // 탭 바 아래에 가린 만큼만 옮기고 키보드 초점은 펼침 버튼에 둔다.
+    if (open) edit.current?.querySelector('input')?.scrollIntoView({ block: 'nearest' });
+  }, [open]);
   const [moveTo, setMoveTo] = useState(st.classId);
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState(st.name);
@@ -287,7 +294,7 @@ function StudentRow({
       onToggle={onToggle}
     >
       <ShareLink token={st.id} name={st.name} />
-      <form className={s.edit} onSubmit={save} noValidate aria-label={`${st.name} 정보 고치기`}>
+      <form ref={edit} className={s.edit} onSubmit={save} noValidate aria-label={`${st.name} 정보 고치기`}>
         <div className={s.pair}>
           <Field
             label="이름"

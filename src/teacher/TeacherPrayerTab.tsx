@@ -13,6 +13,7 @@ import { db } from '../lib/firebase';
 import type { Prayer, WithId } from '../types';
 import { LinkButton } from '../ui/Button';
 import { InkArt } from '../ui/InkArt';
+import { SectionJump } from '../ui/SectionJump';
 import { Card } from '../ui/Card';
 import { ConfirmAction } from '../ui/ConfirmAction';
 import { EmptyState } from '../ui/EmptyState';
@@ -77,38 +78,43 @@ function ClassPrayers({ classId, className }: { classId: string; className: stri
   const privates = useLoader(useCallback(() => listTeacherPrayers(db, [classId]), [classId]));
 
   return (
-    <div className={s.columns}>
-      <PrayerSection
-        title="우리 반에 나눈 기도"
-        hint={`${className} 친구들과 선생님이 함께 보는 기도예요.`}
-        empty="아직 나눈 기도 제목이 없어요"
-        loaded={shared}
-        confirmMessage="이 기도 제목을 지울까요? 학생 화면에서도 사라지고, 되돌릴 수 없어요."
-        onDelete={async (p) => {
-          await deleteClassPrayer(db, classId, p.id);
-          show('삭제했어요');
-          await shared.reload();
-        }}
-      />
-      <PrayerSection
-        private
-        title="선생님께만"
-        hint={
-          <>
-            학생이 선생님께만 보낸 기도예요.
-            <br />
-            소중히 다뤄 주세요.
-          </>
-        }
-        empty="선생님께만 보낸 기도가 아직 없어요"
-        loaded={privates}
-        confirmMessage="이 기도 제목을 지울까요? 지운 글은 되돌릴 수 없어요."
-        onDelete={async (p) => {
-          await deleteTeacherPrayer(db, p.id);
-          show('삭제했어요');
-          await privates.reload();
-        }}
-      />
+    <div>
+      {privates.data && (
+        <SectionJump target="private-prayers">선생님께만 · {privates.data.length}건</SectionJump>
+      )}
+      <div className={s.columns}>
+        <PrayerSection
+          title="우리 반에 나눈 기도"
+          hint={`${className} 친구들과 선생님이 함께 보는 기도예요.`}
+          empty="아직 나눈 기도 제목이 없어요"
+          loaded={shared}
+          confirmMessage="이 기도 제목을 지울까요? 학생 화면에서도 사라지고, 되돌릴 수 없어요."
+          onDelete={async (p) => {
+            await deleteClassPrayer(db, classId, p.id);
+            show('삭제했어요');
+            await shared.reload();
+          }}
+        />
+        <PrayerSection
+          private
+          title="선생님께만"
+          hint={
+            <>
+              학생이 선생님께만 보낸 기도예요.
+              <br />
+              소중히 다뤄 주세요.
+            </>
+          }
+          empty="선생님께만 보낸 기도가 아직 없어요"
+          loaded={privates}
+          confirmMessage="이 기도 제목을 지울까요? 지운 글은 되돌릴 수 없어요."
+          onDelete={async (p) => {
+            await deleteTeacherPrayer(db, p.id);
+            show('삭제했어요');
+            await privates.reload();
+          }}
+        />
+      </div>
     </div>
   );
 }
@@ -136,7 +142,7 @@ function PrayerSection({
 }: PrayerSectionProps) {
   const list = loaded.data;
   const heading = (
-    <span className={s.heading}>
+    <span className={s.heading} id={isPrivate ? 'private-prayers' : undefined} tabIndex={isPrivate ? -1 : undefined}>
       <Icon name={isPrivate ? 'mail' : 'prayer'} size={22} />
       <span>{title}</span>
       {list !== undefined && list.length > 0 && (

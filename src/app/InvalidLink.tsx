@@ -12,7 +12,7 @@ export function InvalidLink() {
     <main className={s.page}>
       <ThemeButton className={s.theme} />
       <span className={s.mark}>
-        <InkArt scene="news" />
+        <InkArt scene="home" />
       </span>
       <h1 className={s.title}>선생님께 링크를 다시 받아주세요</h1>
       <p className={s.body}>

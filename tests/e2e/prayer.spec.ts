@@ -96,6 +96,8 @@ test('선생님만 글은 학생 목록에 없고 교사에게만 보인다', as
   await expect(page.getByText('아직 올라온 기도 제목이 없어요')).toBeVisible();
 
   const teacher = await openTeacher(browser);
+  await teacher.getByRole('link', { name: '선생님께만 · 1건' }).click();
+  await expect(teacher.locator('#private-prayers')).toBeFocused();
   const priv = section(teacher, PRIVATE_SECTION);
   await expect(priv).toContainText('학생이 선생님께만 보낸 기도예요');
   await expect(priv.getByRole('listitem').filter({ hasText: '할머니 수술이 잘 되게' })).toContainText('김하늘');
