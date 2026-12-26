@@ -390,3 +390,32 @@ test('안내 편집 중 뒤로 가면 입력과 초점을 보존하고 확인한
   await page.goForward();
   await expect(field).toHaveValue('');
 });
+
+test('미저장 안내의 전화·메일 링크는 이탈 확인 없이 열고 다음 이탈은 보호한다', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 844 });
+  await openInfoAdmin(page);
+  const motto = page.getByLabel('표어', { exact: true });
+  await motto.fill('작성 중인 표어');
+  await page.getByLabel('교회 전화', { exact: true }).fill('010-0000-0000');
+  const dialogs: string[] = [];
+  page.on('dialog', async dialog => {
+    dialogs.push(dialog.type());
+    await dialog.dismiss();
+  });
+  const link = page.locator('#church-info a[href^="tel:"]');
+  await link.click();
+  await expect(motto).toHaveValue('작성 중인 표어');
+  // 현재 양식은 전화만 제공하므로 같은 자리에서 수신자 없는 메일 링크도 확인한다.
+  await link.evaluate(el => el.setAttribute('href', 'mailto:'));
+  await page.locator('#church-info a[href^="mailto:"]').click();
+  await page.evaluate(() => new Promise<void>(resolve => setTimeout(resolve, 0)));
+  expect(dialogs).toEqual([]);
+  expect(await page.evaluate(() => {
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  })).toBe(true);
+  await page.goBack();
+  await page.getByRole('button', { name: '계속 쓰기' }).click();
+  await expect(motto).toHaveValue('작성 중인 표어');
+});

@@ -62,14 +62,28 @@ export function useLeaveGuard(blocker: LeaveBlocker | null, guardHistory = false
       }
       return true;
     }
+    // 전화·메일 앱을 여는 기본 동작도 일부 브라우저에서는 beforeunload를 보낸다.
+    // 이 클릭에만 예외를 두고 다음 탐색과 새로고침은 계속 보호한다.
+    let openingApp = false;
+    let reset: number | undefined;
+    function onClick(event: MouseEvent) {
+      const link = event.target instanceof Element ? event.target.closest('a') : null;
+      openingApp = !event.defaultPrevented && (link?.protocol === 'tel:' || link?.protocol === 'mailto:');
+      window.clearTimeout(reset);
+      if (openingApp) reset = window.setTimeout(() => { openingApp = false; }, 0);
+    }
     function warn(event: BeforeUnloadEvent) {
-      if (!approved) event.preventDefault();
+      if (!approved && !openingApp) event.preventDefault();
+      openingApp = false;
     }
     historyGuard = onHashChange;
+    window.addEventListener('click', onClick);
     window.addEventListener('beforeunload', warn);
     return () => {
       api.set(null);
       historyGuard = undefined;
+      window.clearTimeout(reset);
+      window.removeEventListener('click', onClick);
       window.removeEventListener('beforeunload', warn);
     };
   }, [api, blocker, guardHistory]);
