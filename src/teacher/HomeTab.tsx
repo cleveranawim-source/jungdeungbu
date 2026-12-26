@@ -59,9 +59,11 @@ function Attendance({ classes, sunday }: { classes: Cls[]; sunday: string }) {
         <InkArt scene="teacher" priority />
       </div>
       {data.length >= 3 ? (
-        <div className={s.totals}>
-          {activeClasses > 0 && <p>학생 있는 {activeClasses}개 반 중 {recordedClasses}개 반에 출석 기록이 있어요.</p>}
-        </div>
+        activeClasses > 0 && (
+          <div className={s.totals}>
+            <p>학생 있는 {activeClasses}개 반 중 {recordedClasses}개 반에 출석 기록이 있어요.</p>
+          </div>
+        )
       ) : (
         <dl className={s.classes}>
           {data.map(row => (

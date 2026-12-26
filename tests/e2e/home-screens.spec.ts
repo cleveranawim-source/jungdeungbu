@@ -359,3 +359,17 @@ for (const manual of [false, true]) {
     expect(await page.evaluate(() => window.scrollY)).toBe(y);
   });
 }
+
+test('세 반에 등록한 학생이 없으면 출석 요약에 빈 상자를 남기지 않는다', async ({ page }) => {
+  await seed(async db => {
+    await setDoc(doc(db, 'invites', email), { name: '관리자', role: 'admin', classIds: [] });
+    for (let i = 1; i <= 3; i++) {
+      await setDoc(doc(db, 'classes', 'empty' + i), { name: i + '반', order: i, grade: 1 });
+    }
+  });
+  await loginAsEmu(page, email, '관리자');
+  const attendance = page.getByRole('link', { name: '전체 출석' });
+  await expect(attendance).toContainText('학생 없음');
+  await expect(attendance.locator('div:empty')).toHaveCount(0);
+  await expect(attendance).not.toContainText('출석 기록이 있어요');
+});
