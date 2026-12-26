@@ -11,7 +11,7 @@ export function NewsSection({ items, title = '이번 주 소식', id, children }
     <section id={id} tabIndex={id ? -1 : undefined} className={s.section} aria-labelledby={headingId}>
       <h2 className={s.heading} id={headingId}>{title}</h2>
       <div className={s.body}>
-        {items.length > 0 && <AnnouncementList items={items} dates />}
+        {items.length > 0 && <AnnouncementList items={items} />}
         {children}
       </div>
     </section>

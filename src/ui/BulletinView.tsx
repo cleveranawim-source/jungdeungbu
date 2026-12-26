@@ -203,7 +203,7 @@ export function BulletinView({
       content: (
         <>
           <div className={s.notice}>
-            <AnnouncementList items={announcements} dates level={embedded ? 3 : 2} />
+            <AnnouncementList items={announcements} level={embedded ? 3 : 2} />
           </div>
           <div className={s.art}><InkArt scene="news" /></div>
         </>

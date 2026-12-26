@@ -73,6 +73,7 @@ test('학생이 이번 주 주보·설교·광고를 본다', async ({ page }) =
   // 홈: 이번 주 주보 요약 카드와 광고
   await expect(page.getByRole('heading', { name: SERMON_TITLE })).toBeVisible();
   await expect(page.getByText(ANNOUNCEMENT)).toBeVisible();
+  await expect(page.getByText(/게시 종료/)).toHaveCount(0);
 
   // 주보: 세 칸 순서표(순서 | 내용 | 맡은 사람)와 찬양
   await page.getByRole('tab', { name: '주보' }).click();
@@ -95,6 +96,9 @@ test('학생이 이번 주 주보·설교·광고를 본다', async ({ page }) =
   const detail = word.getByRole('link', { name: '말씀 자세히 보기' });
   await expect(detail).toBeVisible();
   await expect(detail).toHaveAttribute('href', `#/s/${TOKEN}/sermon/${THIS_SUNDAY}`);
+  await storyPage(page, 'news');
+  await expect(page.getByRole('article')).toContainText(ANNOUNCEMENT);
+  await expect(page.getByRole('article')).not.toContainText('게시 종료');
   await closeStory(page);
 
   // 말씀: 목록 → 상세(요약·적용 질문)
