@@ -1,7 +1,23 @@
 import { expect, test } from 'vitest';
 import { EMPTY_CHURCH_INFO } from '../../src/types';
-import { fromSaved, moveServant, readForm, snapshot } from '../../src/admin/infoAdminForm';
+import { fromSaved, moveServant, paperViewForSection, readForm, snapshot } from '../../src/admin/infoAdminForm';
 import { servantsTables } from '../../src/print/layout';
+
+test.each([
+  ['info-motto', 'cover', 'top'],
+  ['info-servants', 'cover', 'bottom'],
+  ['info-teams', 'cover', 'bottom'],
+  ['info-etiquette', 'guide', 'top'],
+  ['info-place', 'guide', 'bottom'],
+  ['info-contacts', 'guide', 'bottom'],
+])('%s 구역의 종이 면과 세로 위치를 고른다', (id, face, edge) => {
+  expect(paperViewForSection(id)).toEqual({ face, edge });
+});
+
+test('미리보기와 학생 화면 안의 초점은 편집 구역을 바꾸지 않는다', () => {
+  expect(paperViewForSection('info-preview')).toBeUndefined();
+  expect(paperViewForSection('church-info')).toBeUndefined();
+});
 
 test('공개 안내와 개인 이름·전화는 별도 문서 모양으로 나뉜다', () => {
   const members = {

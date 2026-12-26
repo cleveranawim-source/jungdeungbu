@@ -7,4 +7,15 @@
 .intro p { font-size:var(--text-sm); }
 .previewTitle { font-family:var(--font-display); font-size:var(--text-lg); margin-bottom:var(--space-2); }
 .preview { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); scroll-margin-block: var(--space-4); }
+.paper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  scroll-margin-block: var(--space-4);
+}
+.paper > fieldset { flex-shrink: 0; }
+@media (min-width: 900px) {
+  /* 위 메뉴와 아래 저장 줄 사이에서 종이만 스크롤한다. */
+  .paper { max-height: max(320px, 100dvh - var(--tabbar-h) - var(--toast-lift, 88px) - var(--space-7)); }
+}
 .stack input, .stack textarea { scroll-margin-block:100px 240px; }

@@ -5,6 +5,20 @@ import { fromPairs, toPairs, type Pair } from './PairRows';
 
 export const MAP_ERROR = 'https:// 로 시작하는 주소를 붙여 넣어 주세요';
 
+export type PaperView = { face: 'cover' | 'guide'; edge: 'top' | 'bottom' };
+
+/** 한 면이 미리보기 칸보다 길면 고치는 내용이 있는 쪽부터 보여 준다. */
+export function paperViewForSection(id: string): PaperView | undefined {
+  switch (id) {
+    case 'info-motto': return { face: 'cover', edge: 'top' };
+    case 'info-servants':
+    case 'info-teams': return { face: 'cover', edge: 'bottom' };
+    case 'info-etiquette': return { face: 'guide', edge: 'top' };
+    case 'info-place':
+    case 'info-contacts': return { face: 'guide', edge: 'bottom' };
+  }
+}
+
 // 화면용 폼(줄 목록은 key 를 붙인 Pair, 에티켓은 한 줄에 하나인 긴 글)
 export interface Form {
   title: string;

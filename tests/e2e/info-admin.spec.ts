@@ -446,6 +446,8 @@ test('옛 안내를 두 표로 편집해 종이 주보와 학생 안내에 같�
   await page.getByRole('button', { name: '주보 모양으로 보기' }).click();
   const paper = page.getByRole('region', { name: '종이 주보 바깥 장' });
   await expect(paper).toBeInViewport();
+  await expect(page.getByRole('radio', { name: '앞표지' })).toBeChecked();
+  await expect(paper.getByRole('region', { name: '예배안내' })).toHaveCount(0);
   await expect(paper).toContainText(THIS_SUNDAY.replaceAll('-', '.'));
   await expect(paper).not.toContainText('2026-41호');
   const cover = paper.getByRole('region', { name: '앞표지' });
@@ -467,6 +469,9 @@ test('옛 안내를 두 표로 편집해 종이 주보와 학생 안내에 같�
   await page.getByLabel('장소 이름').fill('푸른 교실');
   await page.getByLabel('예배 에티켓', { exact: true }).fill('먼저 인사해요.');
   await page.getByLabel('교회 전화').fill('010-0000-0000');
+  await expect(page.getByRole('radio', { name: '예배안내 면' })).toBeChecked();
+  await expect(paper.getByRole('region', { name: '예배안내' })).toBeVisible();
+  await expect(cover).toHaveCount(0);
   for (const text of ['다시 만나는 우리', '푸른 교실', '먼저 인사해요.', '010-0000-0000']) {
     await expect(paper).toContainText(text);
   }
@@ -495,6 +500,38 @@ test('옛 안내를 두 표로 편집해 종이 주보와 학생 안내에 같�
   await storyPage(student, 'info');
   await student.getByRole('button', { name: /섬기는 분들/ }).click();
   await expect(student.locator('#church-info dl').first()).toContainText(/홍솔빛.*정구름.*송가람.*최나래/);
+});
+
+test('종이 한 면을 가득 보여 주고 직접 고른 면은 다른 구역을 고칠 때까지 유지한다', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedPeople();
+  await openInfoAdmin(page);
+  const preview = page.locator('#info-preview');
+  const paper = preview.getByRole('region', { name: '종이 주보 바깥 장' });
+  const cover = preview.getByRole('radio', { name: '앞표지' });
+  const guide = preview.getByRole('radio', { name: '예배안내 면' });
+  const people = page.getByRole('group', { name: '섬기는 분들' });
+  await people.getByRole('button', { name: /담당.*고하람/ }).click();
+  await expect(cover).toBeChecked();
+  const name = paper.getByRole('region', { name: '앞표지' }).getByText('고하람', { exact: true });
+  await expect(name).toBeInViewport();
+  const pixels = await name.evaluate(el => {
+    const style = getComputedStyle(el);
+    return parseFloat(style.fontSize) * el.getBoundingClientRect().width / parseFloat(style.width);
+  });
+  expect(pixels).toBeGreaterThanOrEqual(9);
+  expect(await paper.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+  await guide.check();
+  await people.getByLabel('1번 이름', { exact: true }).focus();
+  await expect(guide).toBeChecked();
+  await page.getByLabel('표어', { exact: true }).focus();
+  await expect(cover).toBeChecked();
+  expect(await paper.evaluate(el => el.scrollTop)).toBe(0);
+  await page.getByLabel('예배 에티켓', { exact: true }).focus();
+  await expect(guide).toBeChecked();
+  await preview.getByRole('radio', { name: '학생 화면' }).check();
+  await expect(cover).toHaveCount(0);
+  await expect(guide).toHaveCount(0);
 });
 
 test('종이 미리보기는 넘치는 면을 알리고 다시 줄이면 경고를 지운다', async ({ page }) => {

@@ -14,11 +14,14 @@ import { EditorBar, EditorErrorLink } from './EditorBar';
 import { InfoPairRows } from './InfoPairRows';
 import { savedPairRows } from './infoPairRowsState';
 import { EditorLayout, EditorSection, focusEditorSection } from './EditorLayout';
-import { MAP_ERROR, fromSaved, moveServant, readForm, snapshot, type Form } from './infoAdminForm';
+import {
+  MAP_ERROR, fromSaved, moveServant, paperViewForSection, readForm, snapshot, type Form, type PaperView,
+} from './infoAdminForm';
 import s from './InfoAdmin.module.css';
 
 const InfoPaper = lazy(() => import('../print/InfoPaper'));
 const teamTitle = '찬양팀 · 학생임원 · 팀장';
+const previewHint = '고치는 내용이 바로 보여요. 저장해야 실제 주보에 반영돼요.';
 
 /**
  * 관리 → 중등부 안내. 표어·섬기는 분들·예배 에티켓·오시는 길·연락처를 한 번에 저장한다.
@@ -40,6 +43,8 @@ export function InfoAdmin({ thisSunday }: { thisSunday: string }) {
     people: [], teams: [], contacts: [],
   });
   const [preview, setPreview] = useState<'student' | 'paper'>('paper');
+  const [paper, setPaper] = useState<PaperView>({ face: 'cover', edge: 'top' });
+  const lastSection = useRef('');
   const [busy, setBusy] = useState(false);
   const [checked, setChecked] = useState(false);
   const [focusBad, setFocusBad] = useState(0);
@@ -107,7 +112,15 @@ export function InfoAdmin({ thisSunday }: { thisSunday: string }) {
   }
 
   return (
-    <div className={s.stack} ref={rootRef}>
+    <div className={s.stack} ref={rootRef} onFocusCapture={(event) => {
+      // 같은 구역에서 다음 칸을 고칠 때는 직접 고른 면과 스크롤 위치를 유지한다.
+      const id = event.target.closest('section[id]')?.id;
+      if (!id || id === lastSection.current) return;
+      const view = paperViewForSection(id);
+      if (!view) return;
+      lastSection.current = id;
+      setPaper(view);
+    }}>
       <div className={s.intro}>
         <h2>한 번 고치면 모든 주보에 반영돼요</h2>
         <p>저장하면 지난 주보를 포함한 모든 주보의 안내가 바뀌어요.</p>
@@ -128,18 +141,27 @@ export function InfoAdmin({ thisSunday }: { thisSunday: string }) {
           }}>주보 모양으로 보기</button>
         }
         preview={
-          <div id="info-preview" className={s.preview} tabIndex={-1}>
+          <div id="info-preview" className={preview === 'paper' ? s.paper : s.preview} tabIndex={-1}>
             <ChoiceChips<'student' | 'paper'>
               legend="미리보기"
               options={[{ value: 'student', label: '학생 화면' }, { value: 'paper', label: '종이 주보' }]}
               value={preview}
               onChange={setPreview}
-              hint="고치는 내용이 바로 보여요. 저장해야 실제 주보에 반영돼요."
+              hint={preview === 'student' && previewHint}
             />
             {preview === 'paper' ? (
-              <Suspense fallback={<Loading />}>
-                <InfoPaper date={thisSunday} church={church} members={members} />
-              </Suspense>
+              <>
+                <ChoiceChips<PaperView['face']>
+                  legend={<span className="sr-only">주보 면</span>}
+                  options={[{ value: 'cover', label: '앞표지' }, { value: 'guide', label: '예배안내 면' }]}
+                  value={paper.face}
+                  onChange={(face) => setPaper({ face, edge: 'top' })}
+                />
+                <p className={s.hint}>{previewHint}</p>
+                <Suspense fallback={<Loading />}>
+                  <InfoPaper date={thisSunday} church={church} members={members} view={paper} />
+                </Suspense>
+              </>
             ) : (
               <div>
                 <h2 className={s.previewTitle}>학생에게 보일 안내</h2>

@@ -62,7 +62,8 @@
   .links { grid-template-columns: 1fr; }
   .layout.withPreview { grid-template-columns: 172px minmax(0,1fr) clamp(285px,24vw,360px); gap: 16px; }
   .layout.withPreview .desktopNav { grid-column: auto; }
-  .layout.withPreview.paperPreview { grid-template-columns: 172px minmax(0, 46fr) minmax(0, 54fr); }
+  /* 1280px에서 세로 스크롤바를 빼도 한 면이 583px 이상이어야 6.5pt 이름이 9px로 보인다. */
+  .layout.withPreview.paperPreview { grid-template-columns: 172px minmax(0, 42fr) minmax(0, 58fr); }
   .bulletinRoute .preview {
     position: sticky;
   }
