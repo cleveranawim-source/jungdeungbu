@@ -664,3 +664,26 @@ test('복귀할 홈 링크가 사라진 뒤 다음 이동까지 초점 요청이
   await expect(opener).toBeVisible();
   await expect(home).toBeFocused();
 });
+
+test('1280 첫 화면에서 미리보기와 저장 줄을 따로 누른다', async ({ page }) => {
+  await seedFull();
+  await page.setViewportSize({ width: 1280, height: 844 });
+  await loginAsEmu(page, ADMIN, '관리자');
+  await page.goto('#/t/admin/bulletin');
+  await page.getByLabel('호수', { exact: true }).fill('견본 호수');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  for (const name of ['다음 장', '이전 장', '초안 저장', '게시']) {
+    const button = page.getByRole('button', { name, exact: true });
+    await expect(button).toBeEnabled();
+    await expect.poll(() => button.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      return scrollY === 0 && el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    }), { message: name }).toBe(true);
+    if (name.endsWith(' 장')) {
+      const box = await button.boundingBox();
+      await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
+    }
+  }
+  await expect(page.locator('[data-story]')).toHaveAttribute('data-story', 'cover');
+  expect(await page.locator('aside:has([data-story])').evaluate(el => el.scrollHeight - el.clientHeight)).toBe(0);
+});

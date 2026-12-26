@@ -54,7 +54,11 @@
   .layout.withPreview { grid-template-columns: 172px minmax(0,1fr) clamp(285px,24vw,360px); gap: 16px; }
   .layout.withPreview .desktopNav { grid-column: auto; }
   .bulletinRoute .preview {
-    position: sticky; max-height: calc(100dvh - var(--tabbar-h) - var(--toast-lift,0px) - 32px);
-    overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable;
+    position: sticky;
+  }
+  /* 게시 관리가 길어지면 문서와 함께 스크롤한다. */
+  .bulletinRoute .preview:has(> section > :nth-child(2) [aria-expanded="true"]) { position: static; }
+  @media (max-height: 740px) {
+    .bulletinRoute .preview { position: static; }
   }
 }
