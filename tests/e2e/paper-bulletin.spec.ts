@@ -635,6 +635,9 @@ test('열린 교사 주보 안에서 공유 실패 알림과 오프라인 상태
   await storyPage(page, 'cover');
   const dialog = page.getByRole('dialog', { name: '주보 읽기' });
   await expect(dialog.getByRole('alert')).toHaveText(message);
+  await dialog.getByRole('button', { name: /어두운 화면으로 바꾸기/ }).click();
+  await expect(dialog.getByRole('status').filter({ hasText: '어두운 화면으로 바뀌었어요' })).toHaveCount(1);
+  await expect(dialog.getByRole('alert')).toHaveText(message);
   await expect(dialog.getByRole('button', { name: '알림 닫기' })).toBeVisible();
   await dialog.getByRole('button', { name: '알림 닫기' }).click();
   await expect(dialog.getByRole('alert')).toBeEmpty();

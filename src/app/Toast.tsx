@@ -8,10 +8,10 @@ export type ToastKind = 'info' | 'error';
 
 interface ToastApi {
   setStoryHost(host: HTMLElement | null): void;
-  show(message: string, kind?: ToastKind, group?: string): void;
+  show(message: string, kind?: ToastKind): void;
 }
 
-interface Item { id: number; message: string; kind: ToastKind; group: string }
+interface Item { id: number; message: string; kind: ToastKind }
 
 /** 사라지기까지: 안내 3.5초, 오류 6초. 눌러서 바로 닫을 수도 있다. */
 const DURATION: Record<ToastKind, number> = { info: 3500, error: 6000 };
@@ -33,12 +33,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setItems((xs) => xs.filter((x) => x.id !== id));
   }, []);
 
-  const show = useCallback((message: string, kind: ToastKind = 'info', group = message) => {
+  const show = useCallback((message: string, kind: ToastKind = 'info') => {
     const id = ++seq.current;
     setItems((xs) => {
-      // 기본은 같은 문구, 화면 전환처럼 값이 바뀌는 알림은 같은 묶음의 마지막 안내만 남긴다.
-      const rest = xs.filter((x) => x.group !== group).slice(-(MAX - 1));
-      return [...rest, { id, message, kind, group }];
+      // 같은 문구가 떠 있으면 하나만 남긴다(연속 실패 시 쌓이지 않게)
+      const rest = xs.filter((x) => x.message !== message).slice(-(MAX - 1));
+      return [...rest, { id, message, kind }];
     });
     timers.current.set(id, setTimeout(() => dismiss(id), DURATION[kind]));
   }, [dismiss]);

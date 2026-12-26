@@ -1,5 +1,4 @@
-import { useRef, type Ref } from 'react';
-import { useToast } from '../app/Toast';
+import { useRef, useState, type Ref } from 'react';
 import { useTheme } from './theme';
 import { useReducedMotion } from './useReducedMotion';
 import s from './ThemeButton.module.css';
@@ -11,22 +10,23 @@ export function ThemeButton({ onArt = false, className, ref }: {
   ref?: Ref<HTMLButtonElement>;
 }) {
   const { theme, toggle } = useTheme();
-  const { show } = useToast();
+  const [announcement, setAnnouncement] = useState('');
   const reduce = useReducedMotion();
   const icon = useRef<SVGSVGElement>(null);
   const dark = theme === 'dark';
   const action = dark ? '밝은 화면으로 바꾸기' : '어두운 화면으로 바꾸기';
 
-  return (
+  const button = (
     <button
       ref={ref}
       type="button"
       className={[s.button, onArt && s.onArt, className].filter(Boolean).join(' ')}
       aria-label={action + (dark ? '. 지금은 어두운 화면이에요.' : '. 지금은 밝은 화면이에요.')}
+      onBlur={() => setAnnouncement('')}
       onClick={event => {
         event.currentTarget.focus({ preventScroll: true });
         const next = toggle();
-        show(next === 'dark' ? '어두운 화면으로 바뀌었어요' : '밝은 화면으로 바뀌었어요', 'info', 'theme');
+        setAnnouncement(next === 'dark' ? '어두운 화면으로 바뀌었어요' : '밝은 화면으로 바뀌었어요');
         if (!reduce) {
           icon.current?.animate(
             [{ transform: 'translateY(3px) rotate(-22deg)' }, { transform: 'none' }],
@@ -52,5 +52,13 @@ export function ThemeButton({ onArt = false, className, ref }: {
         )}
       </svg>
     </button>
+  );
+
+  // 버튼 곁에 빈 안내 영역을 미리 두면 전체 화면 주보에서도 대화상자 안에서만 읽힌다.
+  return (
+    <>
+      {button}
+      <div className="sr-only" role="status">{announcement}</div>
+    </>
   );
 }
