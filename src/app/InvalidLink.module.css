@@ -1,12 +1,14 @@
 .page {
+  position: relative;
   max-width: var(--content-max);
   margin: 0 auto;
-  padding: calc(var(--safe-top) + 12dvh) var(--space-6) var(--space-8);
+  padding: calc(var(--safe-top) + max(76px, 12dvh)) var(--space-6) var(--space-8);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-5);
 }
+.theme { position: absolute; right: 14px; top: calc(var(--safe-top) + 10px); }
 .mark {
   display: grid;
   place-items: center;

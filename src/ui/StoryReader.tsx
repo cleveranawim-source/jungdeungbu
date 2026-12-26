@@ -7,6 +7,7 @@ import { focusReturningLauncher, type bulletinStoryRoute } from '../app/storyOri
 import { useToast } from '../app/Toast';
 import { useReducedMotion } from './useReducedMotion';
 import { InkArt } from './InkArt';
+import { ThemeButton } from './ThemeButton';
 import s from './StoryReader.module.css';
 
 export interface StoryPage {
@@ -228,6 +229,7 @@ function StoryStage({ pages, embedded, focusOnOpen, showDraft, close }: Omit<Rea
             </span>
             <span className="sr-only">장 · {page.title}</span>
           </span>
+          {!embedded && <ThemeButton />}
           {!reduce && (
             <button type="button" aria-label={playing ? '자동 넘김 멈춤' : '자동 넘김 재생'}
               aria-pressed={playing} onClick={() => setPlaying(!playing)}>

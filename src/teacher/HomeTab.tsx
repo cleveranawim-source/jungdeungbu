@@ -11,6 +11,7 @@ import { db } from '../lib/firebase';
 import { Icon, type IconName } from '../ui/icons';
 import { InkArt } from '../ui/InkArt';
 import { ThemeVerseHero } from '../ui/ThemeVerseHero';
+import { ScreenThemeButton } from '../ui/Screen';
 import { attendanceSummary, attendanceTotals, recentPrayerSummary } from './homeSummary';
 import type { HomePrayerCache } from './homePrayerCache';
 import type { TeacherTabProps } from './types';
@@ -122,7 +123,10 @@ function WeeklyOverview({ teacher, thisSunday, prayerCache, sundayLabel, name, g
     <section className={s.overview}>
       <div className={s.feature}>
         <header>
-          <p>{sundayLabel}</p>
+          <div className={s.date}>
+            <p>{sundayLabel}</p>
+            <ScreenThemeButton onArt className={s.theme} />
+          </div>
           <h1>{name}, 반가워요</h1>
           <p>{greeting}</p>
           <h2 className="sr-only">이번 주 한눈에</h2>

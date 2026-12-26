@@ -238,7 +238,8 @@ test('360px 다크 모드에서도 왼쪽 순서·가운데 내용·오른쪽 �
   await seed((db) => setDoc(doc(db, 'bulletins', LAST_SUNDAY), { ...FULL_BULLETIN, date: LAST_SUNDAY, sermonTitle: '서로를 세우는 한 주' }));
   const { page } = await openStudent(browser, `#/s/${TOKEN}/bulletin`);
   await page.setViewportSize({ width: 360, height: 780 });
-  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.getByRole('button', { name: /어두운 화면으로 바꾸기/ }).click();
   await storyPage(page, 'order');
   const table = page.getByRole('table', { name: '예배 순서' });
   await expect(table).toBeVisible();
@@ -349,10 +350,13 @@ async function expectPaperFocus(surface: Locator) {
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`${colorScheme} 키보드 초점이 주보 앞면과 말씀 그림 위에 보인다`, async ({ page }) => {
     await seedFull();
-    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(theme => localStorage.setItem('jd-theme', theme), colorScheme);
     await page.goto(`#/s/${TOKEN}`);
     const paper = page.getByRole('link', { name: '이번 주 주보 보기' });
     await expect(paper).toBeVisible();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: /화면으로 바꾸기/ })).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(paper).toBeFocused();
     await expectPaperFocus(paper);
@@ -630,6 +634,9 @@ test('열린 교사 주보 안에서 공유 실패 알림과 오프라인 상태
   await page.getByRole('tab', { name: '주보' }).click();
   await storyPage(page, 'cover');
   const dialog = page.getByRole('dialog', { name: '주보 읽기' });
+  await expect(dialog.getByRole('alert')).toHaveText(message);
+  await dialog.getByRole('button', { name: /어두운 화면으로 바꾸기/ }).click();
+  await expect(dialog.getByRole('status').filter({ hasText: '어두운 화면으로 바뀌었어요' })).toHaveCount(1);
   await expect(dialog.getByRole('alert')).toHaveText(message);
   await expect(dialog.getByRole('button', { name: '알림 닫기' })).toBeVisible();
   await dialog.getByRole('button', { name: '알림 닫기' }).click();

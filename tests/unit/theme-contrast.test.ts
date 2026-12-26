@@ -13,11 +13,11 @@ function declarations(block: string): Record<string, string> {
   return out;
 }
 
-/** 밝은 모드는 첫 `:root`, 어두운 모드는 그 위에 `prefers-color-scheme: dark` 의 `:root` 를 덮어쓴 결과. */
+/** 밝은 모드는 첫 `:root`, 어두운 모드는 그 위에 `:root[data-theme='dark']`를 덮어쓴 결과. */
 export function readTokens(source: string, mode: 'light' | 'dark'): Record<string, string> {
   const light = declarations(source.match(/^:root\s*\{([\s\S]*?)^\}/m)?.[1] ?? '');
   if (mode === 'light') return light;
-  const dark = source.match(/prefers-color-scheme:\s*dark\)\s*\{\s*:root\s*\{([\s\S]*?)\}/)?.[1] ?? '';
+  const dark = source.match(/:root\[data-theme=['"]dark['"]\]\s*\{([\s\S]*?)\}/)?.[1] ?? '';
   return { ...light, ...declarations(dark) };
 }
 

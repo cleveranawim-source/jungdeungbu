@@ -1,5 +1,6 @@
 import { InkArt } from '../ui/InkArt';
 import { LinkButton } from '../ui/Button';
+import { ThemeButton } from '../ui/ThemeButton';
 import s from './InvalidLink.module.css';
 
 /**
@@ -9,6 +10,7 @@ import s from './InvalidLink.module.css';
 export function InvalidLink() {
   return (
     <main className={s.page}>
+      <ThemeButton className={s.theme} />
       <span className={s.mark}>
         <InkArt scene="news" />
       </span>

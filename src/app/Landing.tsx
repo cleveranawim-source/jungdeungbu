@@ -7,6 +7,7 @@ import { Icon } from '../ui/icons';
 import { EmuLogin } from './EmuLogin';
 import { studentHref, teacherHref } from './router';
 import { InkArt } from '../ui/InkArt';
+import { ThemeButton } from '../ui/ThemeButton';
 import s from './Landing.module.css';
 
 async function emuSignIn(email: string, name: string) {
@@ -24,6 +25,7 @@ export function Landing() {
   return (
     <main className={s.page}>
       <div className={s.hero}>
+        <ThemeButton onArt className={s.theme} />
         <h1 className={s.title}>
           <span className={s.church}>명지대학교교회</span> <span className={s.group}>중등부</span>
         </h1>

@@ -1,5 +1,6 @@
 import { useRef, type KeyboardEvent } from 'react';
 import { TabIcon, type TabIconName } from '../ui/TabIcon';
+import { ScreenThemeButton } from '../ui/Screen';
 import { useOnline } from './OfflineBar';
 import s from './TabBar.module.css';
 
@@ -60,6 +61,7 @@ export function TabBar<K extends string>({ items, current, onChange, label = 'ый
           );
         })}
       </div>
+      <ScreenThemeButton className={s.theme} />
     </nav>
   );
 }

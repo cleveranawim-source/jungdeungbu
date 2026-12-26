@@ -1,0 +1,20 @@
+.button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  border: 0;
+  padding: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ink);
+  touch-action: manipulation;
+}
+.button svg { transform-origin: 50% 64%; pointer-events: none; }
+.button:active { scale: 1; }
+.button:focus-visible { outline-offset: 0; box-shadow: none; }
+.onArt { color: var(--pen); --focus: var(--focus-art); }
+@media (hover: hover) {
+  .button:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+}

@@ -10,6 +10,7 @@ import { ArchMark } from '../ui/ArchMark';
 import { EmptyState } from '../ui/EmptyState';
 import { Icon } from '../ui/icons';
 import { ThemeVerseHero } from '../ui/ThemeVerseHero';
+import { ScreenThemeButton } from '../ui/Screen';
 import { LoadError } from '../ui/LoadError';
 import { Loading } from '../ui/Loading';
 import { PlaceInfo } from '../ui/PlaceInfo';
@@ -67,8 +68,11 @@ export function HomeTab({
   return (
     <div className={s.layout}>
       <header className={s.hello}>
-        <h1>{student.name}, 반가워요</h1>
-        <span>{sundayLabel}</span>
+        <div className={s.greeting}>
+          <h1>{student.name}, 반가워요</h1>
+          <span>{sundayLabel}</span>
+        </div>
+        <ScreenThemeButton />
       </header>
       <ThemeVerseHero loading={churchLoading} motto={church?.motto}>
         {bulletin ? (

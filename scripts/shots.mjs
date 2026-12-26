@@ -193,9 +193,14 @@ try {
  for (const scheme of ['light', 'dark']) {
   for (const width of [390,360,1280]) {
    if (width === 1280 && scheme === 'dark') continue;
-   const opts = { viewport:{width,height:width === 360 ? 740 : 844}, colorScheme:scheme, deviceScaleFactor:1, baseURL:base };
+   // 기기 색 설정 대신 앱이 처음 읽는 선택값을 준비한다.
+   const opts = {
+    viewport:{width,height:width === 360 ? 740 : 844}, deviceScaleFactor:1, baseURL:base,
+    storageState:{cookies:[], origins:[{origin:new URL(base).origin, localStorage:[{name:'jd-theme',value:scheme}]}]},
+   };
    const shot = async (p, name) => {
     await settle(p);
+    if (await p.locator('html').getAttribute('data-theme') !== scheme) throw new Error(name + ' 화면 색을 확인해 주세요.');
     if(name !== 'home-fold') await p.mouse.move(0,0);
     const check = await p.evaluate(ids => ({
      width:innerWidth, scrollWidth:document.documentElement.scrollWidth,
