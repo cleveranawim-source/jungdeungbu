@@ -3,7 +3,7 @@ import {
   type PointerEvent, type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { focusReturningLauncher, readingPosition, rememberReading, type bulletinStoryRoute } from '../app/storyOrigin';
+import { focusReturningLauncher, rememberReading, takeReadingPosition, type bulletinStoryRoute } from '../app/storyOrigin';
 import { useToast } from '../app/Toast';
 import { useReducedMotion } from './useReducedMotion';
 import { InkArt } from './InkArt';
@@ -18,6 +18,7 @@ export interface StoryPage {
 }
 
 interface ReaderProps {
+  date: string;
   pages: StoryPage[];
   label: string;
   embedded?: boolean;
@@ -26,7 +27,7 @@ interface ReaderProps {
   route?: ReturnType<typeof bulletinStoryRoute>;
 }
 
-export function StoryReader({ pages, label, embedded, focusOnOpen, showDraft, route }: ReaderProps) {
+export function StoryReader({ date, pages, label, embedded, focusOnOpen, showDraft, route }: ReaderProps) {
   const [previewOpen, setPreviewOpen] = useState(true);
   const focusPreview = useRef(focusOnOpen);
   const launcher = useRef<HTMLButtonElement>(null);
@@ -39,7 +40,7 @@ export function StoryReader({ pages, label, embedded, focusOnOpen, showDraft, ro
   }, [open, embedded]);
 
   if (open) return (
-    <StoryStage pages={pages} embedded={embedded} focusOnOpen={focusPreview.current} showDraft={showDraft}
+    <StoryStage date={date} pages={pages} embedded={embedded} focusOnOpen={focusPreview.current} showDraft={showDraft}
       close={() => embedded ? setPreviewOpen(false) : route?.close()} />
   );
   return (
@@ -57,12 +58,9 @@ export function StoryReader({ pages, label, embedded, focusOnOpen, showDraft, ro
   );
 }
 
-function StoryStage({ pages, embedded, focusOnOpen, showDraft, close }: Omit<ReaderProps, 'label' | 'route'> & { close(): void }) {
-  const [resume, setResume] = useState(() => embedded ? undefined : readingPosition());
-  const [position, setPosition] = useState(() => {
-    const i = pages.findIndex(p => p.key === resume?.key);
-    return { key: pages[i]?.key ?? 'cover', preceding: pages.slice(0, Math.max(i, 0)).map(p => p.key) };
-  });
+function StoryStage({ date, pages, embedded, focusOnOpen, showDraft, close }: Omit<ReaderProps, 'label' | 'route'> & { close(): void }) {
+  const resume = useRef<ReturnType<typeof takeReadingPosition>>(undefined);
+  const [position, setPosition] = useState({ key: 'cover', preceding: [] as string[] });
   const [playing, setPlaying] = useState(false);
   const [more, setMore] = useState(false);
   const [reading, setReading] = useState(false);
@@ -115,8 +113,18 @@ function StoryStage({ pages, embedded, focusOnOpen, showDraft, close }: Omit<Rea
     };
   }, [embedded, focusOnOpen]);
 
+  // 렌더 중에는 위치를 소모하지 않는다. 대화상자가 실제로 열렸을 때 한 번만 꺼낸다.
+  useLayoutEffect(() => {
+    if (embedded) return;
+    const saved = takeReadingPosition(date);
+    if (!saved) return;
+    const i = pages.findIndex(p => p.key === saved.key);
+    if (i < 0) return;
+    resume.current = saved;
+    setPosition({ key: saved.key, preceding: pages.slice(0, i).map(p => p.key) });
+  }, [date, embedded, pages]);
+
   function go(target: StoryPage) {
-    setResume(undefined);
     const before = visible.slice(0, visible.indexOf(target)).map(p => p.key);
     setPosition({ key: target.key, preceding: before });
   }
@@ -139,9 +147,12 @@ function StoryStage({ pages, embedded, focusOnOpen, showDraft, close }: Omit<Rea
     return () => window.clearTimeout(timer);
   }, [playing, held, reduce, page.key, more, reading]);
   useLayoutEffect(() => {
-    const restore = resume?.key === page.key;
-    scroller.current?.scrollTo(0, restore ? resume.top : 0);
-    if (restore) article.current?.querySelector('a')?.focus({ preventScroll: true });
+    const saved = resume.current?.key === page.key ? resume.current : undefined;
+    scroller.current?.scrollTo(0, saved?.top ?? 0);
+    if (saved) {
+      resume.current = undefined;
+      article.current?.querySelector('a')?.focus({ preventScroll: true });
+    }
     const track = rail.current!;
     const stopMotion = () => {
       motion.current?.cancel();
@@ -155,7 +166,7 @@ function StoryStage({ pages, embedded, focusOnOpen, showDraft, close }: Omit<Rea
     if (moveFocus.current) article.current?.focus({ preventScroll: true });
     moveFocus.current = false;
     return stopMotion;
-  }, [page.key, reduce, resume]);
+  }, [page.key, reduce]);
 
   useLayoutEffect(() => {
     const el = scroller.current!;
@@ -293,7 +304,7 @@ function StoryStage({ pages, embedded, focusOnOpen, showDraft, close }: Omit<Rea
               onClick={e => {
                 if (embedded || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
                 if ((e.target as Element).closest('a[href*="/sermon/"]')) {
-                  rememberReading(page.key, scroller.current!.scrollTop);
+                  rememberReading(date, page.key, scroller.current!.scrollTop);
                 }
               }}>
               <Heading id={heading} className={s.title}>{page.title}</Heading>

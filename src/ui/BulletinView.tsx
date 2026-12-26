@@ -318,6 +318,7 @@ export function BulletinView({
   return (
     <StoryReader
       key={bulletin.date}
+      date={bulletin.date}
       pages={pages}
       label={formatMonthDay(bulletin.date) + ' 주일 주보'}
       embedded={embedded}
