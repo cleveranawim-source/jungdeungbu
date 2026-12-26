@@ -55,7 +55,7 @@ export function AdminTab({ sub, myUid, thisSunday, onProfileChanged }: AdminTabP
       {section.key === 'sermon' && <SermonEditor thisSunday={thisSunday} />}
       {section.key === 'announcements' && <AnnouncementsAdmin thisSunday={thisSunday} />}
       {section.key === 'info' && <InfoAdmin />}
-      {section.key === 'roster' && <RosterAdmin />}
+      {section.key === 'roster' && <RosterAdmin thisSunday={thisSunday} />}
       {section.key === 'attendance' && <StatsAdmin thisSunday={thisSunday} />}
       {section.key === 'classes' && (
         <ClassesTeachersAdmin myUid={myUid} onProfileChanged={onProfileChanged} />

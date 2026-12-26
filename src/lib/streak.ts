@@ -29,3 +29,9 @@ export function activeStreak(student: { streak: number; lastPresent: string | nu
   const weekAgo = toDateId(addDays(new Date(y, m - 1, d), -7));
   return student.lastPresent >= weekAgo ? student.streak : 0;
 }
+
+/** 출석·우리 반·학생 명단에서는 이름과 출석 상태를 먼저 읽도록 4주부터 표시한다. */
+export function listStreak(student: { streak: number; lastPresent: string | null }, sundayId: string): number {
+  const weeks = activeStreak(student, sundayId);
+  return weeks >= 4 ? weeks : 0;
+}

@@ -11,6 +11,7 @@ import {
   reissueToken,
   updateStudent,
 } from '../data/students';
+import { listStreak } from '../lib/streak';
 import { db } from '../lib/firebase';
 import { normalizeBirthday, parseRoster } from '../lib/roster';
 import type { ClassDoc, Student, WithId } from '../types';
@@ -80,7 +81,7 @@ function validateStudent(name: string, birthday: string): { name?: string; birth
  * 관리 → 학생 명단: 반 보기 → 학생 목록(이름·생일·연속 출석). 줄을 열면 링크 공유·이름·생일 고치기·반 옮기기·링크 재발급·비활성화.
  * 아래에 학생 추가 폼과 일괄 등록(붙여 넣기 → 미리보기 → n명 등록).
  */
-export function RosterAdmin() {
+export function RosterAdmin({ thisSunday }: { thisSunday: string }) {
   const { show } = useToast();
   const { data, error, loading, reload } = useLoader(useCallback(loadAll, []));
   const [filter, setFilter] = useState<string>(ALL);
@@ -170,6 +171,7 @@ export function RosterAdmin() {
                 <StudentRow
                   key={st.id}
                   st={st}
+                  streak={listStreak(st, thisSunday)}
                   classes={classes}
                   meta={
                     [
@@ -214,6 +216,7 @@ export function RosterAdmin() {
 
 function StudentRow({
   st,
+  streak,
   classes,
   meta,
   open,
@@ -223,6 +226,7 @@ function StudentRow({
   onDeactivated,
 }: {
   st: Stu;
+  streak: number;
   classes: Cls[];
   meta?: string;
   open: boolean;
@@ -278,7 +282,7 @@ function StudentRow({
       id={rowDomId(st.id)}
       title={st.name}
       meta={meta}
-      aside={st.streak > 0 ? <span className={s.streak}>{st.streak}주 연속</span> : undefined}
+      aside={streak > 0 ? <span className={s.streak}>{streak}주 연속</span> : undefined}
       open={open}
       onToggle={onToggle}
     >

@@ -74,7 +74,7 @@ test('교사가 출석을 찍으면 학생 "나" 탭에 보인다', async ({ pag
 
   // 우리 반 → 김하늘: 연속 출석, 링크 공유
   await page.getByRole('tab', { name: '우리 반' }).click();
-  await expect(page.getByRole('link', { name: /김하늘/ })).toContainText('1주 연속');
+  await expect(page.getByRole('link', { name: /김하늘/ })).not.toContainText('1주 연속');
   await page.getByRole('link', { name: /김하늘/ }).click();
   await expect(page).toHaveURL(new RegExp(`#/t/class/${TOKEN_A}$`));
   await expect(page.getByRole('heading', { name: '김하늘' })).toBeVisible();
