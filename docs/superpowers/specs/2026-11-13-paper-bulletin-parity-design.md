@@ -110,7 +110,7 @@
   - `place: { name: string; address: string; mapUrl: string }` — 오시는 길. `mapUrl`은 관리자가 붙여 넣는 지도 링크(없으면 버튼 숨김).
   - `churchPhone: string` — 교회 대표번호.
 - `memberInfo/main` — 잠김(새 컬렉션):
-  - `servants: { role: string; names: string }[]` — 섬기는 분들(교장·담당·부장·부감·총무·서기·회계, 찬양팀, 학생 임원). 학생 임원 이름이 들어가므로 잠근다.
+  - `servants: { role: string; names: string }[]` — 섬기는 분들(담당·부장·부감·총무·서기·회계, 찬양팀, 학생 임원). 학생 임원 이름이 들어가므로 잠근다.
   - `contacts: { label: string; phone: string }[]` — 개인 연락처("이승열 목사님 010-…").
 
 ### 6. 화면 배치(학생 주보 탭, 선생님 주보 탭 공통)

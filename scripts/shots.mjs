@@ -114,7 +114,7 @@ async function seedAll() {
     });
     await put('memberInfo/main', {
       servants: [
-        { role: '교장', names: '정은호 장로님' }, { role: '담당', names: '고하람 목사님' },
+        { role: '담당', names: '고하람 목사님' },
         { role: '부장', names: '문새봄 부장님' }, { role: '부감', names: '서민아 집사님' },
         { role: '총무', names: '조현우 선생님' }, { role: '서기', names: '문지아 선생님' }, { role: '회계', names: '백승아 선생님' },
         { role: '교사', names: '강다은 권소율 노태윤 류하진 오세린 정한결 장시온 허예준' },
