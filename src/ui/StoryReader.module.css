@@ -89,3 +89,5 @@
   .sheet[data-page="order"] .title { margin-block: 6px; font-size: 26px; }
   .sheet[data-page="cover"] .title, .sheet[data-page="word"] .title { margin-block: 12px 6px; }
 }
+
+:global(:root[data-theme='dark']) .launch strong { background: var(--pen); color: var(--white); }

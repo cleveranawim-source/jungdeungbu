@@ -142,3 +142,9 @@ test('제목과 본문은 번들 프리텐다드, 제목 굵기는 850·900', ()
   expect(light['--weight-display']).toBe('900');
   expect(css).not.toContain('Jua');
 });
+
+test('밤 주보 열기와 안내 머리는 하늘색 그림과 구분되고 글자가 읽힌다', () => {
+  const night = readTokens(css, 'dark');
+  expect(contrast(hex(night, '--sky'), hex(night, '--pen'))).toBeGreaterThanOrEqual(3);
+  expect(contrast(hex(night, '--white'), hex(night, '--pen'))).toBeGreaterThanOrEqual(4.5);
+});
