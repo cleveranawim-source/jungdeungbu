@@ -1,5 +1,5 @@
 import { focusReturningStoryLink, rememberStoryOrigin } from '../app/storyOrigin';
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { teacherHref } from '../app/router';
 import { useLoader } from '../app/useLoader';
 import {
@@ -43,6 +43,8 @@ import { BulletinPreview } from './BulletinPreview';
 import { PublishManagement } from './PublishManagement';
 import s from './BulletinEditor.module.css';
 
+const PrintBulletin = lazy(() => import('../print/PrintBulletin'));
+
 const STATUS: Record<BulletinEditStatus, string> = {
   new: '새 주보',
   draft: '초안',
@@ -61,6 +63,7 @@ export function BulletinEditor({
   onDateChange?(date: string): void;
 }) {
   const [date, setDate] = useState(initialDate);
+  const [printing, setPrinting] = useState(false);
   const draft = useEditorDraft<BulletinForm>('bulletin', date, setDate, comparable, isForm);
   const [copied, setCopied] = useState<{
     date: string;
@@ -148,6 +151,7 @@ export function BulletinEditor({
     }
   }, [busy]);
   useSaveShortcut(() => {
+    if (printing) return;
     if (rootRef.current?.querySelector('[data-confirm-action]:not([hidden] *)')) return;
     if (!busy && loaded && draft.value && !draft.pending && (draft.dirty || meta.status === 'new')) void save(false);
   });
@@ -228,6 +232,9 @@ export function BulletinEditor({
               value={form.issue}
               onChange={(e) => update({ issue: e.target.value })}
             />
+            <Button variant="secondary" disabled={!!busy || !!pending} onClick={() => setPrinting(true)}>
+              인쇄용 PDF 받기
+            </Button>
           </EditorSection>
           <EditorSection
             id="editor-word"
@@ -443,6 +450,18 @@ export function BulletinEditor({
           successFocus={publishedLink}
           onConfirm={() => save(true)} />
       </EditorBar>
+      {printing && (
+        <Suspense fallback={<Loading>인쇄 화면을 열고 있어요</Loading>}>
+          <PrintBulletin
+            db={db}
+            bulletin={{ ...read.doc, date }}
+            newFriends={read.members.newFriends}
+            news={news}
+            info={info}
+            onClose={() => setPrinting(false)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }
