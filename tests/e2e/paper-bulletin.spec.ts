@@ -758,3 +758,19 @@ test('설교 상세에서 뒤로 가면 예배 순서의 같은 위치와 설교
   await closeStory(page);
   await expect(opener).toBeFocused();
 });
+
+test('390 편집기는 저장된 내용과 같으면 저장 줄이 80px 이내다', async ({ page }) => {
+  await seedFull();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await loginAsEmu(page, ADMIN, '관리자');
+  for (const key of ['bulletin', 'sermon', 'info']) {
+    await page.goto(`#/t/admin/${key}`);
+    const bar = page.locator('[data-clean]');
+    await expect(bar).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    expect((await bar.boundingBox())!.height).toBeLessThanOrEqual(80);
+    for (const control of await bar.locator('a,button').all()) {
+      expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+  }
+});
