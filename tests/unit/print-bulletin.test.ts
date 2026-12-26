@@ -96,3 +96,21 @@ test('인쇄 화면을 불러오는 것만으로는 앱 Firebase가 초기화되
     vi.doUnmock('../../src/lib/firebase');
   }
 });
+
+test('인쇄 명단은 반에 적은 담임 다음 부담임을 싣고 두 칸 다 비어야 연결된 이름을 쓴다', () => {
+  const staff = { role: 'teacher' as const, classIds: ['secretA', 'secretB', 'secretC'] };
+  const result = community(
+    '2027-01-03',
+    [
+      { id: 'secretA', name: '1-1', grade: 1, order: 1, homeroom: '윤새봄, 차바다', assistant: '남가을 · 고하늘' },
+      { id: 'secretB', name: '1-2', grade: 1, order: 2, assistant: '임여름' },
+      { id: 'secretC', name: '1-3', grade: 1, order: 3, homeroom: ' ', assistant: '' },
+    ],
+    [], [{ ...staff, email: 'sun@example.com', name: '정하루' }],
+    [{ ...staff, id: 'moon@example.com', name: '도나래' }], new Map(),
+  );
+  expect(result.roster.map((row) => row.teachers)).toEqual([
+    ['윤새봄', '차바다', '남가을', '고하늘'], ['임여름'], ['도나래', '정하루'],
+  ]);
+  expect(JSON.stringify(result)).not.toMatch(/secret|@example/);
+});

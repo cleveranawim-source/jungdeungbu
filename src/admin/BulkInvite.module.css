@@ -35,9 +35,9 @@
   font-weight: var(--weight-medium);
 }
 .table th:nth-child(1) { width: 14%; }
-.table th:nth-child(2) { width: 34%; }
-.table th:nth-child(3) { width: 13%; }
-.table th:nth-child(4) { width: 15%; }
+.table th:nth-child(2) { width: 31%; }
+.table th:nth-child(3) { width: 20%; }
+.table th:nth-child(4) { width: 13%; }
 .table td { border-top: 1px solid var(--line); }
 .ready { color: var(--ok); }
 .fix { color: var(--danger); }
