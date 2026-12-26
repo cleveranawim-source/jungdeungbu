@@ -365,7 +365,6 @@ function Ready({
   return (
     <Screen
       landscape
-      headerArt={section && <InkArt scene={section.scene} />}
       layout={current.key === 'admin' ? 'admin' : 'reading'}
       title={isHome ? undefined : section?.label ?? current.label}
       tabBar={

@@ -192,10 +192,12 @@ test('선생님과 관리 메뉴, 넓은 편집기에서 화면 버튼이 한 �
     await expect(page.getByRole('tab', { name, exact: true })).toHaveAttribute('aria-selected', 'true');
     await expectOneButton(page);
   }
+  await expect(page.locator('[data-ink]').first()).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 844 });
   await page.goto('#/t/admin/bulletin');
   const issue = page.getByLabel('호수', { exact: true });
   await issue.fill('견본 호수');
+  await expect(page.locator('header:has(h1) [data-ink]')).toHaveCount(0);
   await expectOneButton(page);
   await expect(page.locator('nav').getByRole('button', { name: darken })).toBeVisible();
   await expect(page.locator('[data-story]')).toBeVisible();
