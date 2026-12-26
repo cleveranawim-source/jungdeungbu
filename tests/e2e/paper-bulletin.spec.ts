@@ -706,3 +706,34 @@ test('390 주보의 뒷장은 표와 안내를 먼저 보여 주고 넘칠 때�
   await page.locator('article').evaluate(el => el.parentElement!.scrollTo(0, el.scrollHeight));
   await expect(hint).toHaveCount(0);
 });
+
+test('자동 넘김은 끝까지 읽고 링크와 펼친 내용을 떠날 때까지 기다린다', async ({ page }) => {
+  await seedFull();
+  await page.setViewportSize({ width: 360, height: 410 });
+  await page.goto(`#/s/${TOKEN}/bulletin`);
+  await storyPage(page, 'attendance');
+  const stage = page.locator('[data-story]');
+  const hint = page.getByText('아래로 ↓');
+  const play = page.getByRole('button', { name: '자동 넘김 재생' });
+  await expect(hint).toBeVisible();
+  await page.clock.install();
+  await play.click();
+  await page.clock.fastForward(7000);
+  await expect(stage).toHaveAttribute('data-story', 'attendance');
+  await page.locator('article').evaluate(el => el.parentElement!.scrollTo(0, el.scrollHeight));
+  await expect(hint).toHaveCount(0);
+  await page.clock.fastForward(7000);
+  await expect(stage).toHaveAttribute('data-story', 'people');
+  await page.setViewportSize({ width: 390, height: 1100 });
+  await storyPage(page, 'order');
+  await play.click();
+  await stage.locator('article a').focus();
+  await page.clock.fastForward(7000);
+  await expect(stage).toHaveAttribute('data-story', 'order');
+  await storyPage(page, 'info');
+  await page.getByRole('button', { name: /섬기는 분들/ }).click();
+  await expect(hint).toHaveCount(0);
+  await play.click();
+  await page.clock.fastForward(7000);
+  await expect(page.getByRole('button', { name: '자동 넘김 멈춤' })).toBeVisible();
+});

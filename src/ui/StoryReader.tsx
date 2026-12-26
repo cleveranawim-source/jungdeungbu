@@ -60,6 +60,7 @@ function StoryStage({ pages, embedded, focusOnOpen, showDraft, close }: Omit<Rea
   const [position, setPosition] = useState({ key: 'cover', preceding: [] as string[] });
   const [playing, setPlaying] = useState(false);
   const [more, setMore] = useState(false);
+  const [reading, setReading] = useState(false);
   const [held, setHeld] = useState(false);
   const reduce = useReducedMotion();
   const { setStoryHost } = useToast();
@@ -127,10 +128,10 @@ function StoryStage({ pages, embedded, focusOnOpen, showDraft, close }: Omit<Rea
   });
   useEffect(() => {
     if (reduce) setPlaying(false);
-    if (!playing || held || reduce) return;
+    if (!playing || held || reduce || more || reading) return;
     const timer = window.setTimeout(advance, 6500);
     return () => window.clearTimeout(timer);
-  }, [playing, held, reduce, page.key]);
+  }, [playing, held, reduce, page.key, more, reading]);
   useLayoutEffect(() => {
     scroller.current?.scrollTo(0, 0);
     const track = rail.current!;
@@ -152,12 +153,22 @@ function StoryStage({ pages, embedded, focusOnOpen, showDraft, close }: Omit<Rea
     const el = scroller.current!;
     const measure = () => setMore(el.scrollHeight - el.scrollTop - el.clientHeight > 2);
     measure();
+    // 접은 내용과 링크에 머무는 동안은 끝에 닿아도 읽는 시간을 보장한다.
+    const checkReading = () => setReading(!!el.querySelector('a:focus, [aria-expanded="true"]'));
+    checkReading();
+    const expanded = new MutationObserver(checkReading);
+    expanded.observe(el, { attributes: true, attributeFilter: ['aria-expanded'], childList: true, subtree: true });
+    el.addEventListener('focusin', checkReading);
+    el.addEventListener('focusout', checkReading);
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     observer.observe(article.current!);
     el.addEventListener('scroll', measure);
     return () => {
       observer.disconnect();
+      expanded.disconnect();
+      el.removeEventListener('focusin', checkReading);
+      el.removeEventListener('focusout', checkReading);
       el.removeEventListener('scroll', measure);
     };
   }, [page.key]);
