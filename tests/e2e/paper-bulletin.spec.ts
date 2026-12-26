@@ -774,3 +774,17 @@ test('390 편집기는 저장된 내용과 같으면 저장 줄이 80px 이내�
     }
   }
 });
+
+test('넓은 학생 주보·말씀·기도는 그림과 내용을 가운데 읽기 폭에 둔다', async ({ page }) => {
+  await seedFull();
+  await page.setViewportSize({ width: 1280, height: 844 });
+  for (const tab of ['bulletin', 'sermon', 'sermon/' + THIS_SUNDAY, 'prayer']) {
+    await page.goto(`#/s/${TOKEN}/${tab}`);
+    const art = page.locator('main [data-ink]').first();
+    await expect(art).toBeVisible();
+    const box = (await art.boundingBox())!;
+    expect(box.width).toBeLessThanOrEqual(840);
+    expect(box.x + box.width / 2).toBeCloseTo(640, 0);
+    expect((await page.getByRole('main').boundingBox())!.width).toBeLessThanOrEqual(840);
+  }
+});
