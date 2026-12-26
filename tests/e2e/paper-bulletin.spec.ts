@@ -737,3 +737,24 @@ test('자동 넘김은 끝까지 읽고 링크와 펼친 내용을 떠날 때까
   await page.clock.fastForward(7000);
   await expect(page.getByRole('button', { name: '자동 넘김 멈춤' })).toBeVisible();
 });
+
+test('설교 상세에서 뒤로 가면 예배 순서의 같은 위치와 설교 링크로 돌아온다', async ({ page }) => {
+  await seedFull();
+  await page.setViewportSize({ width: 360, height: 360 });
+  await page.goto(`#/s/${TOKEN}`);
+  const opener = page.getByRole('link', { name: '이번 주 주보 보기' });
+  await opener.click();
+  await storyPage(page, 'order');
+  const link = page.locator('article a');
+  await link.scrollIntoViewIfNeeded();
+  const scroll = () => page.locator('article').evaluate(el => el.parentElement!.scrollTop);
+  const top = await scroll();
+  await link.click();
+  await expect(page).toHaveURL(/\/sermon\//);
+  await page.goBack();
+  await expect(page.locator('[data-story]')).toHaveAttribute('data-story', 'order');
+  await expect(link).toBeFocused();
+  expect(await scroll()).toBe(top);
+  await closeStory(page);
+  await expect(opener).toBeFocused();
+});
