@@ -109,7 +109,7 @@ function People({ servants }: Pick<MemberInfo, 'servants'>) {
 }
 
 export function Outer({ bulletin, info }: {
-  bulletin: BulletinContent;
+  bulletin: Pick<BulletinContent, 'date' | 'issue'>;
   info: { church: ChurchInfo; members: MemberInfo | null };
 }) {
   const { motto } = info.church;

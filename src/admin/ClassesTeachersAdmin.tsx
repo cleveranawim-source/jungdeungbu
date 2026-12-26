@@ -24,6 +24,7 @@ import { List, ListRow } from '../ui/List';
 import { LoadError } from '../ui/LoadError';
 import { Loading } from '../ui/Loading';
 import s from './ClassesTeachersAdmin.module.css';
+import { BulkInvite } from './BulkInvite';
 import { TitleField } from './TitleField';
 
 type Cls = WithId<ClassDoc>;
@@ -111,6 +112,12 @@ export function ClassesTeachersAdmin({
 
       <Card title="선생님 초대" tone="work">
         <NewInvite classes={classes} registered={registered} onSaved={reload} />
+        <BulkInvite
+          directory={data}
+          read={loadAll}
+          invite={({ email, name, title, classIds }) => saveInvite(db, email, { name, title, role: 'teacher', classIds })}
+          onDone={reload}
+        />
         {pending.length > 0 && (
           <div className={s.sub}>
             <h3>아직 로그인하지 않은 초대</h3>
@@ -457,7 +464,7 @@ function NewInvite({
         autoComplete="off"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
-        placeholder="teacher@gmail.com"
+        placeholder="teacher@example.com"
         error={errors.email}
       />
       <Field

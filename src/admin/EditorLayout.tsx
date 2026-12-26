@@ -20,11 +20,13 @@ export function EditorLayout({
   children,
   preview,
   bulletinRoute = false,
+  mobilePreview,
 }: {
   sections: EditorSectionLink[];
   children: ReactNode;
   preview?: ReactNode;
   bulletinRoute?: boolean;
+  mobilePreview?: ReactNode;
 }) {
   const links = sections.map((x, index) => (
     <button key={x.id} type="button" onClick={() => focusEditorSection(x.id)}>
@@ -34,11 +36,12 @@ export function EditorLayout({
     </button>
   ));
   return (
-    <div className={[s.layout, preview && s.withPreview, bulletinRoute && s.bulletinRoute].filter(Boolean).join(' ')}>
+    <div className={[s.layout, preview && s.withPreview, bulletinRoute && s.bulletinRoute, mobilePreview && s.paperPreview].filter(Boolean).join(' ')}>
       <div className={s.mobileNav}>
         <Disclosure title={`작성 구역 ${sections.length}개`} level={2}>
           <nav aria-label="작성 구역" className={s.links}>
             {links}
+            {mobilePreview}
           </nav>
         </Disclosure>
       </div>

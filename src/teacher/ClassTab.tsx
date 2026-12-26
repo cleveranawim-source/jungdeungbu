@@ -1,4 +1,5 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
+import type { Student, WithId } from '../types';
 import { teacherHref } from '../app/router';
 import { useLoader } from '../app/useLoader';
 import { listStudents } from '../data/students';
@@ -25,9 +26,11 @@ export function ClassTab(props: TeacherTabProps) {
   const { teacher, thisSunday, sub } = props;
   const classes = useMyClasses(teacher);
   const [current, choose] = useClassChoice(classes.data);
+  // 목록에서 상세로 갈 때만 넘길 학생들이 있다. 주소를 직접 열면 한 명만 보여 준다.
+  const [classmates, setClassmates] = useState<WithId<Student>[]>();
 
   if (sub && isToken(sub))
-    return <StudentDetail key={sub} token={sub} teacher={teacher} thisSunday={thisSunday} />;
+    return <StudentDetail key={sub} token={sub} teacher={teacher} thisSunday={thisSunday} classmates={classmates} />;
 
   if (classes.data === undefined) {
     return classes.error ? (
@@ -69,6 +72,7 @@ export function ClassTab(props: TeacherTabProps) {
           className={klass.name}
           thisSunday={thisSunday}
           isAdmin={teacher.role === 'admin'}
+          onOpen={setClassmates}
         />
       </div>
     </>
@@ -80,11 +84,13 @@ function Roster({
   className,
   thisSunday,
   isAdmin,
+  onOpen,
 }: {
   classId: string;
   className: string;
   thisSunday: string;
   isAdmin: boolean;
+  onOpen(students: WithId<Student>[]): void;
 }) {
   const students = useLoader(useCallback(() => listStudents(db, classId), [classId]));
   if (students.data === undefined) {
@@ -121,7 +127,7 @@ function Roster({
           const birthday = st.birthday !== null && isBirthdayWeek(st.birthday, thisSunday);
           return (
             <li key={st.id}>
-              <a className={s.row} href={teacherHref('class', st.id)}>
+              <a className={s.row} href={teacherHref('class', st.id)} onClick={() => onOpen(students.data!)}>
                 <span className={s.text}>
                   <span className={s.name}>{st.name}</span>
                   {streak > 0 && <span className={s.meta}>{streak}주 연속</span>}

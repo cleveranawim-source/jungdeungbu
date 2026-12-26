@@ -1,4 +1,5 @@
 import type { ClassDoc, Invite, MemberInfo, Student, Teacher, WithId } from '../types';
+import { groupServants } from '../lib/servants';
 
 export const CHURCH = '명지대학교교회 1416 중등부';
 export const WORSHIP_TIME = '명지대학교교회 · 주일 오전 9:30';
@@ -20,9 +21,10 @@ function split(text: string, separator: RegExp) {
 export const offeringNames = (text: string) => split(text, /[,\r\n]/);
 
 export function servantsTables(servants: MemberInfo['servants']) {
-  const entries = servants.map(({ role, names }) => ({ role, names: split(names, /[·,/]/) }));
-  const people = entries.filter((entry) => entry.names.length === 1);
-  const teams = entries.filter((entry) => entry.names.length > 1);
+  const groups = groupServants(servants);
+  // 위 표는 한 칸에 입력한 이름 전체를 보존한다. 아래 표는 한 명이어도 해당 단에 둔다.
+  const people = groups.people.map(({ role, names }) => ({ role, names: [names.trim()] }));
+  const teams = groups.teams.map(({ role, names }) => ({ role, names: split(names, /[·,/\r\n]/) }));
   const half = Math.ceil(teams.length / 2);
   const left = teams.slice(0, half);
   const right = teams.slice(half);

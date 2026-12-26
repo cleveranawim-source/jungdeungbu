@@ -1,6 +1,7 @@
 import type { ChurchInfo, MemberInfo } from '../types';
 import { peopleLabel } from '../lib/bulletinDisplay';
 import { hasInfoContent } from '../lib/bulletin';
+import { groupServants } from '../lib/servants';
 import { PlaceInfo, PhoneLink } from './PlaceInfo';
 import { Disclosure } from './Disclosure';
 import s from './InfoCard.module.css';
@@ -9,7 +10,8 @@ import s from './InfoCard.module.css';
 export function InfoCard({ info, members }: { info: ChurchInfo; members: MemberInfo | null }) {
   const { motto } = info;
   const hasMotto = Boolean(motto.title || motto.subtitle || motto.verse);
-  const servants = (members?.servants ?? []).filter((x) => x && (x.role || x.names));
+  const { people, teams } = groupServants(members?.servants ?? []);
+  const servants = [...people, ...teams];
   const contacts = (members?.contacts ?? []).filter((c) => c && (c.label || c.phone));
   const etiquette = (info.etiquette ?? []).filter(Boolean);
   if (!hasInfoContent(info, members)) return null;

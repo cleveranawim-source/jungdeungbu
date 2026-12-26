@@ -1,0 +1,41 @@
+.dialog {
+  margin: 0;
+  border: 0;
+  padding: var(--space-6) var(--gutter);
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--grid), var(--bg);
+}
+.dialog[open] { display: flex; }
+.content {
+  color: var(--ink);
+  width: min(100%, 420px);
+  margin: auto;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-5);
+  text-align: center;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.className { color: var(--muted); font-weight: var(--weight-bold); }
+.content h2 { font-size: var(--text-cover); }
+.content svg {
+  width: clamp(240px, 76vw, 360px);
+  forced-color-adjust: none;
+  box-shadow: var(--sheet-shadow);
+}
+.content > p { font-size: var(--text-sm); }
+.navigation {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--space-3);
+  font-variant-numeric: tabular-nums;
+}
+.navigation button { padding-inline: var(--space-2); }

@@ -1,0 +1,17 @@
+.scroll {
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  box-shadow: var(--sheet-shadow);
+}
+.face {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 148.5 / 210;
+  overflow: hidden;
+}
+/* 실제 바깥 장의 두 면을 모두 배치해 넘침을 재고, 선택한 면만 노출한다. */
+.face > div { position: absolute; inset: 0 auto auto 0; }
+.face > div::after { display: none; }
+.face > .cover { transform: scale(var(--print-scale, 1)) translateX(-50%); }
+.cover > section:first-child, .guide > section:last-child { visibility: hidden; }

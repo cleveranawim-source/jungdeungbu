@@ -1,3 +1,5 @@
 .share { display: flex; flex-direction: column; gap: var(--space-3); }
 /* 글자 크기는 Field 그대로(16px 미만이면 iOS 가 확대한다) */
 .url { text-overflow: ellipsis; }
+.actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: var(--space-2); }
+.actions button { padding-inline: var(--space-2); }

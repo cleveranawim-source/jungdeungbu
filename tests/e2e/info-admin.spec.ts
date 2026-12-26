@@ -47,7 +47,7 @@ test('관리자가 안내를 저장하면 학생 주보 탭에 보인다', async
 
   const servants = page.getByRole('group', { name: '섬기는 분들', exact: true });
   await servants.getByRole('button', { name: '한 줄 추가' }).click();
-  await servants.getByLabel('1번 직분', { exact: true }).fill('담당');
+  await servants.getByLabel('1번 직책', { exact: true }).fill('담당');
   await servants.getByLabel('1번 이름', { exact: true }).fill('고하람 목사');
 
   await page.getByLabel('예배 에티켓', { exact: true }).fill('예배시작은 9:30이며, 9:15부터 찬양이 시작됩니다.\n\n휴대폰은 무음으로 해요.');
@@ -152,23 +152,26 @@ async function seedPeople() {
 }
 
 test('요약 줄을 펼쳐 고친 내용은 접어도 남고 전체 저장·새로고침 뒤 유지된다', async ({ page }) => {
-  await seedPeople();
+  await seed((db) => setDoc(doc(db, 'memberInfo/main'), {
+    servants: [{ role: '합창', names: '고하람', group: 'teams' }, { role: '교사', names: '문새봄' }],
+    contacts: [{ label: '고하람', phone: '010-0000-0000' }],
+  }));
   await openInfoAdmin(page);
-  const servants = page.getByRole('group', { name: '섬기는 분들', exact: true });
+  const servants = page.getByRole('group', { name: '찬양팀 · 학생임원 · 팀장', exact: true });
   const contacts = page.getByRole('group', { name: '연락처', exact: true });
-  const summary = servants.getByRole('button', { name: /담당.*고하람/ });
+  const summary = servants.getByRole('button', { name: /합창.*고하람/ });
   await expect(summary).toHaveAttribute('aria-expanded', 'false');
-  await expect(servants.getByLabel('1번 이름', { exact: true })).toBeHidden();
+  await expect(servants.getByLabel('1번 이름들', { exact: true })).toBeHidden();
   await summary.click();
-  await expect(servants.getByLabel('1번 직분', { exact: true })).toBeFocused();
-  const name = servants.getByLabel('1번 이름', { exact: true });
+  await expect(servants.getByLabel('1번 팀·모임', { exact: true })).toBeFocused();
+  const name = servants.getByLabel('1번 이름들', { exact: true });
   await name.fill('서가온\n윤도담');
   await expect(servants.getByText('저장 전', { exact: true })).toBeVisible();
   await name.fill('고하람');
   await expect(servants.getByText('저장 전', { exact: true })).toHaveCount(0);
   await name.fill('서가온\n윤도담');
   await servants.getByRole('button', { name: '접기', exact: true }).click();
-  const changed = servants.getByRole('button', { name: /담당.*서가온.*윤도담.*저장 전/ });
+  const changed = servants.getByRole('button', { name: /합창.*서가온.*윤도담.*저장 전/ });
   await expect(changed).toBeFocused();
   await changed.click();
   await expect(name).toHaveValue('서가온\n윤도담');
@@ -177,14 +180,14 @@ test('요약 줄을 펼쳐 고친 내용은 접어도 남고 전체 저장·새�
   // 두 목록은 독립적이고, 열기/접기만으로 서버에 쓰지 않는다.
   await expect(changed).toHaveAttribute('aria-expanded', 'true');
   expect((await readRaw('memberInfo/main'))?.servants).toEqual([
-    { role: '담당', names: '고하람' }, { role: '교사', names: '문새봄' },
+    { role: '합창', names: '고하람', group: 'teams' }, { role: '교사', names: '문새봄' },
   ]);
   await page.getByRole('button', { name: '모든 주보에 반영', exact: true }).click();
   await expectToast(page, '모든 주보에 반영했어요');
   await expect(servants.getByText('저장 전', { exact: true })).toHaveCount(0);
   await expect(contacts.getByText('저장 전', { exact: true })).toHaveCount(0);
   await page.reload();
-  await servants.getByRole('button', { name: /담당.*서가온.*윤도담/ }).click();
+  await servants.getByRole('button', { name: /합창.*서가온.*윤도담/ }).click();
   await expect(name).toHaveValue('서가온\n윤도담');
   await contacts.getByRole('button', { name: /서가온.*010-0000-0000/ }).click();
   await expect(contacts.getByLabel('1번 이름', { exact: true })).toHaveValue('서가온');
@@ -200,7 +203,7 @@ test('안내 행은 키보드로 한 줄씩 열고 추가·접기·삭제 뒤 �
   const second = group.getByRole('button', { name: /교사.*문새봄/ });
   await first.focus();
   await page.keyboard.press('Enter');
-  await expect(group.getByLabel('1번 직분', { exact: true })).toBeFocused();
+  await expect(group.getByLabel('1번 직책', { exact: true })).toBeFocused();
   const panel = page.locator(`[id="${await first.getAttribute('aria-controls')}"]`);
   await expect(panel).toBeVisible();
   await page.keyboard.press('Tab');
@@ -214,10 +217,10 @@ test('안내 행은 키보드로 한 줄씩 열고 추가·접기·삭제 뒤 �
   await first.press('Enter');
   await second.focus();
   await page.keyboard.press('Space');
-  await expect(group.getByLabel('2번 직분', { exact: true })).toBeFocused();
+  await expect(group.getByLabel('2번 직책', { exact: true })).toBeFocused();
   await expect(first).toHaveAttribute('aria-expanded', 'false');
   await expect(panel).toBeHidden();
-  const composing = group.getByLabel('2번 직분', { exact: true });
+  const composing = group.getByLabel('2번 직책', { exact: true });
   await composing.dispatchEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, isComposing: true });
   await expect(second).toHaveAttribute('aria-expanded', 'true');
   await composing.dispatchEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 229, isComposing: false });
@@ -229,7 +232,7 @@ test('안내 행은 키보드로 한 줄씩 열고 추가·접기·삭제 뒤 �
   const add = group.getByRole('button', { name: '한 줄 추가' });
   await add.focus();
   await page.keyboard.press('Enter');
-  await expect(group.getByLabel('3번 직분', { exact: true })).toBeFocused();
+  await expect(group.getByLabel('3번 직책', { exact: true })).toBeFocused();
   await expect(group.getByRole('button', { name: /내용 없음.*새 줄/ })).toHaveAttribute('aria-expanded', 'true');
   await page.keyboard.insertText('총무');
   await page.keyboard.press('Tab');
@@ -253,25 +256,25 @@ test('요약 행도 한 칸만 채운 줄은 저장하고 양쪽 빈 줄만 제�
   const servants = page.getByRole('group', { name: '섬기는 분들', exact: true });
   const contacts = page.getByRole('group', { name: '연락처', exact: true });
   await servants.getByRole('button', { name: '한 줄 추가' }).click();
-  await servants.getByLabel('1번 직분', { exact: true }).fill(' 담당 ');
+  await servants.getByLabel('1번 직책', { exact: true }).fill(' 담당 ');
   await servants.getByRole('button', { name: '한 줄 추가' }).click();
-  await servants.getByLabel('2번 이름', { exact: true }).fill(' 고하람\n문새봄 ');
+  await servants.getByLabel('2번 이름', { exact: true }).fill(' 고하람 ');
   await servants.getByRole('button', { name: '한 줄 추가' }).click();
-  await servants.getByLabel('3번 직분', { exact: true }).fill(' ');
-  await servants.getByLabel('3번 이름', { exact: true }).fill('\n');
+  await servants.getByLabel('3번 직책', { exact: true }).fill(' ');
+  await servants.getByLabel('3번 이름', { exact: true }).fill(' ');
   await contacts.getByRole('button', { name: '연락처 추가' }).click();
   await contacts.getByLabel('1번 이름', { exact: true }).fill(' 서가온 ');
   await contacts.getByRole('button', { name: '연락처 추가' }).click();
   await contacts.getByLabel('2번 전화번호', { exact: true }).fill(' 010-0000-0000 ');
   await contacts.getByRole('button', { name: '연락처 추가' }).click();
   await expect(servants.getByRole('button', { name: /담당.*이름 없음/ })).toBeVisible();
-  await expect(servants.getByRole('button', { name: /직분 없음.*고하람.*문새봄/ })).toBeVisible();
+  await expect(servants.getByRole('button', { name: /직책 없음.*고하람/ })).toBeVisible();
   await expect(contacts.getByRole('button', { name: /서가온.*전화번호 없음/ })).toBeVisible();
   await expect(contacts.getByRole('button', { name: /이름 없음.*010-0000-0000/ })).toBeVisible();
   await page.getByRole('button', { name: '모든 주보에 반영', exact: true }).click();
   await expectToast(page, '모든 주보에 반영했어요');
   const expected = {
-    servants: [{ role: '담당', names: '' }, { role: '', names: '고하람\n문새봄' }],
+    servants: [{ role: '담당', names: '', group: 'people' }, { role: '', names: '고하람', group: 'people' }],
     contacts: [{ label: '서가온', phone: '' }, { label: '', phone: '010-0000-0000' }],
   };
   expect(await readRaw('memberInfo/main')).toEqual(expected);
@@ -281,7 +284,7 @@ test('요약 행도 한 칸만 채운 줄은 저장하고 양쪽 빈 줄만 제�
   }
   await page.reload();
   await expect(servants.getByRole('button', { name: /담당.*이름 없음/ })).toBeVisible();
-  await expect(servants.getByRole('button', { name: /직분 없음.*고하람.*문새봄/ })).toBeVisible();
+  await expect(servants.getByRole('button', { name: /직책 없음.*고하람/ })).toBeVisible();
   await expect(contacts.getByRole('button', { name: /서가온.*전화번호 없음/ })).toBeVisible();
   await expect(contacts.getByRole('button', { name: /이름 없음.*010-0000-0000/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /내용 없음/ })).toHaveCount(0);
@@ -308,6 +311,7 @@ test('안내 행 삭제는 저장 전 변경이며 저장·새로고침 뒤에�
     await expect(save).toBeEnabled();
     expect(await readRaw('memberInfo/main')).toEqual(expected); // 삭제만으로는 서버에 쓰지 않는다.
     expected[key].splice(0, 1);
+    for (const row of expected.servants) Object.assign(row, { group: 'people' });
     await save.click();
     await expectToast(page, '모든 주보에 반영했어요');
     await expect(save).toBeDisabled();
@@ -402,6 +406,7 @@ test('미저장 안내의 전화·메일 링크는 이탈 확인 없이 열고 �
     dialogs.push(dialog.type());
     await dialog.dismiss();
   });
+  await page.getByRole('radio', { name: '학생 화면' }).check();
   const link = page.locator('#church-info a[href^="tel:"]');
   await link.click();
   await expect(motto).toHaveValue('작성 중인 표어');
@@ -418,4 +423,123 @@ test('미저장 안내의 전화·메일 링크는 이탈 확인 없이 열고 �
   await page.goBack();
   await page.getByRole('button', { name: '계속 쓰기' }).click();
   await expect(motto).toHaveValue('작성 중인 표어');
+});
+
+test('옛 안내를 두 표로 편집해 종이 주보와 학생 안내에 같은 순서로 저장한다', async ({ page, browser }) => {
+  await seed((db) => setDoc(doc(db, 'memberInfo/main'), {
+    servants: [
+      { role: '찬양팀', names: '정구름 · 김새봄' },
+      { role: '진행', names: '임노을' },
+      { role: '담당', names: '홍솔빛' },
+      { role: '연주팀', names: '최나래' },
+    ], contacts: [],
+  }));
+  await openInfoAdmin(page);
+  const save = page.getByRole('button', { name: '모든 주보에 반영', exact: true });
+  const people = page.getByRole('group', { name: '섬기는 분들', exact: true });
+  const teams = page.getByRole('group', { name: '찬양팀 · 학생임원 · 팀장', exact: true });
+  await expect(people.getByRole('listitem')).toHaveCount(3);
+  await expect(teams.getByRole('listitem')).toHaveCount(1);
+  await expect(save).toBeDisabled();
+  await expect(page.getByText('저장 안 한 내용이 있어요', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: '작성 구역 6개' }).click();
+  await page.getByRole('button', { name: '주보 모양으로 보기' }).click();
+  const paper = page.getByRole('region', { name: '종이 주보 바깥 장' });
+  await expect(paper).toBeInViewport();
+  await expect(page.getByRole('radio', { name: '앞표지' })).toBeChecked();
+  await expect(paper.getByRole('region', { name: '예배안내' })).toHaveCount(0);
+  await expect(paper).toContainText(THIS_SUNDAY.replaceAll('-', '.'));
+  await expect(paper).not.toContainText('2026-41호');
+  const cover = paper.getByRole('region', { name: '앞표지' });
+  await expect(cover).toContainText('임노을');
+  await people.getByRole('button', { name: /진행.*임노을/ }).click();
+  await people.getByRole('button', { name: /1번 지우기/ }).click();
+  await expect(cover).not.toContainText('임노을');
+  await people.getByRole('button', { name: /연주팀.*최나래/ }).click();
+  await people.getByRole('button', { name: '아래 표로 옮기기' }).click();
+  await expect(teams.getByRole('button', { name: /연주팀.*최나래/ })).toBeVisible();
+  await expect(cover).toContainText(/홍솔빛.*찬양팀 · 학생임원 · 팀장.*최나래/);
+  await teams.getByRole('button', { name: '한 줄 추가' }).click();
+  await teams.getByLabel('3번 팀·모임').fill('환영팀');
+  await teams.getByLabel('3번 이름들').fill('송가람, 오바다');
+  await expect(cover).toContainText(/환영팀.*송가람.*오바다/);
+  await teams.getByRole('button', { name: '위로', exact: true }).click();
+  await expect(teams.getByRole('listitem').nth(1)).toContainText('환영팀');
+  await page.getByLabel('표어', { exact: true }).fill('다시 만나는 우리');
+  await page.getByLabel('장소 이름').fill('푸른 교실');
+  await page.getByLabel('예배 에티켓', { exact: true }).fill('먼저 인사해요.');
+  await page.getByLabel('교회 전화').fill('010-0000-0000');
+  await expect(page.getByRole('radio', { name: '예배안내 면' })).toBeChecked();
+  await expect(paper.getByRole('region', { name: '예배안내' })).toBeVisible();
+  await expect(cover).toHaveCount(0);
+  for (const text of ['다시 만나는 우리', '푸른 교실', '먼저 인사해요.', '010-0000-0000']) {
+    await expect(paper).toContainText(text);
+  }
+  expect((await readRaw('memberInfo/main'))?.servants).toHaveLength(4);
+  await save.click();
+  await expect(save).toBeDisabled();
+  await expectToast(page, '모든 주보에 반영했어요');
+  expect((await readRaw('memberInfo/main'))?.servants).toEqual([
+    { role: '담당', names: '홍솔빛', group: 'people' },
+    { role: '찬양팀', names: '정구름 · 김새봄', group: 'teams' },
+    { role: '환영팀', names: '송가람, 오바다', group: 'teams' },
+    { role: '연주팀', names: '최나래', group: 'teams' },
+  ]);
+  expect(JSON.stringify(await readRaw('settings/info'))).not.toMatch(/홍솔빛|최나래|송가람|group/);
+  await page.reload();
+  await expect(save).toBeDisabled();
+  await expect(people.getByRole('listitem')).toHaveCount(1);
+  await expect(teams.getByRole('listitem').last()).toContainText('최나래');
+  const table = /섬기는 분들.*홍솔빛.*찬양팀 · 학생임원 · 팀장.*정구름.*최나래.*송가람/;
+  await expect(cover).toContainText(table);
+  await page.getByRole('link', { name: '관리 메뉴' }).click();
+  await page.getByRole('link', { name: /^주보 작성/ }).click();
+  await page.getByRole('button', { name: '인쇄용 PDF 받기' }).click();
+  await expect(page.getByRole('dialog').getByRole('region', { name: '앞표지', exact: true })).toContainText(table);
+  const { page: student } = await openStudent(browser, `#/s/${TOKEN}/bulletin`);
+  await storyPage(student, 'info');
+  await student.getByRole('button', { name: /섬기는 분들/ }).click();
+  await expect(student.locator('#church-info dl').first()).toContainText(/홍솔빛.*정구름.*송가람.*최나래/);
+});
+
+test('종이 한 면을 가득 보여 주고 직접 고른 면은 다른 구역을 고칠 때까지 유지한다', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedPeople();
+  await openInfoAdmin(page);
+  const preview = page.locator('#info-preview');
+  const paper = preview.getByRole('region', { name: '종이 주보 바깥 장' });
+  const cover = preview.getByRole('radio', { name: '앞표지' });
+  const guide = preview.getByRole('radio', { name: '예배안내 면' });
+  const people = page.getByRole('group', { name: '섬기는 분들' });
+  await people.getByRole('button', { name: /담당.*고하람/ }).click();
+  await expect(cover).toBeChecked();
+  const name = paper.getByRole('region', { name: '앞표지' }).getByText('고하람', { exact: true });
+  await expect(name).toBeInViewport();
+  const pixels = await name.evaluate(el => {
+    const style = getComputedStyle(el);
+    return parseFloat(style.fontSize) * el.getBoundingClientRect().width / parseFloat(style.width);
+  });
+  expect(pixels).toBeGreaterThanOrEqual(9);
+  expect(await paper.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+  await guide.check();
+  await people.getByLabel('1번 이름', { exact: true }).focus();
+  await expect(guide).toBeChecked();
+  await page.getByLabel('표어', { exact: true }).focus();
+  await expect(cover).toBeChecked();
+  expect(await paper.evaluate(el => el.scrollTop)).toBe(0);
+  await page.getByLabel('예배 에티켓', { exact: true }).focus();
+  await expect(guide).toBeChecked();
+  await preview.getByRole('radio', { name: '학생 화면' }).check();
+  await expect(cover).toHaveCount(0);
+  await expect(guide).toHaveCount(0);
+});
+
+test('종이 미리보기는 넘치는 면을 알리고 다시 줄이면 경고를 지운다', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openInfoAdmin(page);
+  const field = page.getByLabel('예배 에티켓', { exact: true });
+  await field.fill('서로 인사해요.\n'.repeat(100));
+  await expect(page.getByText('예배안내 면이 넘쳐요')).toBeVisible();
+  await field.fill('서로 인사해요.');
+  await expect(page.getByText('예배안내 면이 넘쳐요')).toHaveCount(0);
 });

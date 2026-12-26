@@ -9,7 +9,7 @@ import s from './InfoPairRows.module.css';
 
 /** 안내의 이름·연락처: 목록마다 한 줄을 열며, 접기는 저장하지 않는다. */
 export function InfoPairRows({
-  legend, labelA, labelB, addLabel, rows, savedRows, onChange, multilineB, inputModeB,
+  legend, labelA, labelB, addLabel, rows, savedRows, onChange, multilineB, inputModeB, transfer,
 }: {
   legend: string;
   labelA: string;
@@ -20,6 +20,7 @@ export function InfoPairRows({
   onChange(rows: Pair[]): void;
   multilineB?: boolean;
   inputModeB?: 'text' | 'tel';
+  transfer?: { label: string; move(index: number): void };
 }) {
   const id = useId();
   const [open, setOpen] = useState<string | null>(null);
@@ -51,10 +52,17 @@ export function InfoPairRows({
     setOpen(row.k);
     onChange([...rows, row]);
   }
-  function remove(index: number) {
+  function remove(index: number, move?: (index: number) => void) {
     focus.current = { k: (rows[index + 1] ?? rows[index - 1])?.k ?? '', edit: false };
     setOpen(null);
-    onChange(rows.filter((_, i) => i !== index));
+    if (move) move(index);
+    else onChange(rows.filter((_, i) => i !== index));
+  }
+  function reorder(index: number, delta: number) {
+    const next = [...rows];
+    next.splice(index + delta, 0, ...next.splice(index, 1));
+    focus.current = { k: rows[index].k, edit: false };
+    onChange(next);
   }
   const update = (k: string, patch: Partial<Pair>) =>
     onChange(rows.map((row) => row.k === k ? { ...row, ...patch } : row));
@@ -124,6 +132,16 @@ export function InfoPairRows({
                     aria-label={`${legend} ${index + 1}번 지우기`} onClick={() => remove(index)}>지우기</Button>
                   <Button variant="secondary" size="sm" onClick={() => close(row.k)}>접기</Button>
                 </div>
+                {transfer && (
+                  <div className={s.move}>
+                    <Button variant="secondary" size="sm" disabled={index === 0}
+                      onClick={() => reorder(index, -1)}>위로</Button>
+                    <Button variant="secondary" size="sm" disabled={index === rows.length - 1}
+                      onClick={() => reorder(index, 1)}>아래로</Button>
+                    <Button variant="secondary" size="sm"
+                      onClick={() => remove(index, transfer.move)}>{transfer.label}</Button>
+                  </div>
+                )}
               </div>
             </li>
           );

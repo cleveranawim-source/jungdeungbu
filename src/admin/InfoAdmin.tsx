@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { describeError, useToast } from '../app/Toast';
 import { useLoader } from '../app/useLoader';
 import { useLeaveGuard } from '../app/leaveGuard';
 import { getChurchInfo, getMemberInfo, saveInfo } from '../data/info';
 import { db } from '../lib/firebase';
 import { Button } from '../ui/Button';
+import { ChoiceChips } from '../ui/ChoiceChips';
 import { InfoCard } from '../ui/InfoCard';
 import { Field, TextArea } from '../ui/Field';
 import { LoadError } from '../ui/LoadError';
@@ -12,16 +13,22 @@ import { Loading } from '../ui/Loading';
 import { EditorBar, EditorErrorLink } from './EditorBar';
 import { InfoPairRows } from './InfoPairRows';
 import { savedPairRows } from './infoPairRowsState';
-import { EditorLayout, EditorSection } from './EditorLayout';
-import { MAP_ERROR, fromSaved, readForm, snapshot, type Form } from './infoAdminForm';
+import { EditorLayout, EditorSection, focusEditorSection } from './EditorLayout';
+import {
+  MAP_ERROR, fromSaved, moveServant, paperViewForSection, readForm, snapshot, type Form, type PaperView,
+} from './infoAdminForm';
 import s from './InfoAdmin.module.css';
+
+const InfoPaper = lazy(() => import('../print/InfoPaper'));
+const teamTitle = '찬양팀 · 학생임원 · 팀장';
+const previewHint = '고치는 내용이 바로 보여요. 저장해야 실제 주보에 반영돼요.';
 
 /**
  * 관리 → 중등부 안내. 표어·섬기는 분들·예배 에티켓·오시는 길·연락처를 한 번에 저장한다.
  * 공개 안내(settings/info)와 이름·번호(memberInfo/main)는 다른 문서지만 한 번에(한 배치로) 저장한다.
  * 저장 안 한 내용이 있으면 앱 안 메뉴로 나가려 할 때 그 자리에서 묻는다.
  */
-export function InfoAdmin() {
+export function InfoAdmin({ thisSunday }: { thisSunday: string }) {
   const { show } = useToast();
   const loaded = useLoader(
     useCallback(async () => {
@@ -32,7 +39,12 @@ export function InfoAdmin() {
   const [form, setForm] = useState<Form | null>(null);
   // 마지막으로 불러오거나 저장한 값(이것과 같으면 저장 버튼이 잠긴다)
   const [base, setBase] = useState('');
-  const [savedRows, setSavedRows] = useState<Pick<Form, 'servants' | 'contacts'>>({ servants: [], contacts: [] });
+  const [savedRows, setSavedRows] = useState<Pick<Form, 'people' | 'teams' | 'contacts'>>({
+    people: [], teams: [], contacts: [],
+  });
+  const [preview, setPreview] = useState<'student' | 'paper'>('paper');
+  const [paper, setPaper] = useState<PaperView>({ face: 'cover', edge: 'top' });
+  const lastSection = useRef('');
   const [busy, setBusy] = useState(false);
   const [checked, setChecked] = useState(false);
   const [focusBad, setFocusBad] = useState(0);
@@ -66,7 +78,8 @@ export function InfoAdmin() {
   }
 
   const update = (patch: Partial<Form>) => setForm((f) => (f ? { ...f, ...patch } : f));
-  const mapError = checked && readForm(form).mapInvalid ? MAP_ERROR : null;
+  const { church, members, mapInvalid } = readForm(form);
+  const mapError = checked && mapInvalid ? MAP_ERROR : null;
 
   async function save() {
     const read = readForm(form!);
@@ -81,7 +94,8 @@ export function InfoAdmin() {
       await saveInfo(db, read.church, read.members);
       const saved = {
         ...fromSaved(read.church, read.members),
-        servants: savedPairRows(form!.servants),
+        people: savedPairRows(form!.people),
+        teams: savedPairRows(form!.teams),
         contacts: savedPairRows(form!.contacts),
       };
       setForm((current) => (current && snapshot(current) === snapshot(form!) ? saved : current));
@@ -98,7 +112,15 @@ export function InfoAdmin() {
   }
 
   return (
-    <div className={s.stack} ref={rootRef}>
+    <div className={s.stack} ref={rootRef} onFocusCapture={(event) => {
+      // 같은 구역에서 다음 칸을 고칠 때는 직접 고른 면과 스크롤 위치를 유지한다.
+      const id = event.target.closest('section[id]')?.id;
+      if (!id || id === lastSection.current) return;
+      const view = paperViewForSection(id);
+      if (!view) return;
+      lastSection.current = id;
+      setPaper(view);
+    }}>
       <div className={s.intro}>
         <h2>한 번 고치면 모든 주보에 반영돼요</h2>
         <p>저장하면 지난 주보를 포함한 모든 주보의 안내가 바뀌어요.</p>
@@ -109,14 +131,44 @@ export function InfoAdmin() {
           { id: 'info-etiquette', title: '예배 시간과 에티켓' },
           { id: 'info-place', title: '오시는 길' },
           { id: 'info-servants', title: '섬기는 분들' },
+          { id: 'info-teams', title: teamTitle },
           { id: 'info-contacts', title: '연락처' },
         ]}
+        mobilePreview={
+          <button type="button" onClick={() => {
+            setPreview('paper');
+            focusEditorSection('info-preview');
+          }}>주보 모양으로 보기</button>
+        }
         preview={
-          <>
-            <h2 className={s.previewTitle}>학생에게 보일 안내</h2>
-            <p className={s.hint}>고치는 내용이 바로 보여요. 저장해야 실제 주보에 반영돼요.</p>
-            <InfoCard info={readForm(form).church} members={readForm(form).members} />
-          </>
+          <div id="info-preview" className={preview === 'paper' ? s.paper : s.preview} tabIndex={-1}>
+            <ChoiceChips<'student' | 'paper'>
+              legend="미리보기"
+              options={[{ value: 'student', label: '학생 화면' }, { value: 'paper', label: '종이 주보' }]}
+              value={preview}
+              onChange={setPreview}
+              hint={preview === 'student' && previewHint}
+            />
+            {preview === 'paper' ? (
+              <>
+                <ChoiceChips<PaperView['face']>
+                  legend={<span className="sr-only">주보 면</span>}
+                  options={[{ value: 'cover', label: '앞표지' }, { value: 'guide', label: '예배안내 면' }]}
+                  value={paper.face}
+                  onChange={(face) => setPaper({ face, edge: 'top' })}
+                />
+                <p className={s.hint}>{previewHint}</p>
+                <Suspense fallback={<Loading />}>
+                  <InfoPaper date={thisSunday} church={church} members={members} view={paper} />
+                </Suspense>
+              </>
+            ) : (
+              <div>
+                <h2 className={s.previewTitle}>학생에게 보일 안내</h2>
+                <InfoCard info={church} members={members} />
+              </div>
+            )}
+          </div>
         }
       >
         <EditorSection
@@ -160,6 +212,7 @@ export function InfoAdmin() {
           title="예배 시간과 에티켓"
           description="누구나 볼 수 있어요"
         >
+          <p className={s.hint}>종이 주보의 예배안내 면에 나와요</p>
           <TextArea
             label="예배 에티켓"
             rows={5}
@@ -170,6 +223,7 @@ export function InfoAdmin() {
         </EditorSection>
 
         <EditorSection id="info-place" title="오시는 길" description="누구나 볼 수 있어요">
+          <p className={s.hint}>종이 주보에는 '예배장소'로 나와요</p>
           <div className={s.fields}>
             <Field
               label="장소 이름"
@@ -206,18 +260,44 @@ export function InfoAdmin() {
         <EditorSection
           id="info-servants"
           title="섬기는 분들"
-          description="학생 링크를 받은 사람과 선생님만 볼 수 있어요"
+          description="주보 앞표지의 위쪽 표예요. 한 줄에 한 분씩, 적은 순서대로 세 분씩 나란히 나와요."
           tone="community"
         >
+          <p className={s.hint}>학생 링크를 받은 사람과 선생님만 볼 수 있어요</p>
           <InfoPairRows
             legend="섬기는 분들"
-            labelA="직분"
+            labelA="직책"
             labelB="이름"
             addLabel="한 줄 추가"
+            rows={form.people}
+            savedRows={savedRows.people}
+            onChange={(people) => update({ people })}
+            transfer={{ label: '아래 표로 옮기기', move: (index) => {
+              setForm(moveServant(form, 'people', index));
+              show('아래 표 마지막 줄로 옮겼어요');
+            } }}
+          />
+        </EditorSection>
+        <EditorSection
+          id="info-teams"
+          title={teamTitle}
+          description="주보 앞표지의 아래쪽 표예요. 팀마다 한 줄, 이름은 가운뎃점(·)이나 쉼표로 이어 적어요."
+          tone="community"
+        >
+          <p className={s.hint}>학생 링크를 받은 사람과 선생님만 볼 수 있어요</p>
+          <InfoPairRows
+            legend={teamTitle}
+            labelA="팀·모임"
+            labelB="이름들"
+            addLabel="한 줄 추가"
             multilineB
-            rows={form.servants}
-            savedRows={savedRows.servants}
-            onChange={(servants) => update({ servants })}
+            rows={form.teams}
+            savedRows={savedRows.teams}
+            onChange={(teams) => update({ teams })}
+            transfer={{ label: '위 표로 옮기기', move: (index) => {
+              setForm(moveServant(form, 'teams', index));
+              show('위 표 마지막 줄로 옮겼어요');
+            } }}
           />
         </EditorSection>
         <EditorSection
@@ -225,6 +305,7 @@ export function InfoAdmin() {
           title="연락처"
           description="학생 링크를 받은 사람과 선생님만 볼 수 있어요"
         >
+          <p className={s.hint}>종이 주보의 예배안내 면에 나와요</p>
           <InfoPairRows
             legend="연락처"
             labelA="이름"
