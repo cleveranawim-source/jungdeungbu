@@ -15,8 +15,8 @@ test('여러 반의 활성 학생 수를 합산하고 입력한 반은 인원과
   const classes = [['a1', 'a2'], ['b1'], ['c1'], []].map(ids =>
     attendanceSummary(ids.map(id => ({ id })), marks),
   );
-  expect(attendanceTotals(classes)).toEqual({ present: 2, total: 4, recordedClasses: 2 });
-  expect(attendanceTotals([])).toEqual({ present: 0, total: 0, recordedClasses: 0 });
+  expect(attendanceTotals(classes)).toEqual({ present: 2, total: 4, activeClasses: 3, recordedClasses: 2 });
+  expect(attendanceTotals([])).toEqual({ present: 0, total: 0, activeClasses: 0, recordedClasses: 0 });
 });
 
 test('최근 7일 경계와 두 공개 범위를 적용하고 오래된 글은 제외한다', () => {
