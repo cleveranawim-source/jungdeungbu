@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { teacherHref } from '../app/router';
 import { describeError, useToast } from '../app/Toast';
 import { useLoader } from '../app/useLoader';
@@ -67,7 +67,7 @@ function NewcomerCheck({ checked, onChange }: { checked: boolean; onChange(v: bo
   );
 }
 
-const rowDomId = (token: string) => `student-${token}`;
+const QrCards = lazy(() => import('../print/QrCards'));
 
 /** 학생 추가·고치기 공통: 이름은 꼭, 생일은 비우거나 월-일 */
 function validateStudent(name: string, birthday: string): { name?: string; birthday?: string } {
@@ -86,20 +86,22 @@ export function RosterAdmin({ thisSunday }: { thisSunday: string }) {
   const { show } = useToast();
   const { data, error, loading, reload } = useLoader(useCallback(loadAll, []));
   const [filter, setFilter] = useState<string>(ALL);
+  const [printing, setPrinting] = useState(false);
+  const revealId = useId();
   const [open, setOpen] = useState<string | null>(null);
   const [reveal, setReveal] = useState<string | null>(null); // 방금 추가한 학생: 보이게 스크롤 + 초점
 
   // 새로 추가한 학생 줄로 옮겨 간다(폼은 목록 아래에 있으니)
   useEffect(() => {
     if (!reveal || !data?.students.some((x) => x.id === reveal)) return;
-    const btn = document.getElementById(rowDomId(reveal))?.querySelector('button');
+    const btn = document.getElementById(revealId)?.querySelector('button');
     btn?.scrollIntoView({
       block: 'center',
       behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
     });
     btn?.focus({ preventScroll: true });
     setReveal(null);
-  }, [reveal, data]);
+  }, [reveal, data, revealId]);
 
   if (!data) {
     if (error) return <LoadError error={error} onRetry={reload} />;
@@ -138,25 +140,33 @@ export function RosterAdmin({ thisSunday }: { thisSunday: string }) {
   return (
     <div className={s.stack} aria-busy={loading || undefined}>
       <SectionJump mobile target="new-student">학생 등록으로 이동</SectionJump>
-      <div className={s.filter}>
-        <Select
-          label="반 보기"
-          value={activeFilter === ALL ? 0 : classes.findIndex((c) => c.id === activeFilter) + 1}
-          onChange={(e) => {
-            // 문서 ID 대신 순번만 DOM에 둔다(0은 전체).
-            const index = Number(e.target.value);
-            setFilter(index === 0 ? ALL : classes[index - 1].id);
-            setOpen(null);
-          }}
-        >
-          <option value={0}>전체 · {students.length}명</option>
-          {classes.map((c, index) => (
-            <option key={c.id} value={index + 1}>
-              {c.name} · {students.filter((st) => st.classId === c.id).length}명
-            </option>
-          ))}
-        </Select>
+      <div className={s.toolbar}>
+        <div className={s.filter}>
+          <Select
+            label="반 보기"
+            value={activeFilter === ALL ? 0 : classes.findIndex((c) => c.id === activeFilter) + 1}
+            onChange={(e) => {
+              // 문서 ID 대신 순번만 DOM에 둔다(0은 전체).
+              const index = Number(e.target.value);
+              setFilter(index === 0 ? ALL : classes[index - 1].id);
+              setOpen(null);
+            }}
+          >
+            <option value={0}>전체 · {students.length}명</option>
+            {classes.map((c, index) => (
+              <option key={c.id} value={index + 1}>
+                {c.name} · {students.filter((st) => st.classId === c.id).length}명
+              </option>
+            ))}
+          </Select>
+        </div>
+        <Button variant="secondary" aria-haspopup="dialog" onClick={() => setPrinting(true)}>QR 카드 인쇄</Button>
       </div>
+      {printing && (
+        <Suspense fallback={<Loading />}>
+          <QrCards classes={classes} students={students} onClose={() => setPrinting(false)} />
+        </Suspense>
+      )}
 
       <div className={s.columns}>
         <Card
@@ -173,6 +183,8 @@ export function RosterAdmin({ thisSunday }: { thisSunday: string }) {
                 <StudentRow
                   key={st.id}
                   st={st}
+                  revealId={st.id === reveal ? revealId : undefined}
+                  students={students}
                   streak={listStreak(st, thisSunday)}
                   classes={classes}
                   meta={
@@ -218,6 +230,8 @@ export function RosterAdmin({ thisSunday }: { thisSunday: string }) {
 
 function StudentRow({
   st,
+  revealId,
+  students,
   streak,
   classes,
   meta,
@@ -228,6 +242,8 @@ function StudentRow({
   onDeactivated,
 }: {
   st: Stu;
+  revealId?: string;
+  students: Stu[];
   streak: number;
   classes: Cls[];
   meta?: string;
@@ -286,14 +302,15 @@ function StudentRow({
 
   return (
     <ListRow
-      id={rowDomId(st.id)}
+      id={revealId}
       title={st.name}
       meta={meta}
       aside={streak > 0 ? <span className={s.streak}>{streak}주 연속</span> : undefined}
       open={open}
       onToggle={onToggle}
     >
-      <ShareLink token={st.id} name={st.name} />
+      <ShareLink token={st.id} name={st.name} className={classes.find((c) => c.id === st.classId)?.name ?? '지워진 반'}
+        classmates={open ? students.filter((x) => x.classId === st.classId) : undefined} />
       <form ref={edit} className={s.edit} onSubmit={save} noValidate aria-label={`${st.name} 정보 고치기`}>
         <div className={s.pair}>
           <Field

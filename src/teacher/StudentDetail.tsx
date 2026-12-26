@@ -7,7 +7,7 @@ import { getStudent } from '../data/students';
 import { formatBirthday, isBirthdayWeek, semesterStart } from '../lib/dates';
 import { db } from '../lib/firebase';
 import { activeStreak } from '../lib/streak';
-import type { Teacher } from '../types';
+import type { Student, Teacher, WithId } from '../types';
 import { AttendanceDoor } from '../ui/AttendanceDoor';
 import { AttendanceCalendar } from '../ui/AttendanceCalendar';
 import { LinkButton } from '../ui/Button';
@@ -22,6 +22,7 @@ import s from './StudentDetail.module.css';
 export interface StudentDetailProps {
   token: string;
   teacher: Teacher;
+  classmates?: WithId<Student>[];
   thisSunday: string;
 }
 
@@ -33,7 +34,7 @@ async function load(token: string) {
 }
 
 /** 우리 반 → 학생 한 명: 이름·반·생일·연속 출석, 이번 학기 출석 달력, 학생 링크 보내기. */
-export function StudentDetail({ token, teacher, thisSunday }: StudentDetailProps) {
+export function StudentDetail({ token, teacher, thisSunday, classmates }: StudentDetailProps) {
   const one = useLoader(useCallback(() => load(token), [token]));
   // 출석 기록은 따로: 실패해도 이름·링크는 보인다
   const att = useLoader(useCallback(() => listStudentAttendance(db, token), [token]));
@@ -134,7 +135,8 @@ export function StudentDetail({ token, teacher, thisSunday }: StudentDetailProps
       </Card>
 
       <Card title="학생 링크" tone="community">
-        <ShareLink token={token} name={student.name} />
+        <ShareLink token={token} name={student.name} className={className ?? '지워진 반'}
+          classmates={classmates?.filter((st) => st.classId === student.classId)} />
       </Card>
     </div>
   );
