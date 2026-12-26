@@ -252,3 +252,20 @@ test('지난 주 출석 날짜는 휴대폰으로 긴 명단을 내려도 남는
   await expect(page.getByRole('status').filter({ hasText: /일 주일/ })).toBeInViewport({ ratio: 1 });
   expect(await page.evaluate(() => scrollY)).toBeGreaterThan(300);
 });
+
+test('오프라인 출석 저장 안내는 우리 반으로 옮겨도 유지된다', async ({ page, context }) => {
+  await loginAsEmu(page, ADMIN, '관리자');
+  await page.getByRole('tab', { name: '출석' }).click();
+  const student = page.getByRole('button', { name: /김하늘/ });
+  await expect(student).toHaveAttribute('aria-pressed', 'false');
+  await context.setOffline(true);
+  const pending = page.getByText('지금은 오프라인이에요. 연결되면 저장돼요', { exact: true });
+  await student.click();
+  await expect(pending).toBeVisible();
+  const other = page.getByRole('tab', { name: '우리 반' });
+  await other.click();
+  await expect(other).toHaveAttribute('aria-selected', 'true');
+  await expect(pending).toBeVisible();
+  await context.setOffline(false);
+  await expect(pending).toHaveCount(0);
+});

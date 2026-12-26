@@ -51,7 +51,7 @@ export function PrayerTab({
   sessionState,
   retrySession,
 }: StudentTabProps) {
-  const { show } = useToast();
+  const { show, trackWrite } = useToast();
   const list = useLoader(useCallback(() => listClassPrayers(db, classId), [classId]));
   const [text, setText] = useState('');
   const [visibility, setVisibility] = useState<Visibility>('class');
@@ -93,7 +93,7 @@ export function PrayerTab({
     }
     setBusy(true);
     try {
-      await addPrayer(db, myUid, { studentName: student.name, classId, text: body, visibility });
+      await trackWrite(addPrayer(db, myUid, { studentName: student.name, classId, text: body, visibility }));
       setText('');
       if (visibility === 'teachers') {
         show('선생님께 전했어요');

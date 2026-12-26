@@ -7,7 +7,8 @@ import s from './Toast.module.css';
 export type ToastKind = 'info' | 'error';
 
 interface ToastApi {
-  setAttendancePending(pending: boolean): void;
+  /** 화면을 옮겨도 진행 중인 저장은 완료되거나 실패할 때까지 센다. */
+  trackWrite<T>(write: Promise<T>): Promise<T>;
   setStoryHost(host: HTMLElement | null): void;
   show(message: string, kind?: ToastKind): void;
 }
@@ -22,7 +23,11 @@ const Ctx = createContext<ToastApi | null>(null);
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [host, setStoryHost] = useState<HTMLElement | null>(null);
-  const [attendancePending, setAttendancePending] = useState(false);
+  const [writes, setWrites] = useState(0);
+  const trackWrite = useCallback(<T,>(write: Promise<T>) => {
+    setWrites(n => n + 1);
+    return write.finally(() => setWrites(n => n - 1));
+  }, []);
   const [items, setItems] = useState<Item[]>([]);
   // 화면 읽기용: 늘 있는 알림 영역 두 개에 마지막 문구를 넣는다(안내는 polite, 오류는 assertive).
   const latest = (kind: ToastKind) => items.findLast(item => item.kind === kind)?.message;
@@ -50,11 +55,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     return () => { t.forEach(clearTimeout); t.clear(); };
   }, []);
 
-  const api = useMemo(() => ({ show, setStoryHost, setAttendancePending }), [show]);
+  const api = useMemo(() => ({ show, setStoryHost, trackWrite }), [show, trackWrite]);
 
   const notifications = (
     <>
-      <OfflineBar attendancePending={attendancePending} />
+      <OfflineBar saving={writes > 0} />
       <div className="sr-only" role="status">{latest('info')}</div>
       <div className="sr-only" role="alert">{latest('error')}</div>
       <div className={s.region}>
