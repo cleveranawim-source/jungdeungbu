@@ -215,7 +215,7 @@ export function BulletinView({
       title: '다음 주 예배위원',
       content: (
         <>
-          <div className={s.art}><InkArt scene="teacher" /></div>
+          <div className={s.art}><InkArt scene="guide" /></div>
           <dl className={s.pairs}>
             {servers.map((x, i) => (
               <div key={i}>
@@ -276,7 +276,7 @@ export function BulletinView({
       title: '함께 나누는 소식',
       content: (
         <div className={s.community}>
-          <div className={s.banner}><InkArt scene="news" /></div>
+          <div className={s.banner}><InkArt scene="welcome" /></div>
           {newFriends.length > 0 && (
             <section className={s.communityPart} aria-labelledby={id('new')}>
               <Subheading id={id('new')}>새 친구</Subheading>
@@ -310,7 +310,7 @@ export function BulletinView({
       title: '안내',
       content: (
         <>
-          <div className={s.banner}><InkArt scene="teacher" /></div>
+          <div className={s.banner}><InkArt scene="guide" /></div>
           {information}
         </>
       ),

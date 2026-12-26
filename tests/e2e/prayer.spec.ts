@@ -67,6 +67,17 @@ const section = (page: Page, heading: RegExp) =>
 const CLASS_SECTION = /^우리 반에 나눈 기도/;
 const PRIVATE_SECTION = /^선생님께만/;
 
+test('학생과 교사의 기도 그림은 기도 탭의 각 높이 안에 들어간다', async ({ page, browser }) => {
+  await openStudentPrayer(page, TOKEN_A);
+  const teacher = await openTeacher(browser);
+  for (const [tab, height] of [[page, 152], [teacher, 118]] as const) {
+    const art = tab.locator('main [data-ink="prayer"]');
+    await expect(art).toBeVisible();
+    expect((await art.boundingBox())!.height).toBeCloseTo(height, 0);
+    await expect(art.locator('img')).toHaveAttribute('alt', '');
+  }
+});
+
 test('학생이 올린 기도 제목이 교사 탭에 보인다', async ({ page, browser }) => {
   await openStudentPrayer(page, TOKEN_A);
   await post(page, '이번 주 시험을\n차분하게 볼 수 있게', '우리 반');

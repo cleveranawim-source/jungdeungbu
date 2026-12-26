@@ -40,3 +40,7 @@
 .row::before { content: ''; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); }
 .draft, .back { margin: 0; padding: 10px 20px; background: var(--paper); color: var(--ink); }
 .archive { padding: 10px max(20px,calc((100% - 740px)/2)); background: var(--paper); color: var(--ink); }
+@media (min-width: 900px) {
+  .archive { padding-inline: 0; }
+  .archive h2 > button { padding-inline: var(--space-5); }
+}

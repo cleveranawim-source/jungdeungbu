@@ -57,7 +57,7 @@ test('표지·홈·입구는 장면별 원화를 쓰고 이전 그림·글꼴은
   expect(art).toContain('alt=""');
   expect(art).toContain('srcSet=');
   expect(art).not.toMatch(/https?:/);
-  for (const scene of ['home','word','cover','news','teacher']) {
+  for (const scene of ['home','word','cover','news','teacher','prayer','guide','welcome']) {
     expect(statSync(`src/assets/${scene}-small.webp`).size).toBeLessThan(65000);
     expect(statSync(`src/assets/${scene}.webp`).size).toBeLessThan(155000);
   }

@@ -1,7 +1,5 @@
 .layout { overflow: clip; }
 .hello {
-  max-width: 1120px;
-  margin: auto;
   min-height: 58px;
   display: flex;
   align-items: center;
@@ -99,7 +97,7 @@
   .hello { min-height: 50px; padding-block: 3px; }
 }
 @media (min-width: 900px) {
-  .hello { padding: 8px 20px; }
+  .hello { padding: 8px 0; }
   .hello h1 { font-size: 19px; }
   .hello span { font-size: 16px; }
   .sheet { width: min(82%, 70cqh); top: 5%; }

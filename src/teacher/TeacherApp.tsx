@@ -339,7 +339,7 @@ function Ready({
   const current = items.find((t) => t.key === tab) ?? ATTENDANCE;
   const isHome = current.key === 'home';
   const teacherName = withTitle(teacher.name, teacher.title);
-  const isDirectory = current.key === 'prayer' || (current.key === 'class' && !isToken(sub));
+  const isClassPage = current.key === 'attendance' || (current.key === 'class' && isToken(sub));
   const section = current.key === 'admin' ? findAdminSection(sub) : undefined;
   // "이번 주" = 가장 가까운 주일. 날이 바뀌거나 화면이 다시 보일 때만 다시 계산
   const { sunday: thisSunday, greeting, sundayLabel } = useChurchDay();
@@ -365,7 +365,7 @@ function Ready({
   return (
     <Screen
       landscape
-      layout={current.key === 'admin' ? 'admin' : 'reading'}
+      layout={section ? 'admin' : current.key === 'admin' ? 'adminMenu' : 'teacher'}
       title={isHome ? undefined : section?.label ?? current.label}
       tabBar={
         <TabBar
@@ -377,9 +377,9 @@ function Ready({
       }
     >
       {unsynced && <UnsyncedNotice onSignOut={onSignOut} />}
-      <div className={isDirectory || isHome || current.key === 'bulletin' || (current.key === 'admin' && !section) ? s.fullPage : current.key === 'admin' ? s.workPage : s.classPage}>{body}</div>
+      <div className={section ? s.workPage : isClassPage ? s.classPage : s.fullPage}>{body}</div>
       {(isAdmin ? current.key === 'admin' && !section : isHome) && (
-        <footer>
+        <footer className={s.footer}>
           <SignOutButton variant="ghost" onSignOut={onSignOut} onUnsynced={() => setUnsynced(true)} />
         </footer>
       )}

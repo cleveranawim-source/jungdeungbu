@@ -118,7 +118,7 @@ export function PrayerTab({
     <div className={s.layout}>
       <section className={s.clearing}>
         <header className={s.grove}><h2>작은 마음도 함께 나눠요</h2>
-          <div className={s.groveArt}><InkArt scene="cover" /></div>
+          <div className={s.groveArt}><InkArt scene="prayer" /></div>
         </header>
         <form className={s.form} onSubmit={submit} noValidate>
           <p className={s.hint}>기도 제목을 적고, 함께 볼 사람을 골라요.</p>

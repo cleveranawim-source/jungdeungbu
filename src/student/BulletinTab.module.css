@@ -22,3 +22,7 @@
 .list li::before { content: ''; position: absolute; left: 9px; inset-block: 0; width: 2px; background: var(--line-strong); }
 .list li::after { content: ''; position: absolute; left: 4px; top: 24px; width: 12px; height: 12px; background: var(--accent); border-radius: 50%; }
 .archive { padding: 10px max(20px,calc((100% - 740px)/2)); background: var(--paper); color: var(--ink); }
+@media (min-width: 900px) {
+  .archive { padding-inline: 0; }
+  .archive h2 > button, .list { padding-inline: var(--space-5); }
+}
