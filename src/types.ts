@@ -4,7 +4,13 @@ export type Role = 'admin' | 'teacher';
 
 export interface Teacher { email: string; name: string; role: Role; classIds: string[]; title?: string }
 export interface Invite { name: string; role: Role; classIds: string[]; title?: string }
-export interface ClassDoc { name: string; grade: number; order: number }
+export interface ClassDoc {
+  name: string;
+  grade: number;
+  order: number;
+  homeroom?: string;
+  assistant?: string;
+}
 export interface Student { name: string; classId: string; birthday: string | null; active: boolean; streak: number; lastPresent: string | null; newcomer?: boolean }
 export interface AttendanceDoc { date: string; present: boolean; by: string; at: Timestamp }
 export interface OrderItem { type: string; title: string; detail: string; standing?: boolean }

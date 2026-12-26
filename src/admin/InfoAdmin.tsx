@@ -20,7 +20,7 @@ import {
 import s from './InfoAdmin.module.css';
 
 const InfoPaper = lazy(() => import('../print/InfoPaper'));
-const teamTitle = '찬양팀 · 학생임원 · 팀장';
+const teamTitle = '학생임원 및 팀장';
 const previewHint = '고치는 내용이 바로 보여요. 저장해야 실제 주보에 반영돼요.';
 
 /**
@@ -260,7 +260,7 @@ export function InfoAdmin({ thisSunday }: { thisSunday: string }) {
         <EditorSection
           id="info-servants"
           title="섬기는 분들"
-          description="주보 앞표지의 위쪽 표예요. 한 줄에 한 분씩, 적은 순서대로 세 분씩 나란히 나와요."
+          description="주보 앞표지의 위쪽 표예요. 한 분씩 적은 줄은 세 분씩 나란히, 여러 분을 가운뎃점(·)이나 쉼표로 이어 적은 줄(예: 찬양팀)은 한 줄 전체로 나와요."
           tone="community"
         >
           <p className={s.hint}>학생 링크를 받은 사람과 선생님만 볼 수 있어요</p>

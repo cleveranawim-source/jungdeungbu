@@ -74,8 +74,9 @@ function alignServants(box: HTMLElement) {
   grid.classList.add(s.measuring);
   const mmPerPx = 116.5 / width(grid);
   const longest = (selector: string) => {
-    const cells = Array.from(grid.querySelectorAll('.' + selector));
-    return Math.max(...cells.map(width)) * mmPerPx;
+    // 한 줄 전체를 쓰는 줄(찬양팀 등)은 세 칸의 폭을 정할 때 빼고 잰다.
+    const cells = Array.from(grid.querySelectorAll('.' + s.srvCell + ' .' + selector));
+    return Math.max(0, ...cells.map(width)) * mmPerPx;
   };
   const { role, block } = servantWidths(longest(s.pLbl), longest(s.pVal));
   grid.classList.remove(s.measuring);

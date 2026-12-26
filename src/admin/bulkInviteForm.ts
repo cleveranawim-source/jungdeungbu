@@ -1,11 +1,10 @@
+import { classesForName, nameKey, type ClassOption } from '../lib/classTeachers';
 import { TITLE_MAX } from '../lib/korean';
-
-type ClassOption = { id: string; name: string };
 
 export interface InviteDirectory {
   classes: ClassOption[];
-  teachers: { email: string }[];
-  invites: { id: string }[];
+  teachers: { email: string; name: string }[];
+  invites: { id: string; name: string }[];
 }
 
 export interface InviteRow {
@@ -15,6 +14,7 @@ export interface InviteRow {
   title: string;
   classNames: string;
   classIds: string[];
+  autoLinked?: boolean;
   status: 'ready' | 'fix' | 'skip' | 'check';
   reason: string;
 }
@@ -26,6 +26,13 @@ export const checkGoogleDomain = (domain: string) => checkDomains.has(domain.toL
 
 const compact = (s: string) => s.replace(/\s/g, '');
 const normalizeEmail = (s: string) => s.trim().toLowerCase();
+
+/** 로그인한 뒤에도 초대 문서가 남는다. 그때는 현재 등록된 이름만 본다. */
+export function knownTeacherNames({ teachers, invites }: InviteDirectory) {
+  const registered = new Set(teachers.map((teacher) => normalizeEmail(teacher.email)));
+  const pending = invites.filter((invite) => !registered.has(normalizeEmail(invite.id)));
+  return new Set([...teachers, ...pending].map((person) => nameKey(person.name)));
+}
 
 /** 설문 응답 시트의 첫 칸: '타임스탬프' 머리글이나 '2027. 1. 3 오후 2:10:05' 같은 날짜·시각. */
 function isTimestamp(cell: string) {
@@ -69,6 +76,8 @@ export function parseBulkInvites(text: string, directory: InviteDirectory): Invi
     ...directory.invites.map((i) => normalizeEmail(i.id)),
   ]);
   const seen = new Set<string>();
+  const seenNames = new Set<string>();
+  const ambiguous = knownTeacherNames(directory);
   const rows: InviteRow[] = [];
   let first = true;
   text.split(/\r\n?|\n/).forEach((raw, index) => {
@@ -82,6 +91,9 @@ export function parseBulkInvites(text: string, directory: InviteDirectory): Invi
     if (header) return;
 
     const [name, address] = a.includes('@') ? [b, a] : [a, b];
+    const key = nameKey(name);
+    if (seenNames.has(key)) ambiguous.add(key);
+    seenNames.add(key);
     const email = normalizeEmail(address);
     const row = { line: index + 1, name, email, title, classIds: [], classNames: classes };
     const fix = (reason: string) => rows.push({ ...row, status: 'fix', reason });
@@ -95,6 +107,7 @@ export function parseBulkInvites(text: string, directory: InviteDirectory): Invi
     if (title.length > TITLE_MAX) return fix(`호칭은 ${TITLE_MAX}자까지 적어 주세요`);
     const resolved = resolveClasses(classes, byName);
     if (resolved.error !== undefined) return fix(resolved.error);
+    if (classes && !resolved.classIds.length) return fix('반 이름을 확인해 주세요');
     const check = checkGoogleDomain(email.split('@')[1]);
     rows.push({
       ...row,
@@ -103,5 +116,20 @@ export function parseBulkInvites(text: string, directory: InviteDirectory): Invi
       reason: check ? 'Google 계정이 아니면 들어올 수 없어요. 선생님께 확인해 주세요' : '',
     });
   });
-  return rows;
+  // 마지막 줄에 같은 이름이 나와도 첫 줄부터 자동 연결을 풀어야 한다.
+  return rows.map((row) => {
+    if (!canInvite(row) || row.classNames) return row;
+    const matches = classesForName(row.name, directory.classes);
+    if (!matches.length) return row;
+    if (ambiguous.has(nameKey(row.name))) {
+      const reason = '같은 이름이 있어 반을 자동으로 연결하지 않았어요. 초대한 뒤 담당 반을 골라 주세요';
+      return { ...row, status: 'check', reason: row.reason ? reason + '. ' + row.reason : reason };
+    }
+    return {
+      ...row,
+      autoLinked: true,
+      classIds: matches.map((match) => match.id),
+      classNames: matches.map((match) => `${match.name} (${match.part})`).join(', '),
+    };
+  });
 }

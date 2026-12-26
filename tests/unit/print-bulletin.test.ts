@@ -44,7 +44,8 @@ test('섬기는 분들은 1~12명을 가로로 3칸씩 채우고 팀은 왼쪽 �
     const people = Array.from({ length: count }, () => ({ role: '담당', names: '고하늘 선생님' }));
     const { rows, columns } = servantsTables(people);
     expect(rows).toHaveLength(Math.ceil(count / 3));
-    expect(rows.flat()).toHaveLength(count);
+    expect(rows.every((row) => !row.wide)).toBe(true);
+    expect(rows.flatMap((row) => row.cells)).toHaveLength(count);
     expect(columns).toEqual([]);
   }
   const { rows, columns } = servantsTables(['·', ',', '/', ' · ', ' / '].map((sep, i) => ({
@@ -53,6 +54,20 @@ test('섬기는 분들은 1~12명을 가로로 3칸씩 채우고 팀은 왼쪽 �
   expect(rows).toEqual([]);
   expect(columns.map((c) => c.role)).toEqual(['0', '3', '1', '4', '2']);
   for (const entry of columns) expect(entry.names).toEqual(['가나비', '도하늘']);
+});
+
+test('위 표에 여러 분을 적은 줄은 적은 자리에서 한 줄 전체를 쓰고 앞뒤 줄은 다시 세 칸씩 채운다', () => {
+  const one = (role: string) => ({ role, names: '고하늘 선생님', group: 'people' as const });
+  const { rows, columns } = servantsTables([
+    one('담당'), one('부장'), one('부감'), one('총무'),
+    { role: '찬양팀', names: '도나비 선생님 · 가나비, 안다솜', group: 'people' },
+    one('서기'), one('회계'),
+  ]);
+  expect(rows.map((row) => [row.wide, row.cells.map((c) => c.role).join()])).toEqual([
+    [false, '담당,부장,부감'], [false, '총무'], [true, '찬양팀'], [false, '서기,회계'],
+  ]);
+  expect(rows[2].cells[0].names).toEqual(['도나비 선생님', '가나비', '안다솜']);
+  expect(columns).toEqual([]);
 });
 
 test('예물 이름은 쉼표와 줄바꿈으로 나눈다. 띄어쓰기와 동명이인은 그대로 둔다', () => {
@@ -80,4 +95,22 @@ test('인쇄 화면을 불러오는 것만으로는 앱 Firebase가 초기화되
   } finally {
     vi.doUnmock('../../src/lib/firebase');
   }
+});
+
+test('인쇄 명단은 반에 적은 담임 다음 부담임을 싣고 두 칸 다 비어야 연결된 이름을 쓴다', () => {
+  const staff = { role: 'teacher' as const, classIds: ['secretA', 'secretB', 'secretC'] };
+  const result = community(
+    '2027-01-03',
+    [
+      { id: 'secretA', name: '1-1', grade: 1, order: 1, homeroom: '윤새봄, 차바다', assistant: '남가을 · 고하늘' },
+      { id: 'secretB', name: '1-2', grade: 1, order: 2, assistant: '임여름' },
+      { id: 'secretC', name: '1-3', grade: 1, order: 3, homeroom: ' ', assistant: '' },
+    ],
+    [], [{ ...staff, email: 'sun@example.com', name: '정하루' }],
+    [{ ...staff, id: 'moon@example.com', name: '도나래' }], new Map(),
+  );
+  expect(result.roster.map((row) => row.teachers)).toEqual([
+    ['윤새봄', '차바다', '남가을', '고하늘'], ['임여름'], ['도나래', '정하루'],
+  ]);
+  expect(JSON.stringify(result)).not.toMatch(/secret|@example/);
 });

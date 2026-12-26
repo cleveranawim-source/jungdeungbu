@@ -363,6 +363,24 @@
   word-break: keep-all;
 }
 .srvCell .pVal { font-weight: 600; color: var(--pen); word-break: keep-all; }
+.srvWide {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 3mm;
+  align-items: start;
+  width: 116.5mm;
+  padding: 0.9mm 0;
+  border-bottom: 0.18mm solid var(--print-rule);
+  font-size: max(6.5pt, 7.9pt - var(--print-reduction, 0pt));
+  line-height: 1.32;
+}
+.wideLbl {
+  font-weight: 800;
+  color: var(--print-muted);
+  font-size: max(6.5pt, 7.5pt - var(--print-reduction, 0pt));
+  word-break: keep-all;
+}
+.wideVal { min-width: 0; font-weight: 600; color: var(--pen); word-break: keep-all; }
 .teamsGrid { display: grid; grid-template-columns: 55mm 55mm; column-gap: 6.5mm; width: 116.5mm; align-items: stretch; }
 .pRow {
   display: grid;

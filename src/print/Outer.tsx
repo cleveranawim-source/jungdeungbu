@@ -79,9 +79,14 @@ function People({ servants }: Pick<MemberInfo, 'servants'>) {
         <div className={s.peopleSec}>
           <Heading title="섬기는 분들" />
           <div className={s.servantsGrid}>
-            {rows.map((row, i) => (
+            {rows.map(({ wide, cells }, i) => wide ? (
+              <div className={s.srvWide} key={i}>
+                <span className={s.wideLbl}>{cells[0].role}</span>
+                <span className={s.wideVal}><Names items={cells[0].names} /></span>
+              </div>
+            ) : (
               <div className={s.srvRow} key={i}>
-                {row.map(({ role, names }, j) => (
+                {cells.map(({ role, names }, j) => (
                   <div key={j} className={s.srvCell}>
                     <span className={s.pLbl}>{role}</span><span className={s.pVal}>{names[0]}</span>
                   </div>
@@ -93,7 +98,7 @@ function People({ servants }: Pick<MemberInfo, 'servants'>) {
       )}
       {!!columns.length && (
         <div className={s.peopleSec}>
-          <Heading title="찬양팀 · 학생임원 · 팀장" />
+          <Heading title="학생임원 및 팀장" />
           <div className={s.teamsGrid}>
             {columns.map(({ role, names }, i) => (
               <div className={s.pRow} key={i}>

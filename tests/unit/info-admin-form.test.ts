@@ -71,7 +71,8 @@ test('명시된 표와 그 안에서의 순서가 우선이고 한 명인 팀도
     ], contacts: [],
   });
   const { rows, columns } = servantsTables(readForm(form).members.servants);
-  expect(rows).toEqual([[{ role: '담당', names: ['김여름 · 이가을'] }]]);
+  // 위 표에 여러 분을 적은 줄은 한 줄 전체를 쓴다.
+  expect(rows).toEqual([{ wide: true, cells: [{ role: '담당', names: ['김여름', '이가을'] }] }]);
   expect(columns).toEqual([{ role: '모임', names: ['하가람'] }]);
 });
 

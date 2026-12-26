@@ -1,4 +1,4 @@
-import { useCallback, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { describeError, useToast } from '../app/Toast';
 import { useLoader } from '../app/useLoader';
 import { createClass, listClasses, updateClass } from '../data/classes';
@@ -10,6 +10,7 @@ import {
   saveInvite,
   saveTeacherProfile,
 } from '../data/teachers';
+import { classesForName, classStaff, nameKey } from '../lib/classTeachers';
 import { db } from '../lib/firebase';
 import { withTitle } from '../lib/korean';
 import type { ClassDoc, Invite, Role, Teacher, WithId } from '../types';
@@ -25,9 +26,19 @@ import { LoadError } from '../ui/LoadError';
 import { Loading } from '../ui/Loading';
 import s from './ClassesTeachersAdmin.module.css';
 import { BulkInvite } from './BulkInvite';
+import { knownTeacherNames, type InviteDirectory } from './bulkInviteForm';
 import { TitleField } from './TitleField';
 
 type Cls = WithId<ClassDoc>;
+type StaffFields = Required<Pick<ClassDoc, 'homeroom' | 'assistant'>>;
+
+function classSummary(cls: ClassDoc) {
+  const { homeroom, assistant } = classStaff(cls);
+  const parts = [`${cls.grade}학년, 순서 ${cls.order}`];
+  if (homeroom.length) parts.push('담임 ' + homeroom.join(' · '));
+  if (assistant.length) parts.push('부담임 ' + assistant.join(' · '));
+  return parts.join(' · ');
+}
 
 const ROLE_LABEL: Record<Role, string> = { teacher: '교사', admin: '관리자' };
 const ROLE_CHOICES = [
@@ -87,7 +98,7 @@ export function ClassesTeachersAdmin({
               <ListRow
                 key={c.id}
                 title={c.name}
-                meta={`${c.grade}학년, 순서 ${c.order}`}
+                meta={classSummary(c)}
                 open={open === `c:${c.id}`}
                 onToggle={() => toggle(`c:${c.id}`)}
               >
@@ -111,7 +122,7 @@ export function ClassesTeachersAdmin({
       </Card>
 
       <Card title="선생님 초대" tone="work">
-        <NewInvite classes={classes} registered={registered} onSaved={reload} />
+        <NewInvite directory={data} registered={registered} onSaved={reload} />
         <BulkInvite
           directory={data}
           read={loadAll}
@@ -205,6 +216,8 @@ function ClassFields({
   name,
   grade,
   order,
+  staff,
+  onStaff,
   onName,
   onGrade,
   onOrder,
@@ -213,6 +226,8 @@ function ClassFields({
   name: string;
   grade: string;
   order: string;
+  staff: StaffFields;
+  onStaff(value: StaffFields): void;
   onName(v: string): void;
   onGrade(v: string): void;
   onOrder(v: string): void;
@@ -246,18 +261,27 @@ function ClassFields({
           error={errors.order}
         />
       </div>
+      <div className={s.pair}>
+        <Field label="담임" autoComplete="off" maxLength={40} value={staff.homeroom}
+          onChange={(e) => onStaff({ ...staff, homeroom: e.target.value })} />
+        <Field label="부담임" autoComplete="off" maxLength={40} value={staff.assistant}
+          onChange={(e) => onStaff({ ...staff, assistant: e.target.value })} />
+      </div>
+      <p className={s.muted}>이름만 적어요. 두 분이면 가운뎃점(·)이나 쉼표로 이어요. 선생님을 초대할 때 이름이 같으면 이 반에 자동으로 연결돼요.</p>
     </>
   );
 }
 
 /** otherNames: 이 반을 뺀 나머지 반 이름들(같은 이름이면 일괄 등록·고르기에서 어느 반인지 알 수 없다) */
-function validateClass(name: string, grade: string, order: string, otherNames: readonly string[]) {
+function validateClass(name: string, grade: string, order: string, otherNames: readonly string[], originalOrder?: number) {
   const errors: { name?: string; grade?: string; order?: string } = {};
   if (!name.trim()) errors.name = '반 이름을 적어 주세요';
   else if (otherNames.some((n) => n.trim() === name.trim()))
     errors.name = '같은 이름의 반이 이미 있어요';
   if (toPositiveInt(grade) === null) errors.grade = '1 이상의 숫자로 적어 주세요';
-  if (toPositiveInt(order) === null) errors.order = '1 이상의 숫자로 적어 주세요';
+  // 예전 목록은 0부터 시작하기도 한다. 이름만 고칠 때에는 원래 순서를 유지한다.
+  const keepZero = originalOrder === 0 && order.trim() === '0';
+  if (!keepZero && toPositiveInt(order) === null) errors.order = '1 이상의 숫자로 적어 주세요';
   return errors;
 }
 
@@ -274,6 +298,7 @@ function NewClass({
   const [name, setName] = useState('');
   const [grade, setGrade] = useState('1');
   const [order, setOrder] = useState<string | null>(null); // null = 다음 순서 자동
+  const [staff, setStaff] = useState({ homeroom: '', assistant: '' });
   const [errors, setErrors] = useState<ReturnType<typeof validateClass>>({});
   const [busy, setBusy] = useState(false);
   const orderValue = order ?? String(nextOrder);
@@ -289,10 +314,13 @@ function NewClass({
         name: name.trim(),
         grade: toPositiveInt(grade)!,
         order: toPositiveInt(orderValue)!,
+        homeroom: staff.homeroom.trim(),
+        assistant: staff.assistant.trim(),
       });
       show('반을 추가했어요');
       setName('');
       setOrder(null);
+      setStaff({ homeroom: '', assistant: '' });
       await onAdded();
     } catch (err) {
       show(describeError(err), 'error');
@@ -308,6 +336,8 @@ function NewClass({
         name={name}
         grade={grade}
         order={orderValue}
+        staff={staff}
+        onStaff={setStaff}
         errors={errors}
         onName={setName}
         onGrade={setGrade}
@@ -333,12 +363,13 @@ function ClassEdit({
   const [name, setName] = useState(cls.name);
   const [grade, setGrade] = useState(String(cls.grade));
   const [order, setOrder] = useState(String(cls.order));
+  const [staff, setStaff] = useState({ homeroom: cls.homeroom ?? '', assistant: cls.assistant ?? '' });
   const [errors, setErrors] = useState<ReturnType<typeof validateClass>>({});
   const [busy, setBusy] = useState(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    const errs = validateClass(name, grade, order, otherNames);
+    const errs = validateClass(name, grade, order, otherNames, cls.order);
     setErrors(errs);
     if (Object.keys(errs).length) return;
     setBusy(true);
@@ -346,7 +377,9 @@ function ClassEdit({
       await updateClass(db, cls.id, {
         name: name.trim(),
         grade: toPositiveInt(grade)!,
-        order: toPositiveInt(order)!,
+        order: Number(order),
+        homeroom: staff.homeroom.trim(),
+        assistant: staff.assistant.trim(),
       });
       show('반을 고쳤어요');
       await onSaved();
@@ -362,6 +395,8 @@ function ClassEdit({
         name={name}
         grade={grade}
         order={order}
+        staff={staff}
+        onStaff={setStaff}
         errors={errors}
         onName={setName}
         onGrade={setGrade}
@@ -378,12 +413,14 @@ function Assignment({
   role,
   classIds,
   classes,
+  notice,
   onRole,
   onClassIds,
 }: {
   role: Role;
   classIds: string[];
-  classes: Cls[];
+  classes: InviteDirectory['classes'];
+  notice?: string;
   onRole(r: Role): void;
   onClassIds(ids: string[]): void;
 }) {
@@ -397,11 +434,12 @@ function Assignment({
           options={classes.map((c) => ({ value: c.id, label: c.name }))}
           value={classIds}
           onChange={onClassIds}
-          hint={
-            role === 'admin'
-              ? '관리자는 담당 반과 상관없이 모든 반을 봐요'
-              : '출석을 부르고 기도 제목을 볼 반'
-          }
+          hint={<span aria-live="polite">
+            {notice}
+            {role === 'admin'
+              ? ' 관리자는 담당 반과 상관없이 모든 반을 봐요'
+              : !notice && '출석을 부르고 기도 제목을 볼 반'}
+          </span>}
         />
       ) : (
         <p className={s.muted}>반을 먼저 만들면 담당 반을 고를 수 있어요.</p>
@@ -411,11 +449,11 @@ function Assignment({
 }
 
 function NewInvite({
-  classes,
+  directory,
   registered,
   onSaved,
 }: {
-  classes: Cls[];
+  directory: InviteDirectory;
   registered: Set<string>;
   onSaved(): Promise<void>;
 }) {
@@ -424,12 +462,28 @@ function NewInvite({
   const [name, setName] = useState('');
   const [title, setTitle] = useState('');
   const [role, setRole] = useState<Role>('teacher');
-  const [classIds, setClassIds] = useState<string[]>([]);
+  // 직접 모두 해제한 []도 선택이다. 새 초대가 시작될 때만 자동 선택으로 돌아간다.
+  const [manualIds, setManualIds] = useState<string[] | null>(null);
+  const [settled, setSettled] = useState('');
+  useEffect(() => {
+    if (manualIds !== null || settled === name) return;
+    const timer = setTimeout(() => setSettled(name), 250);
+    return () => clearTimeout(timer);
+  }, [name, manualIds, settled]);
+  const matches = manualIds === null ? classesForName(name, directory.classes) : [];
+  const waiting = matches.length > 0 && settled !== name;
+  const duplicate = matches.length > 0 && knownTeacherNames(directory).has(nameKey(name));
+  const auto = waiting || duplicate ? [] : matches;
+  const classIds = manualIds ?? auto.map((c) => c.id);
+  const notice = auto.length
+    ? `반 설정에 적힌 이름과 같아 ${auto.map((c) => c.name).join(', ')} 반을 골랐어요. 아니면 눌러서 풀어 주세요.`
+    : !waiting && duplicate ? '같은 이름이 있어요. 담당 반을 직접 골라 주세요.' : undefined;
   const [errors, setErrors] = useState<{ email?: string; name?: string }>({});
   const [busy, setBusy] = useState(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (waiting || busy) return;
     const id = email.trim().toLowerCase();
     const errs: typeof errors = {};
     if (!EMAIL_RE.test(id)) errs.email = 'Google 계정 이메일을 적어 주세요';
@@ -439,13 +493,31 @@ function NewInvite({
     if (Object.keys(errs).length) return;
     setBusy(true);
     try {
+      if (auto.length) {
+        // 화면에 보였던 반만 연결한다. 다른 관리자가 이름이나 반을 바꿨으면 다시 확인한다.
+        const latest = await loadAll();
+        const current = classesForName(name, latest.classes);
+        const changed = current.length !== auto.length ||
+          current.some((c, i) => c.id !== auto[i].id || c.name !== auto[i].name);
+        if (latest.invites.some((invite) => invite.id === id) || latest.teachers.some((t) => t.email.toLowerCase() === id)) {
+          setErrors({ email: '이미 등록된 이메일이에요. 아래 목록에서 고쳐 주세요' });
+          await onSaved();
+          return;
+        }
+        if (changed || knownTeacherNames(latest).has(nameKey(name))) {
+          show('반이나 선생님 목록이 바뀌었어요. 담당 반을 다시 확인해 주세요', 'error');
+          await onSaved();
+          return;
+        }
+      }
       await saveInvite(db, id, { name: name.trim(), title, role, classIds });
       show('초대했어요');
       setEmail('');
       setName('');
       setTitle('');
       setRole('teacher');
-      setClassIds([]);
+      setManualIds(null);
+      setSettled('');
       await onSaved();
     } catch (err) {
       show(describeError(err), 'error');
@@ -480,15 +552,17 @@ function NewInvite({
       <Assignment
         role={role}
         classIds={classIds}
-        classes={classes}
+        classes={directory.classes}
+        notice={notice}
         onRole={setRole}
-        onClassIds={setClassIds}
+        onClassIds={setManualIds}
       />
       <Button
         type="submit"
         variant="secondary"
         block
         busy={busy}
+        disabled={waiting}
         icon={<Icon name="mail" size={20} />}
       >
         초대하기
