@@ -124,6 +124,8 @@ test('교사가 지운 글은 학생 목록에서도 사라진다', async ({ pag
 
   const teacher = await openTeacher(browser);
   const classRow = section(teacher, CLASS_SECTION).getByRole('listitem').filter({ hasText: '수련회에 같이 가게' });
+  await expect(classRow.getByRole('button')).toHaveAccessibleName('우리 반 기도 1번째 글 삭제');
+  await expect(section(teacher, PRIVATE_SECTION).getByRole('button')).toHaveAccessibleName('선생님께만 기도 1번째 글 삭제');
   // 취소하면 그대로
   await classRow.getByRole('button', { name: '삭제' }).click();
   await classRow.getByRole('button', { name: '취소' }).click();

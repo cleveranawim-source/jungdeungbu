@@ -161,7 +161,7 @@ function PrayerSection({
   } else {
     body = (
       <ul className={s.list} aria-label={title}>
-        {list.map((p) => (
+        {list.map((p, index) => (
           <li key={p.id} className={s.item}>
             <p className={s.who}>
               <span className={s.name}>{p.studentName}</span>
@@ -172,6 +172,7 @@ function PrayerSection({
               <ConfirmAction
                 quiet
                 label="삭제"
+                triggerLabel={`${isPrivate ? '선생님께만' : '우리 반'} 기도 ${index + 1}번째 글 삭제`}
                 message={confirmMessage}
                 confirmLabel="삭제하기"
                 onConfirm={() => onDelete(p)}
