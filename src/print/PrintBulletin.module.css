@@ -1,0 +1,603 @@
+/* 관리자 인쇄 준비 화면 */
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-toast) + 1);
+  background: var(--grid), var(--bg);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.layer > div { max-width: var(--admin-layout-max); }
+.layer main > .work { animation: none; }
+.work { display: grid; gap: var(--space-6); align-items: start; grid-template-columns: minmax(0, 1fr); }
+.controls { display: grid; gap: var(--space-4); min-width: 0; }
+.controls textarea { max-height: 7lh; }
+.hint { color: var(--muted); font-size: var(--text-sm); }
+.warning { font-weight: var(--weight-bold); color: var(--danger); }
+.preview { min-width: 0; }
+.caption { margin-bottom: var(--space-2); font-size: var(--text-md); }
+.frame + .caption { margin-top: var(--space-6); }
+.frame {
+  width: 100%;
+  aspect-ratio: 297 / 210;
+  overflow: hidden;
+  box-shadow: var(--sheet-shadow);
+}
+@media (min-width: 900px) {
+  .work { grid-template-columns: minmax(320px, 30%) minmax(0, 1fr); }
+  .controls { position: sticky; top: var(--space-4); }
+}
+
+/* 종이는 화면에서만 한 덩어리로 축소한다. 줄바꿈과 넘침은 원래 mm 치수로 계산한다. */
+.sheet {
+  position: relative;
+  width: 297mm;
+  height: 210mm;
+  display: flex;
+  overflow: hidden;
+  background: var(--print-pure);
+  color: var(--pen);
+  color-scheme: light;
+  --letter-outline: 0;
+  font: 12pt/normal var(--font-body);
+  letter-spacing: normal;
+  word-break: normal;
+  text-size-adjust: none;
+  -webkit-text-size-adjust: none;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+  transform-origin: top left;
+  transform: scale(var(--print-scale, 1));
+}
+.sheet::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 148.5mm;
+  border-left: .4mm dashed var(--print-fold);
+}
+.sheet h2 { line-height: normal; }
+.sheet th, .sheet td { padding: 0; }
+.panel { height: 210mm; flex-shrink: 0; }
+.safeBox { height: 100%; display: flex; flex-direction: column; }
+.safeBox > *, .wiCol > *, .coverFlow > * { flex-shrink: 0; }
+.packed { display: block; min-width: 0; }
+.packed > span { display: inline-block; max-width: 100%; vertical-align: top; }
+.packed > .wrap { display: block; visibility: hidden; height: 0; width: max-content; }
+
+/* 네 면에 공통인 기준선과 제목 */
+.topRule { width: 100%; height: 1.2mm; background: var(--sky); margin-bottom: 3.2mm; flex-shrink: 0; }
+.hl {
+  display: inline-block;
+  font-weight: 850;
+  letter-spacing: -0.025em;
+  color: var(--pen);
+  background: linear-gradient(transparent 58%, var(--marker) 58% 95%, transparent 95%);
+  padding: 0 0.8mm 0.15mm;
+  line-height: 1.22;
+}
+.secHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2mm;
+  border-bottom: 0.32mm solid var(--pen);
+  padding-bottom: 0.9mm;
+  margin-bottom: 1.8mm;
+}
+.secHead .sub {
+  font-size: max(6.5pt, 6.9pt - var(--print-reduction, 0pt));
+  color: var(--print-muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.oneBox { border: 0.28mm solid var(--print-rule); border-radius: 0.8mm; background: var(--print-pure); }
+
+/* 예배 순서표 */
+.orderTable { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.orderTable th {
+  font-weight: 700;
+  font-size: max(6.5pt, 7.4pt - var(--print-reduction, 0pt));
+  color: var(--print-muted);
+  border-bottom: 0.3mm solid var(--pen);
+  padding: 0.8mm 0.6mm;
+}
+.orderTable td { border-bottom: 0.2mm solid var(--print-rule); vertical-align: middle; line-height: 1.28; word-break: keep-all; }
+.orderTable tr:last-child td { border-bottom: 0.32mm solid var(--pen); }
+.orderTable tr.isSermon td { background: var(--print-sermon); }
+.orderTable tr.isSermon .colTitle { font-weight: 800; }
+.orderTable .colType { text-align: left; font-weight: 700; color: var(--pen); }
+.orderTable .colTitle { text-align: center; font-weight: 600; color: var(--pen); }
+.orderTable .colDetail { text-align: right; font-weight: 500; color: var(--print-muted); }
+
+/* 생일 달력 */
+.neatCal {
+  width: 100%;
+  border-top: 0.35mm solid var(--pen);
+  border-bottom: 0.35mm solid var(--pen);
+  background: var(--print-pure);
+}
+.ncHead {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  height: 4.8mm;
+  border-bottom: 0.24mm solid var(--pen);
+  background: var(--print-table);
+}
+.ncDow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 6.5pt;
+  font-weight: 700;
+  color: var(--pen);
+  border-right: 0.2mm solid var(--print-rule);
+}
+.ncDow:last-child { border-right: none; }
+.ncDow.ncSun { color: var(--print-sunday); }
+.ncGrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.ncCell {
+  border-right: 0.2mm solid var(--print-rule);
+  border-bottom: 0.2mm solid var(--print-rule);
+  background: var(--print-pure);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  min-width: 0;
+  min-height: 0;
+}
+.ncCell.noR { border-right: none; }
+.ncCell.noB { border-bottom: none; }
+.ncCell.ncBday { background: var(--print-birthday); }
+.ncDay { font-weight: 700; line-height: 1; color: var(--pen); font-variant-numeric: tabular-nums; flex-shrink: 0; }
+.ncCell.ncSun .ncDay { color: var(--print-sunday); }
+.ncNames { display: flex; flex-direction: column; width: 100%; }
+.ncName { font-weight: 700; color: var(--pen); }
+.ncGrade { font-weight: 500; color: var(--print-muted); margin-left: 0.15mm; }
+
+/* 반별명단 */
+.rosterTable { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.rosterTable th {
+  font-weight: 700;
+  background: var(--print-table);
+  border-top: 0.35mm solid var(--pen);
+  border-bottom: 0.24mm solid var(--pen);
+  color: var(--pen);
+  padding: 0.7mm 0.5mm;
+  line-height: 1.15;
+}
+.rosterTable td { border-bottom: 0.2mm solid var(--print-rule); vertical-align: top; }
+.rosterTable tr:last-child td { border-bottom: 0.35mm solid var(--pen); }
+.rosterTable .rClass { font-weight: 800; text-align: center; word-break: keep-all; }
+.rosterTable .rTeacher { text-align: center; font-weight: 600; line-height: 1.2; }
+.rosterTable .rNames { word-break: keep-all; }
+.stuP { font-weight: 700; color: var(--pen); }
+.stuA { font-weight: 300; color: var(--print-absent); }
+.stuSep { color: var(--print-student-dot); font-weight: 400; }
+.newsNum {
+  font-size: max(6.5pt, 8.6pt - var(--print-reduction, 0pt));
+  font-weight: 850;
+  color: var(--pen);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.28;
+  width: 5.5mm;
+  flex-shrink: 0;
+}
+.panelFooter {
+  margin-top: auto;
+  border-top: 0.32mm solid var(--pen);
+  padding-top: 2mm;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: max(6.5pt, 8.8pt - var(--print-reduction, 0pt));
+  font-weight: 850;
+  letter-spacing: -0.01em;
+}
+.panelFooter .pfSub { font-size: max(6.5pt, 7.4pt - var(--print-reduction, 0pt)); color: var(--print-muted); font-weight: 600; }
+
+/* 바깥 장과 안쪽 장 여백 */
+.outer { width: 148.5mm; padding: 10mm 16mm 9mm; }
+.pInnerL { width: 148.5mm; padding: 10mm 10.5mm 9mm 21mm; }
+.pInnerR { width: 148.5mm; padding: 10mm 21mm 9mm 10.5mm; }
+.vSpacer { flex: 1 1 0; min-height: 2mm; }
+
+/* 예배안내 */
+.wiHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 0.35mm solid var(--pen);
+  padding-bottom: 2.2mm;
+  margin-bottom: 6mm;
+  flex-shrink: 0;
+}
+.wiKicker {
+  font-size: max(6.5pt, 7.6pt - var(--print-reduction, 0pt));
+  font-weight: 700;
+  color: var(--print-muted);
+  margin-bottom: 0.6mm;
+}
+.wiHead h2 { font-size: 16pt; font-weight: 900; letter-spacing: -0.03em; line-height: 1.15; }
+.wiArch { width: 11.5mm; height: 11.5mm; flex-shrink: 0; }
+.wiBody {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 55mm 55mm;
+  gap: 6.5mm;
+  width: 116.5mm;
+  align-items: stretch;
+  padding-bottom: 8mm;
+}
+.wiCol { display: flex; flex-direction: column; min-width: 0; }
+.colBlock h2 { font-size: 9.4pt; }
+.cleanList { list-style: none; font-size: max(6.5pt, 8.6pt - var(--print-reduction, 0pt)); line-height: 1.48; padding: 0; }
+.cleanList li { padding: 1.6mm 0; border-bottom: 0.18mm solid var(--print-rule); word-break: keep-all; }
+.cleanList li:last-child { border-bottom: none; padding-bottom: 0; }
+.checkList li { padding: 3.1mm 0; font-size: max(6.5pt, 8.6pt - var(--print-reduction, 0pt)); line-height: 1.54; }
+.chkRow { display: flex; align-items: flex-start; gap: 1.9mm; }
+.chkBox {
+  display: inline-block;
+  width: 2.7mm;
+  height: 2.7mm;
+  border: 0.26mm solid var(--pen);
+  border-radius: 0.3mm;
+  margin-top: 0.95mm;
+  flex-shrink: 0;
+}
+.wiArtCol {
+  width: 55mm;
+  height: 41.5mm;
+  padding: 0;
+  margin: 0;
+  background: var(--print-pure);
+  overflow: hidden;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.wiArtCol img { width: 59.5mm; height: auto; max-width: none; display: block; }
+.placeBox {
+  padding: 3.4mm 3.6mm;
+  background: var(--print-sky-soft);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  flex-shrink: 0;
+  margin-top: auto;
+}
+.placeBox h2 { font-size: 9.4pt; }
+.placeBox .secHead { margin-bottom: 2.2mm; flex-shrink: 0; }
+.placeBody { display: flex; flex-direction: column; gap: 1.4mm; }
+.placeName {
+  font-size: max(6.5pt, 8.6pt - var(--print-reduction, 0pt));
+  font-weight: 700;
+  line-height: 1.38;
+  word-break: keep-all;
+  color: var(--pen);
+}
+.placeAddr {
+  font-size: max(6.5pt, 7.8pt - var(--print-reduction, 0pt));
+  font-weight: 400;
+  line-height: 1.44;
+  color: var(--pen);
+  word-break: keep-all;
+}
+.contactCol { display: flex; flex-direction: column; justify-content: flex-start; flex-shrink: 0; margin-top: auto; }
+.contactCol .secHead { margin-bottom: 1.2mm; }
+.contactList {
+  list-style: none;
+  font-size: max(6.5pt, 8.5pt - var(--print-reduction, 0pt));
+  line-height: 1.4;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+.contactList li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  border-bottom: 0.18mm solid var(--print-rule);
+  padding: 2.8mm 0;
+}
+.contactList li:last-child { border-bottom: none; padding-bottom: 0; }
+.contactList .cTel { font-weight: 800; font-variant-numeric: tabular-nums; }
+.wiSpacer { flex: 1 1 0; min-height: 4mm; }
+
+/* 표지 */
+.coverMeta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: max(6.5pt, 8.2pt - var(--print-reduction, 0pt));
+  font-weight: 700;
+  color: var(--print-muted);
+  margin-bottom: 2.2mm;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.coverMeta .cvIssue { color: var(--pen); font-weight: 850; }
+.coverFlow { flex: 1; display: flex; flex-direction: column; justify-content: space-between; padding: 0 0 2.6mm; }
+.mottoBand { background: var(--print-sky-soft); padding: 2.6mm 3mm; text-align: center; font-weight: 850; font-size: 16pt; }
+.coverLettering { width: 51mm; height: 26.07mm; display: block; margin: 0 auto; }
+.coverLettering svg { display: block; width: 100%; height: 100%; }
+.coverLettering svg g { filter: none; }
+.coverArtBig { width: 96mm; height: 69.5mm; margin: 0 auto; background: var(--print-pure); min-height: 49.2mm; flex-shrink: 1; }
+.coverArtBig img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.coverVerse {
+  text-align: center;
+  border-top: 0.25mm solid var(--print-rule);
+  border-bottom: 0.25mm solid var(--print-rule);
+  padding: 1.7mm 2mm;
+}
+.coverVerse p { font-size: max(6.5pt, 8.5pt - var(--print-reduction, 0pt)); line-height: 1.36; word-break: keep-all; }
+.coverVerse .ref {
+  display: block;
+  margin-top: 0.65mm;
+  font-size: max(6.5pt, 8pt - var(--print-reduction, 0pt));
+  font-weight: 800;
+  color: var(--print-muted);
+}
+.coverPeopleWrap { display: flex; flex-direction: column; gap: 3mm; }
+.peopleSec h2 { font-size: max(6.5pt, 8.7pt - var(--print-reduction, 0pt)); }
+.peopleSec .secHead { margin-bottom: 0; padding-bottom: 0.75mm; }
+.servantsGrid { display: flex; flex-direction: column; width: 116.5mm; }
+.srvRow {
+  display: grid;
+  grid-template-columns: repeat(3, var(--print-block, 33.33%));
+  justify-content: space-evenly;
+  width: 116.5mm;
+  padding: 0.9mm 0;
+  border-bottom: 0.18mm solid var(--print-rule);
+  font-size: max(6.5pt, 7.9pt - var(--print-reduction, 0pt));
+  line-height: 1.32;
+  align-items: start;
+}
+.srvCell { display: grid; grid-template-columns: var(--print-role, 7.3mm) minmax(0, 1fr); min-width: 0; }
+.measuring .srvCell > span { width: max-content; }
+.srvCell .pLbl {
+  font-weight: 800;
+  color: var(--print-muted);
+  font-size: max(6.5pt, 7.5pt - var(--print-reduction, 0pt));
+  word-break: keep-all;
+}
+.srvCell .pVal { font-weight: 600; color: var(--pen); word-break: keep-all; }
+.teamsGrid { display: grid; grid-template-columns: 55mm 55mm; column-gap: 6.5mm; width: 116.5mm; align-items: stretch; }
+.pRow {
+  display: grid;
+  align-items: start;
+  padding: 0.9mm 0;
+  border-bottom: 0.18mm solid var(--print-rule);
+  font-size: max(6.5pt, 7.9pt - var(--print-reduction, 0pt));
+  line-height: 1.32;
+}
+.teamsGrid .pRow { grid-template-columns: 19.3mm 1fr; }
+.pRow .pLbl {
+  font-weight: 800;
+  color: var(--print-muted);
+  font-size: max(6.5pt, 7.5pt - var(--print-reduction, 0pt));
+  word-break: keep-all;
+}
+.pRow .pVal { min-width: 0; font-weight: 500; color: var(--print-muted); }
+.coverFooter { justify-content: center; font-size: 9.8pt; flex-shrink: 0; }
+
+/* 주일예배와 소식 */
+.wHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  width: 100%;
+  border-bottom: 0.35mm solid var(--pen);
+  padding-bottom: 1.1mm;
+  margin-bottom: 2.2mm;
+}
+.wHead h2 { font-size: 12pt; }
+.wMeta { font-size: max(6.5pt, 8pt - var(--print-reduction, 0pt)); font-weight: 700; color: var(--print-muted); }
+.worshipBlock { width: 100mm; margin: 0 auto; flex-shrink: 0; }
+.openingVerse {
+  text-align: center;
+  font-size: max(6.5pt, 8.5pt - var(--print-reduction, 0pt));
+  line-height: 1.36;
+  padding: 1.5mm 1.5mm;
+  border-bottom: 0.2mm solid var(--print-rule);
+  margin-bottom: 2mm;
+  word-break: keep-all;
+}
+.openingVerse .ovRef { font-weight: 800; color: var(--print-muted); margin-left: 1.1mm; }
+.aOrder { font-size: max(6.5pt, 8.5pt - var(--print-reduction, 0pt)); }
+.aOrder col.c1 { width: 26%; }
+.aOrder col.c2 { width: 48%; }
+.aOrder col.c3 { width: 26%; }
+.aOrder th, .aOrder td { padding: 1.1mm 0.6mm; }
+.aOrder th:last-child { text-align: right; }
+.typeWrap { display: flex; align-items: baseline; }
+.starSlot { display: inline-block; width: 3.4mm; flex-shrink: 0; text-align: left; font-weight: 900; color: var(--pen); }
+.aNews { flex-shrink: 0; }
+.aNews h2 { font-size: 10pt; }
+.aNews .secHead { margin-bottom: 1.1mm; padding-bottom: 0.7mm; }
+.newsList { list-style: none; padding: 0; }
+.newsItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 2mm;
+  padding: 1.55mm 0;
+  border-bottom: 0.18mm solid var(--print-rule);
+}
+.newsItem:last-child { border-bottom: none; padding-bottom: 0; }
+.newsTitle {
+  display: block;
+  font-size: max(6.5pt, 8.8pt - var(--print-reduction, 0pt));
+  font-weight: 800;
+  line-height: 1.24;
+  margin-bottom: 0.35mm;
+}
+.newsBody {
+  font-size: max(6.5pt, 8.6pt - var(--print-reduction, 0pt));
+  color: var(--print-muted);
+  line-height: 1.36;
+  word-break: keep-all;
+  max-width: 107mm;
+}
+.mergedInfoBox {
+  flex-shrink: 0;
+  background: var(--print-sky-soft);
+  padding: 2.5mm 3mm;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+}
+.mibCol {
+  padding: 0 3.2mm;
+  border-right: 0.2mm solid var(--print-rule);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+.mibCol:first-child { padding-left: 0.6mm; }
+.mibCol:last-child { padding-right: 0.6mm; border-right: none; }
+.mibTitle {
+  font-size: max(6.5pt, 7.4pt - var(--print-reduction, 0pt));
+  font-weight: 800;
+  color: var(--print-muted);
+  line-height: 1.2;
+  margin-bottom: 1.1mm;
+  white-space: nowrap;
+}
+.mibDate {
+  font-weight: 600;
+  font-size: max(6.5pt, 6.8pt - var(--print-reduction, 0pt));
+  color: var(--print-muted);
+  margin-left: 0.7mm;
+}
+.mibVal {
+  font-size: max(6.5pt, 8.6pt - var(--print-reduction, 0pt));
+  font-weight: 700;
+  color: var(--pen);
+  line-height: 1.36;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+}
+.mibVal .k { font-weight: 500; color: var(--print-muted); margin-right: 1mm; }
+
+/* 생일과 명단 */
+.bdaySec { width: 100%; flex-shrink: 0; }
+.bdaySec h2 { font-size: 9.8pt; }
+.bdaySec .secHead { width: 100%; margin-bottom: 1.2mm; padding-bottom: 0.7mm; }
+.aCal { width: 100%; margin: 0; }
+.aCal .ncGrid { grid-auto-rows: minmax(11mm, auto); }
+.aCal .ncCell { padding: 0.45mm 0.5mm 0.25mm; }
+.aCal .ncDay { font-size: 6.2pt; margin-bottom: 0.26mm; }
+.aCal .ncNames { gap: 0.14mm; }
+.aCal .ncName { font-size: max(6.5pt, 8.0pt - var(--print-reduction, 0pt)); line-height: 1.05; letter-spacing: -0.04em; }
+.aCal .ncGrade { font-size: 5.2pt; margin-left: 0.08mm; letter-spacing: -0.03em; }
+.aCal .ncTrio { font-size: 6.2pt; line-height: 1.01; letter-spacing: -0.02em; }
+.aCal .ncCompact { font-size: 5.8pt; font-weight: 700; line-height: 1.08; letter-spacing: -0.03em; }
+.rosterSec { flex-shrink: 0; }
+.rosterSec h2 { font-size: 9.8pt; }
+.rosterSec .secHead { margin-bottom: 0.8mm; padding-bottom: 0.6mm; }
+.aRoster col.rc1 { width: 10.4mm; }
+.aRoster col.rc2 { width: 20.7mm; }
+.aRoster col.rc3 { width: 85.9mm; }
+.aRoster th {
+  font-size: max(6.5pt, 6.9pt - var(--print-reduction, 0pt));
+  padding: 0.65mm 0;
+  text-align: left;
+  white-space: nowrap;
+}
+.aRoster th:nth-child(1), .aRoster td.rClass { text-align: left; padding-left: 3.0mm; padding-right: 2.7mm; }
+.aRoster th:nth-child(2), .aRoster td.rTeacher { text-align: left; padding-left: 0; padding-right: 2.7mm; }
+.aRoster th:nth-child(3), .aRoster td.rNames { text-align: left; padding-left: 0; padding-right: 3.0mm; }
+.aRoster td { padding-top: 0.82mm; padding-bottom: 0.82mm; vertical-align: middle; }
+.aRoster .rClass { font-size: max(6.5pt, 7.8pt - var(--print-reduction, 0pt)); }
+.aRoster .classNumber { white-space: nowrap; }
+.aRoster .rTeacher { font-size: max(6.5pt, 6.9pt - var(--print-reduction, 0pt)); word-break: keep-all; letter-spacing: -0.025em; }
+.aRoster .tMain { font-weight: 600; color: var(--pen); }
+.aRoster .tSep { color: var(--print-teacher-dot); font-weight: 400; }
+.aRoster .tSub { font-weight: 400; color: var(--print-muted); }
+.aRoster .rNames { font-size: max(6.5pt, 8.0pt - var(--print-reduction, 0pt)); line-height: 1.3; }
+.aRoster tr.trNewfriend td {
+  background: var(--print-sky-soft);
+  border-top: 0.28mm solid var(--print-friends-rule);
+  border-bottom: 0.35mm solid var(--pen);
+  padding-top: 1.05mm;
+  padding-bottom: 1.05mm;
+  font-size: max(6.5pt, 8.0pt - var(--print-reduction, 0pt));
+  line-height: 1.3;
+}
+.aRoster .nfCellLabel {
+  font-weight: 800;
+  color: var(--pen);
+  text-align: left;
+  padding-left: 3.0mm;
+  padding-right: 2.7mm;
+  word-break: keep-all;
+}
+.aRoster .nfCellNames { font-weight: 700; color: var(--pen); text-align: left; padding-left: 0; padding-right: 3.0mm; }
+
+/* 예물 */
+.offeringBox { flex-shrink: 0; padding: 1.8mm 2.5mm; background: var(--white); }
+.offeringBox h2 { font-size: 9pt; }
+.offeringBox .secHead { margin-bottom: 0.7mm; padding-bottom: 0.55mm; }
+.offRow {
+  display: grid;
+  grid-template-columns: 14.5mm 1fr;
+  column-gap: 2mm;
+  align-items: baseline;
+  padding: 0.65mm 0;
+  border-bottom: 0.16mm solid var(--print-rule);
+  font-size: max(6.5pt, 8.5pt - var(--print-reduction, 0pt));
+  line-height: 1.32;
+}
+.offRow:last-child { border-bottom: none; padding-bottom: 0; }
+.offLabel {
+  font-size: max(6.5pt, 7.6pt - var(--print-reduction, 0pt));
+  font-weight: 800;
+  color: var(--print-muted);
+  white-space: nowrap;
+}
+.offNames { font-weight: 500; word-break: keep-all; color: var(--pen); }
+
+/* 반 8개·학생 66명·예물 한 칸 50명부터 오른쪽 면을, 소식 5개부터 왼쪽 면을 조밀하게 쓴다. */
+.dense .aCal .ncGrid { grid-auto-rows: minmax(9.2mm, auto); }
+.dense .aCal .ncCell { padding: 0.3mm 0.3mm 0.18mm; }
+.dense .aCal .ncDay { font-size: 5.5pt; margin-bottom: 0.18mm; }
+.dense .aCal .ncName { font-size: max(6.5pt, 7.0pt - var(--print-reduction, 0pt)); line-height: 1.02; }
+.dense .aCal .ncGrade { font-size: 4.2pt; }
+.dense .aRoster td { padding-top: 0.48mm; padding-bottom: 0.48mm; }
+.dense .aRoster tr.trNewfriend td { padding-top: 0.7mm; padding-bottom: 0.7mm; font-size: max(6.5pt, 7.5pt - var(--print-reduction, 0pt)); }
+.dense .aRoster .rNames { font-size: max(6.5pt, 7.5pt - var(--print-reduction, 0pt)); line-height: 1.2; }
+.dense .offeringBox { padding: 1.3mm 2.2mm; }
+.dense .offRow { padding: 0.46mm 0; line-height: 1.24; }
+.dense .newsItem { padding: 1.0mm 0; }
+.dense .newsBody { line-height: 1.28; }
+
+/* 두 간격은 같은 비율로 줄인다. 그래도 부족하면 이 면의 본문만 0.25pt씩 줄인다. */
+.tight .vSpacer, .tight .wiSpacer { min-height: 0.7mm; }
+.tight .topRule, .tight .wiHead, .tight .wHead, .tight .openingVerse { margin-bottom: 1mm; }
+.tight .wiBody, .tight .coverFlow { padding-bottom: 1mm; }
+.tight .coverPeopleWrap { gap: 1mm; }
+.tight .newsItem { padding-block: 0.6mm; }
+.tight .newsItem:last-child { padding-bottom: 0; }
+
+@page { size: A4 landscape; margin: 0; }
+@media print {
+  :global(html):has(.layer), :global(body):has(> .layer) {
+    min-height: 0;
+    background: var(--print-pure);
+    color-scheme: light;
+  }
+  :global(body):has(> .layer) > :not(.layer),
+  .layer header, .controls, .caption, .sheet::after { display: none !important; }
+  .layer, .layer > div, .layer main, .layer main > .work, .preview { display: contents; }
+  .frame {
+    width: 297mm;
+    height: 210mm;
+    aspect-ratio: auto;
+    overflow: hidden;
+    box-shadow: none;
+    break-inside: avoid;
+  }
+  .frame:last-child { break-before: page; }
+  .sheet { transform: none; }
+}
