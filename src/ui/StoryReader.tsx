@@ -59,6 +59,7 @@ export function StoryReader({ pages, label, embedded, focusOnOpen, showDraft, ro
 function StoryStage({ pages, embedded, focusOnOpen, showDraft, close }: Omit<ReaderProps, 'label' | 'route'> & { close(): void }) {
   const [position, setPosition] = useState({ key: 'cover', preceding: [] as string[] });
   const [playing, setPlaying] = useState(false);
+  const [more, setMore] = useState(false);
   const [held, setHeld] = useState(false);
   const reduce = useReducedMotion();
   const { setStoryHost } = useToast();
@@ -146,6 +147,20 @@ function StoryStage({ pages, embedded, focusOnOpen, showDraft, close }: Omit<Rea
     moveFocus.current = false;
     return stopMotion;
   }, [page.key, reduce]);
+
+  useLayoutEffect(() => {
+    const el = scroller.current!;
+    const measure = () => setMore(el.scrollHeight - el.scrollTop - el.clientHeight > 2);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    observer.observe(article.current!);
+    el.addEventListener('scroll', measure);
+    return () => {
+      observer.disconnect();
+      el.removeEventListener('scroll', measure);
+    };
+  }, [page.key]);
 
   const handleKey = useEffectEvent((event: KeyboardEvent) => {
     if (event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
@@ -273,6 +288,7 @@ function StoryStage({ pages, embedded, focusOnOpen, showDraft, close }: Omit<Rea
         <button type="button" disabled={!index} onClick={() => turn(-1)} aria-label="이전 장">
           <span aria-hidden="true">←</span> 이전
         </button>
+        {more && <span className={s.more}>아래로 ↓</span>}
         {next ? (
           <button type="button" onClick={() => turn(1)} aria-label="다음 장" aria-describedby={destination}>
             <span id={destination}>{next.title}</span> <span aria-hidden="true">→</span>

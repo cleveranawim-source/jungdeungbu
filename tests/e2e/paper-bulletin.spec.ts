@@ -687,3 +687,22 @@ test('1280 첫 화면에서 미리보기와 저장 줄을 따로 누른다', asy
   await expect(page.locator('[data-story]')).toHaveAttribute('data-story', 'cover');
   expect(await page.locator('aside:has([data-story])').evaluate(el => el.scrollHeight - el.clientHeight)).toBe(0);
 });
+
+test('390 주보의 뒷장은 표와 안내를 먼저 보여 주고 넘칠 때만 아래를 가리킨다', async ({ page }) => {
+  await seedFull();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`#/s/${TOKEN}/bulletin`);
+  for (const key of ['servers', 'attendance', 'info']) {
+    await storyPage(page, key);
+    const art = page.locator('article [data-ink]');
+    await expect(art).toBeVisible();
+    expect((await art.boundingBox())!.height).toBeCloseTo(169, 0);
+  }
+  await expect(page.getByRole('link', { name: '지도 보기' })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('button', { name: /선생님 연락처/ })).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 360, height: 540 });
+  const hint = page.getByText('아래로 ↓');
+  await expect(hint).toBeVisible();
+  await page.locator('article').evaluate(el => el.parentElement!.scrollTo(0, el.scrollHeight));
+  await expect(hint).toHaveCount(0);
+});

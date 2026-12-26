@@ -1,6 +1,7 @@
 .art { flex: 1 0 clamp(180px, 30dvh, 270px); position: relative; }
 .art > span { position: absolute; inset: 0; }
-.banner { height: clamp(150px, 27dvh, 240px); }
+:is([data-page="news"], [data-page="servers"], [data-page="attendance"]) .art,
+.banner { height: clamp(110px, 20dvh, 190px); flex: none; }
 .coverMeta { padding: 0 12px 12px; font-size: var(--text-xs); background: var(--paper); color: var(--muted); text-align: center; }
 .arrival { text-align: center; padding: 0 4% 20px; }
 .arrival :is(strong,h2,h3) {
@@ -59,7 +60,7 @@
 }
 .counts strong { font-size: 32px; }
 .classCounts { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
-.classCounts :is(th,td) { padding: 10px 0; text-align: right; border-bottom: 1px solid var(--line); }
+.classCounts :is(th,td) { padding: 6px 0; text-align: right; border-bottom: 1px solid var(--line); }
 .classCounts th:first-child { text-align: left; }
 .community { flex: 1; background: var(--community-bg); color: var(--community-ink); }
 .communityPart { background: transparent; }
