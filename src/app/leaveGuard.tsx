@@ -38,11 +38,15 @@ export function useLeaveGuard(blocker: LeaveBlocker | null): void {
   }, [api, blocker]);
 }
 
-/** 해시 주소로 옮겨 가되, 붙잡혀 있으면 편집 화면에 먼저 묻는다. */
-export function useGuardedNavigate(): (href: string) => void {
+/** 다른 상위 탭으로 이동이 확정된 경우만 새 화면 위로 간다. 뒤로 가기의 위치 복원은 브라우저에 맡긴다. */
+export function useTabNavigate(): (href: string) => void {
   const api = useContext(Ctx);
   return useCallback((href: string) => {
-    const go = () => { location.hash = href; };
+    const go = () => {
+      history.replaceState({ ...history.state, tabScrollY: window.scrollY }, '');
+      location.hash = href;
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    };
     if (!api?.intercept(go)) go();
   }, [api]);
 }

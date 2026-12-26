@@ -1,6 +1,7 @@
 // 학생 화면: 토큰으로 학생 문서를 한 번 읽고, 뒤에서 익명 세션을 묶고, 탭마다 화면을 그린다.
 import { useCallback, useEffect, type ReactNode } from 'react';
 import { InvalidLink } from '../app/InvalidLink';
+import { useTabNavigate } from '../app/leaveGuard';
 import { studentHref, type StudentTab } from '../app/router';
 import { TabBar, type TabItem } from '../app/TabBar';
 import { useLoader } from '../app/useLoader';
@@ -41,6 +42,7 @@ export function StudentApp({ token, tab, sub }: StudentAppProps) {
     error,
     reload,
   } = useLoader(useCallback(() => getStudent(db, token), [token]));
+  const navigate = useTabNavigate();
   const session = useStudentSession(token, student?.active === true);
   // "이번 주" = 가장 가까운 주일. 날이 바뀌거나 화면이 다시 보일 때만 다시 계산
   const { sunday: sundayId, greeting, sundayLabel, weekday } = useChurchDay();
@@ -99,9 +101,7 @@ export function StudentApp({ token, tab, sub }: StudentAppProps) {
         <TabBar
           items={TABS}
           current={current.key}
-          onChange={(k) => {
-            location.hash = studentHref(token, k);
-          }}
+          onChange={(k) => navigate(studentHref(token, k))}
           label="학생 메뉴"
         />
       }

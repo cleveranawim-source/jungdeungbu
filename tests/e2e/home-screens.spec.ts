@@ -301,3 +301,32 @@ test('360px 첫 화면에서 주보가 가리지 않고 짧은 접기는 되돌�
   await page.keyboard.press('Enter');
   await expect(dialog).toBeVisible();
 });
+
+test('다른 탭을 고르면 맨 위에서 시작하고 탭 초점과 뒤로 가기 위치는 유지한다', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await seed(async db => {
+    await setDoc(doc(db, 'bulletins', sunday), { date: sunday, published: true, sermonTitle: '함께 걷기' });
+    await setDoc(doc(db, 'students', token), { streak: 8, lastPresent: sunday }, { merge: true });
+    await setDoc(doc(db, 'invites', email), { name: '관리자', role: 'admin', classIds: [] });
+  });
+  const y = () => page.evaluate(() => scrollY);
+  await page.goto(`#/s/${token}`);
+  await expect(page.getByRole('link', { name: '이번 주 주보 보기' })).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 180));
+  expect(await y()).toBe(180);
+  await page.getByRole('tab', { name: '홈' }).press('End');
+  const me = page.getByRole('tab', { name: '나' });
+  await expect(me).toHaveAttribute('aria-selected', 'true');
+  await expect(me).toBeFocused();
+  await expect.poll(y).toBe(0);
+  await page.goBack();
+  await expect(page.getByRole('tab', { name: '홈' })).toHaveAttribute('aria-selected', 'true');
+  await expect.poll(y).toBe(180);
+  await loginAsEmu(page, email, '관리자');
+  await page.getByRole('tab', { name: '관리' }).click();
+  await page.getByRole('button', { name: '로그아웃' }).scrollIntoViewIfNeeded();
+  expect(await y()).toBeGreaterThan(0);
+  await page.getByRole('tab', { name: '홈' }).click();
+  await expect(page.getByRole('tab', { name: '홈' })).toHaveAttribute('aria-selected', 'true');
+  await expect.poll(y).toBe(0);
+});

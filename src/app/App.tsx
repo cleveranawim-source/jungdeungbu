@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { StudentApp } from '../student/StudentApp';
 import { TeacherApp } from '../teacher/TeacherApp';
 import { InvalidLink } from './InvalidLink';
@@ -17,6 +17,26 @@ function useRoute(): Route {
     window.addEventListener('hashchange', onChange);
     return () => window.removeEventListener('hashchange', onChange);
   }, []);
+  // 탭을 떠날 때의 높이는 자료가 늦게 도착하면 브라우저가 복원할 수 없어서 한 번 더 맞춘다.
+  useLayoutEffect(() => {
+    const y = history.state?.tabScrollY;
+    if (typeof y !== 'number') return;
+    const rest = { ...history.state };
+    delete rest.tabScrollY;
+    history.replaceState(rest, '');
+    if (!y) return;
+    const observer = new ResizeObserver(() => {
+      window.scrollTo({ top: y, behavior: 'instant' });
+      if (window.scrollY >= y - 1) stop();
+    });
+    const controller = new AbortController();
+    const stop = () => { observer.disconnect(); controller.abort(); };
+    observer.observe(document.body);
+    for (const event of ['wheel', 'touchstart', 'keydown', 'pointerdown']) {
+      window.addEventListener(event, stop, { signal: controller.signal });
+    }
+    return stop;
+  }, [route]);
   return route;
 }
 
