@@ -33,7 +33,7 @@ test('반 순서·활성·출석·교사와 대기 초대만 반영하고 식별
   );
   expect(result.roster).toEqual([
     { name: '1-1', teachers: [], students: [] },
-    { name: '1-2', teachers: ['강별', '윤솔'], students: [{ name: '고하늘', present: false }, { name: '도나비', present: true }] },
+    { name: '1-2', teachers: ['강별', '윤솔'], students: [{ name: '도나비', present: true }, { name: '고하늘', present: false }] },
   ]);
   expect(result.calendar.cells[13]?.names).toEqual([{ day: 9, name: '도나비', grade: '1-2' }]);
   expect(JSON.stringify(result)).not.toMatch(/secret|example\.com/);

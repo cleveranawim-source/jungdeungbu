@@ -94,8 +94,10 @@ export function community(
     name: c.name,
     teachers: staff.filter((t) => t.classIds.includes(c.id))
       .map((t) => t.name).sort((a, b) => a.localeCompare(b, 'ko')),
+    // 승인된 시안대로 지난주 출석한 학생(진한 글씨)을 먼저, 그다음 나머지를 가나다순으로 둔다.
     students: active.filter((s) => s.classId === c.id)
-      .map((s) => ({ name: s.name, present: present.get(s.id) === true })),
+      .map((s) => ({ name: s.name, present: present.get(s.id) === true }))
+      .sort((a, b) => Number(b.present) - Number(a.present)),
   }));
   return { roster, calendar: birthdayCalendar(date, birthdays), count: active.length };
 }
