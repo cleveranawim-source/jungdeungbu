@@ -38,7 +38,11 @@ export interface ChurchInfo {
   place: { name: string; address: string; mapUrl: string };
   churchPhone: string;
 }
-export interface MemberInfo { servants: { role: string; names: string }[]; contacts: { label: string; phone: string }[] }
+export type ServantGroup = 'people' | 'teams';
+export interface MemberInfo {
+  servants: { role: string; names: string; group?: ServantGroup }[];
+  contacts: { label: string; phone: string }[];
+}
 export interface Sermon { date: string; title: string; scripture: string; summary: string; body: string; questions: string[] }
 export interface Announcement { title: string; body: string; startDate: string; endDate: string; pinned: boolean; createdAt: Timestamp }
 export interface Prayer { authorUid: string; studentName: string; text: string; createdAt: Timestamp; classId?: string }

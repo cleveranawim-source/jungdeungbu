@@ -1,5 +1,6 @@
 import { parseLines, safeHttpUrl } from '../lib/bulletin';
-import type { ChurchInfo, MemberInfo } from '../types';
+import { groupServants } from '../lib/servants';
+import type { ChurchInfo, MemberInfo, ServantGroup } from '../types';
 import { fromPairs, toPairs, type Pair } from './PairRows';
 
 export const MAP_ERROR = 'https:// 로 시작하는 주소를 붙여 넣어 주세요';
@@ -10,7 +11,8 @@ export interface Form {
   subtitle: string;
   verse: string;
   ref: string;
-  servants: Pair[];
+  people: Pair[];
+  teams: Pair[];
   etiquette: string;
   placeName: string;
   address: string;
@@ -21,17 +23,28 @@ export interface Form {
 
 // ---------- 폼 ↔ 저장값 ----------
 
+// 위 표의 한 줄 입력 칸으로 옮길 때 줄바꿈 양쪽의 이름이 붙지 않게 한다.
+const singleLine = (text: string) => text.split(/[\r\n]+/).map((line) => line.trim()).filter(Boolean).join(' · ');
+
+export function moveServant(form: Form, from: ServantGroup, index: number): Form {
+  const to = from === 'people' ? 'teams' : 'people';
+  const row = form[from][index];
+  return {
+    ...form,
+    [from]: form[from].filter((_, i) => i !== index),
+    [to]: [...form[to], to === 'people' ? { ...row, b: singleLine(row.b) } : row],
+  };
+}
+
 export function fromSaved(church: ChurchInfo, members: MemberInfo | null): Form {
+  const { people, teams } = groupServants(members?.servants ?? []);
   return {
     title: church.motto.title,
     subtitle: church.motto.subtitle,
     verse: church.motto.verse,
     ref: church.motto.ref,
-    servants: toPairs(
-      members?.servants ?? [],
-      (x) => x.role,
-      (x) => x.names,
-    ),
+    people: toPairs(people, (x) => x.role, (x) => singleLine(x.names)),
+    teams: toPairs(teams, (x) => x.role, (x) => x.names),
     etiquette: church.etiquette.join('\n'),
     placeName: church.place.name,
     address: church.place.address,
@@ -68,7 +81,10 @@ export function readForm(f: Form): {
       churchPhone: f.churchPhone.trim(),
     },
     members: {
-      servants: fromPairs(f.servants).map((p) => ({ role: p.a, names: p.b })),
+      servants: [
+        ...fromPairs(f.people).map((p) => ({ role: p.a, names: p.b, group: 'people' as const })),
+        ...fromPairs(f.teams).map((p) => ({ role: p.a, names: p.b, group: 'teams' as const })),
+      ],
       contacts: fromPairs(f.contacts).map((p) => ({ label: p.a, phone: p.b })),
     },
     mapInvalid: mapUrl !== '' && safeHttpUrl(mapUrl) === null,
