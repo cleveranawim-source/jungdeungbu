@@ -63,7 +63,7 @@ export function TeacherPrayerTab({ teacher }: TeacherTabProps) {
   const klass = classes.data.find((c) => c.id === current)!;
   return (
     <>
-      <div className={s.water}><InkArt scene="cover" /></div>
+      <div className={s.water}><InkArt scene="prayer" /></div>
       <div className={layout.workspace}>
         <ClassPicker classes={classes.data} value={current} onChange={choose} />
         <ClassPrayers key={current} classId={current} className={klass.name} />

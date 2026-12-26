@@ -16,7 +16,7 @@
   object-fit: contain;
 }
 .art[data-ink="word"] { background-color: var(--mint); }
-.art[data-ink="news"] { background-color: var(--lemon); }
+.art[data-ink="news"], .art[data-ink="welcome"] { background-color: var(--lemon); }
 .art[data-ink="cover"] img { rotate: -3deg; }
 .art[data-ink="word"] img { rotate: -2deg; }
 .art[data-ink="home"] :is(img, svg) { rotate: -1deg; }

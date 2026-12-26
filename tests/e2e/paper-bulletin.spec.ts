@@ -695,10 +695,11 @@ test('390 주보의 뒷장은 표와 안내를 먼저 보여 주고 넘칠 때�
   await seedFull();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`#/s/${TOKEN}/bulletin`);
-  for (const key of ['servers', 'attendance', 'info']) {
+  for (const [key, scene] of [['servers', 'guide'], ['attendance', 'home'], ['people', 'welcome'], ['info', 'guide']]) {
     await storyPage(page, key);
     const art = page.locator('article [data-ink]');
     await expect(art).toBeVisible();
+    await expect(art).toHaveAttribute('data-ink', scene);
     expect((await art.boundingBox())!.height).toBeCloseTo(169, 0);
   }
   await expect(page.getByRole('link', { name: '지도 보기' })).toBeInViewport({ ratio: 1 });
