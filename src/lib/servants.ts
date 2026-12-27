@@ -14,3 +14,21 @@ export function groupServants(rows: MemberInfo['servants']) {
   }
   return groups;
 }
+
+/**
+ * 두 칸으로 접는 「직책 — 이름」 목록에서 한 줄을 다 쓸 줄을 고른다: 긴 줄은 그대로,
+ * 그리고 짧은 줄이 홀수로 이어지면 그 마지막 줄도(옆 칸이 비어 밑줄이 반만 그어지지 않게).
+ */
+export function wideRows(long: readonly boolean[]): boolean[] {
+  const wide = [...long];
+  let run = 0;
+  for (let i = 0; i <= wide.length; i++) {
+    if (i < wide.length && !wide[i]) {
+      run++;
+      continue;
+    }
+    if (run % 2 === 1) wide[i - 1] = true;
+    run = 0;
+  }
+  return wide;
+}

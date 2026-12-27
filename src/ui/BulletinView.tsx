@@ -5,7 +5,7 @@ import type {
 import { classLabel, peopleLabel } from '../lib/bulletinDisplay';
 import { displayOrder, hasOfferingNames, OFFERING_KINDS, safeHttpUrl } from '../lib/bulletin';
 import { formatBirthday, formatMonthDay, shiftDateId } from '../lib/dates';
-import { groupServants } from '../lib/servants';
+import { groupServants, wideRows } from '../lib/servants';
 import { SELF_CHECK, WORSHIP_TIME } from '../lib/worshipGuide';
 import { AnnouncementList } from './AnnouncementList';
 import { InkArt } from './InkArt';
@@ -138,6 +138,11 @@ export function BulletinView({
     ...(memberInfo?.contacts ?? []).filter((c) => c && (c.label || c.phone)),
   ];
   const { people: servants, teams } = groupServants(memberInfo?.servants ?? []);
+  // 이름이 여럿이거나 긴 줄(교사, 팀장 둘 등)은 두 칸을 모두 쓰고, 한 사람인 줄은 둘씩 나란히 접는다
+  const many = (names: string) => /[,·/]/.test(names);
+  const servantWide = wideRows(servants.map((x) => x.names.length > 9 || many(x.names) || x.role.length > 3 || x.role === '교사'));
+  const teamLong = teams.map((x) => x.names.length > 6 || many(x.names) || x.role.length > 4);
+  const teamWide = wideRows(teamLong);
   const [worshipOrg, worshipTime] = WORSHIP_TIME.split(' · ');
   const mapUrl = church ? safeHttpUrl(church.place.mapUrl) : null;
   const hasPlace = Boolean(church && (church.place.name || church.place.address || mapUrl));
@@ -474,14 +479,13 @@ export function BulletinView({
       {servants.length > 0 && (
         <section className={s.part} data-part="servants" aria-labelledby={id('servants')}>
           <Sub id={id('servants')} className={s.subtitle}>섬기는 분들</Sub>
-          <dl className={`${s.pairs} ${s.twoUp}`}>
+          <dl className={`${s.pairs} ${s.twoUp} ${s.roles}`}>
             {servants.map((x, i) => {
               const names = x.role === '교사' ? peopleLabel(x.names) : x.names;
-              // 이름이 여럿인 줄(교사 등)은 두 칸을 모두 쓴다
               // 여러 이름은 이름 단위로만 줄을 바꾼다(가운뎃점이 줄 끝이나 줄 머리에 혼자 남지 않게)
               const run = names.split(' · ');
               return (
-                <div key={i} data-wide={names.length > 9 || undefined}>
+                <div key={i} data-wide={servantWide[i] || undefined}>
                   <dt>{x.role}</dt>
                   <dd className={run.length > 2 ? s.nameRun : undefined}>
                     {run.length > 2 ? run.map((name, j) => <span key={j}>{name}{j < run.length - 1 && ', '}</span>) : names}
@@ -495,9 +499,10 @@ export function BulletinView({
       {teams.length > 0 && (
         <section className={s.part} data-part="teams" aria-labelledby={id('teams')}>
           <Sub id={id('teams')} className={s.subtitle}>학생임원 및 팀장</Sub>
-          <dl className={s.pairs}>
+          <dl className={`${s.pairs} ${s.twoUp} ${s.roles} ${s.teams}`}>
             {teams.map((x, i) => (
-              <div key={i}>
+              // long = 이름이 여럿인 줄(직책 칸을 넓힌다), odd = 짝이 없어 한 줄을 다 쓰는 줄(위 줄들과 이름 자리를 맞춘다)
+              <div key={i} data-wide={teamWide[i] ? (teamLong[i] ? 'long' : 'odd') : undefined}>
                 <dt>{x.role}</dt>
                 <dd>{x.names}</dd>
               </div>

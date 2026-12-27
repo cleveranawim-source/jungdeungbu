@@ -157,6 +157,12 @@
 .twoUp { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--sheet-pad); border-top: 2px solid; }
 .twoUp div:first-child { border-top: 0; }
 .twoUp div[data-wide] { grid-column: 1 / -1; }
+/* 직책 — 이름: 이름을 오른쪽 끝으로 밀지 않고 직책 바로 옆에 붙인다. 직책 칸의 폭을 맞춰 이름이 한 줄로 선다. */
+.roles div { justify-content: flex-start; gap: 10px; }
+.roles dt { min-width: var(--role-w, 2.3em); }
+.roles dd { flex: 1; text-align: left; }
+.teams { --role-w: 3.3em; }
+.teams div[data-wide="long"] { --role-w: 4.3em; }
 .tally { font-family: var(--font-body); font-variant-numeric: tabular-nums; }
 .tally strong { font-size: 1.25em; }
 
