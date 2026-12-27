@@ -27,6 +27,8 @@ import s from './PrayerInbox.module.css';
 interface Row {
   key: string;
   name: string;
+  /** 이름을 적어 보냈는지(안 적었으면 「이름 없이」를 흐리게) */
+  named: boolean;
   /** 예전 글에만: 어느 반의 어떤 글이었는지 */
   from?: string;
   text: string;
@@ -41,6 +43,7 @@ async function loadInbox(): Promise<Row[]> {
   return list.map((p) => ({
     key: p.id,
     name: p.name || '이름 없이',
+    named: p.name !== '',
     text: p.text,
     at: p.createdAt.toDate(),
     remove: () => deleteInboxPrayer(db, p.id),
@@ -55,6 +58,7 @@ async function loadOld(): Promise<Row[]> {
     Promise.all(classes.map(async (c) => (await listClassPrayers(db, c.id)).map((p): Row => ({
       key: `c:${c.id}:${p.id}`,
       name: p.studentName,
+      named: true,
       from: `${c.name} · 반에 나눈 글`,
       text: p.text,
       at: p.createdAt.toDate(),
@@ -67,6 +71,7 @@ async function loadOld(): Promise<Row[]> {
     ...privates.map((p): Row => ({
       key: `p:${p.id}`,
       name: p.studentName,
+      named: true,
       from: `${className(p.classId)} · 선생님께만 보낸 글`,
       text: p.text,
       at: p.createdAt.toDate(),
@@ -96,7 +101,7 @@ export function PrayerInbox({ myUid, myName }: { myUid: string; myName: string }
         <div className={s.claim}>
           <ConfirmAction
             label="내가 읽을게요"
-            icon="prayer"
+            tone="action"
             confirmLabel={`${myName} 계정으로 정하기`}
             message="앞으로 기도 제목은 이 계정으로만 읽을 수 있어요. 한 번 정하면 이 화면에서는 바꿀 수 없어요."
             onConfirm={async () => {
@@ -125,10 +130,7 @@ function Inbox() {
   const [oldOpen, setOldOpen] = useState(false);
   return (
     <div className={s.stack}>
-      <p className={s.only} role="note">
-        <Icon name="prayer" size={20} />
-        <span>이 화면은 이 계정에서만 열려요. 다른 관리자에게는 보이지 않아요.</span>
-      </p>
+      <p className={s.only} role="note">이 화면은 이 계정에서만 열려요. 다른 관리자에게는 보이지 않아요.</p>
       <Card title="보내온 기도 제목" tone="work">
         {inbox.data === undefined ? (
           inbox.error ? <LoadError error={inbox.error} onRetry={inbox.reload} /> : <Loading />
@@ -165,13 +167,12 @@ function Rows({ rows, empty, label, onChanged }: { rows: Row[]; empty: string; l
     <ul className={s.list} aria-label={label}>
       {rows.map((p, index) => (
         <li key={p.key} className={s.item}>
-          <p className={s.who}>
-            <span className={s.name}>{p.name}</span>
-            <span className={s.when}>{formatMonthDay(toDateId(p.at))}</span>
-          </p>
-          {p.from && <p className={s.from}>{p.from}</p>}
-          <p className={s.text}>{p.text}</p>
-          <div className={s.actions}>
+          <div className={s.who}>
+            <p className={s.by}>
+              <span className={p.named ? s.name : s.nameless}>{p.name}</span>
+              <span className={s.when}>{formatMonthDay(toDateId(p.at))}</span>
+            </p>
+            <div className={s.actions}>
             <ConfirmAction
               quiet
               label="삭제"
@@ -184,7 +185,10 @@ function Rows({ rows, empty, label, onChanged }: { rows: Row[]; empty: string; l
                 await onChanged();
               }}
             />
+            </div>
           </div>
+          {p.from && <p className={s.from}>{p.from}</p>}
+          <p className={s.text}>{p.text}</p>
         </li>
       ))}
     </ul>

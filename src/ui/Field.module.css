@@ -15,7 +15,8 @@
   transition: border-color var(--dur-fast) var(--ease-out);
 }
 .control::placeholder { color: var(--muted); opacity: 1; }
-.control:focus-visible { outline-offset: 1px; border-color: var(--focus); }
+.control:focus-visible { outline-offset: 1px; outline-color: var(--focus-field); border-color: var(--focus-field); }
+.control[aria-invalid='true']:focus-visible { outline-color: var(--focus); border-color: var(--focus); }
 .control[aria-invalid='true'] { border-color: var(--danger); }
 textarea.control { line-height: var(--leading-body); }
 

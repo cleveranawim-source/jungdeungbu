@@ -71,14 +71,12 @@ test('관리자가 안내를 저장하면 학생 주보 탭에 보인다', async
   await storyPage(student, 'info');
   const card = student.locator('section').filter({ has: student.getByRole('heading', { name: '중등부 안내' }) });
   await expect(card.getByText('함께 지어져 가는 우리')).toHaveCount(0);
-  await card.getByRole('button', { name: /섬기는 분들/ }).click();
   await expect(card.getByText('담당', { exact: true })).toBeVisible();
   await expect(card.getByText('고하람 목사', { exact: true })).toBeVisible();
   await card.getByRole('button', { name: /예배 에티켓/ }).click();
   await expect(card.getByText('예배시작은 9:30이며, 9:15부터 찬양이 시작됩니다.')).toBeVisible();
   await expect(card.getByText('휴대폰은 무음으로 해요.')).toBeVisible();
   await expect(card.getByRole('region', { name: '오시는 길' }).getByRole('link', { name: '010-0000-0000' })).toBeVisible();
-  await card.getByRole('button', { name: /선생님 연락처/ }).click();
   await expect(card.locator('dl > div').filter({ hasText: '고하람 목사님' }).getByRole('link', { name: '010-0000-0000' })).toBeVisible();
 
   // 새로고침해도 값이 남는다
@@ -503,7 +501,6 @@ test('옛 안내를 두 표로 편집해 종이 주보와 학생 안내에 같�
   await expect(page.getByRole('dialog').getByRole('region', { name: '앞표지', exact: true })).toContainText(table);
   const { page: student } = await openVisitor(browser, '#/');
   await storyPage(student, 'info');
-  await student.getByRole('button', { name: /섬기는 분들/ }).click();
   await expect(student.locator('#church-info dl').first()).toContainText(/홍솔빛.*정구름.*송가람.*최나래/);
 });
 

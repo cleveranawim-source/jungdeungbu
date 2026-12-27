@@ -4,22 +4,26 @@
   gap: var(--space-4);
 }
 .hint {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
   color: var(--muted);
   font-size: var(--text-sm);
 }
-.hint > svg { flex-shrink: 0; margin-top: 2px; color: var(--accent-text); }
-.hint b { color: var(--ink); font-weight: var(--weight-bold); }
+.hint b { color: var(--ink); font-weight: var(--weight-bold); background-image: var(--highlight); padding-inline: 2px; }
+/* 마음을 적는 칸: 한 줄 메모칸처럼 보이지 않게 넉넉히 연다(글이 길어지면 스스로 자란다) */
+textarea.letter { min-height: calc(4lh + var(--space-5)); }
 .sent {
   display: grid;
   justify-items: start;
   gap: var(--space-3);
   padding: 22px max(20px, calc((100% - 660px) / 2)) 28px;
 }
-.sent > svg { color: var(--accent-text); }
-.sent h3 { font-size: var(--text-xl); }
+/* 보낸 뒤: 기울어진 형광 딱지와 형광펜 밑줄 — 접수증처럼 보이지 않게 */
+.stamp {
+  display: grid; place-items: center; width: 48px; height: 48px;
+  background: var(--marker); color: var(--pen); box-shadow: 2px 2px var(--pen);
+  rotate: -4deg;
+}
+.sent h3 { font-size: var(--text-xl); letter-spacing: -.03em; }
+.sent h3 > span { background-image: var(--highlight); padding-inline: 4px; }
 .sent p { color: var(--muted); margin-bottom: var(--space-2); }
 .fields {
   margin: 0;
@@ -54,6 +58,6 @@
 .layout { display: block; background: var(--card); }
 .clearing { border-radius: 0; }
 .grove { display: grid; grid-template-columns: 1fr; }
-.grove h2 { padding: 4px max(20px, calc((100% - 660px) / 2)) 16px; }
+.grove h2 { padding: 12px max(20px, calc((100% - 660px) / 2)) 14px; }
 .groveArt { background: var(--sky); height: clamp(115px,18dvh,190px); }
 .form { padding: 22px max(20px, calc((100% - 660px) / 2)); }

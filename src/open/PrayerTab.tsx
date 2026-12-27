@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { describeError, useToast } from '../app/Toast';
 import { PRAYER_NAME_MAX, PRAYER_TEXT_MAX, sendPrayer } from '../data/prayers';
-import { db } from '../lib/firebase';
+import { postboxDb } from '../lib/firebase';
 import { Button } from '../ui/Button';
 import { Field, TextArea } from '../ui/Field';
 import { Icon } from '../ui/icons';
@@ -29,7 +29,8 @@ export function PrayerTab() {
     }
     setBusy(true);
     try {
-      await trackWrite(sendPrayer(db, { name, text: body }));
+      // 기기에 남기지 않는 통로로 보낸다(오프라인이면 다시 이어질 때까지 이 화면에서 기다린다)
+      await trackWrite(sendPrayer(postboxDb(), { name, text: body }));
       setText('');
       setSent(true);
     } catch (err) {
@@ -48,8 +49,8 @@ export function PrayerTab() {
         </header>
         {sent ? (
           <div className={s.sent} role="status">
-            <Icon name="check" size={24} />
-            <h3>목사님께 전했어요</h3>
+            <span className={s.stamp} aria-hidden="true"><Icon name="check" size={26} /></span>
+            <h3><span>목사님께 전했어요</span></h3>
             <p>보낸 글은 목사님만 읽고, 이 화면에는 다시 나오지 않아요.</p>
             <Button variant="secondary" onClick={() => setSent(false)}>
               하나 더 보내기
@@ -58,8 +59,7 @@ export function PrayerTab() {
         ) : (
           <form className={s.form} onSubmit={submit} noValidate>
             <p className={s.hint}>
-              <Icon name="prayer" size={18} />
-              <span>여기 적은 글은 <b>목사님만</b> 읽어요. 다른 사람에게는 보이지 않아요.</span>
+              여기 적은 글은 <b>목사님만</b> 읽어요. 다른 사람에게는 보이지 않아요.
             </p>
             <fieldset className={s.fields} disabled={busy}>
               <TextArea
@@ -68,7 +68,7 @@ export function PrayerTab() {
                 value={text}
                 maxLength={PRAYER_TEXT_MAX}
                 showCount
-                rows={5}
+                className={s.letter}
                 error={fieldError}
                 hint={`${PRAYER_TEXT_MAX}자까지 쓸 수 있어요`}
                 onChange={(e) => {
@@ -86,7 +86,7 @@ export function PrayerTab() {
                 onChange={(e) => setName(e.target.value)}
               />
             </fieldset>
-            <Button type="submit" block busy={busy} icon={<Icon name="prayer" size={20} />}>
+            <Button type="submit" block busy={busy}>
               목사님께 보내기
             </Button>
           </form>

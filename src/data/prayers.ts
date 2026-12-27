@@ -20,6 +20,7 @@ export const PRAYER_TEXT_MAX = 500;
 
 /**
  * 누구나(로그인 없이). 기도함에 한 건 넣는다. 보낸 사람도 다시 읽지 못한다(읽기는 기도 읽는 사람만).
+ * 앱에서는 기기에 캐시를 남기지 않는 통로(lib/firebase 의 postboxDb)로 부른다.
  * 이름은 비워도 된다.
  */
 export async function sendPrayer(db: Firestore, p: { name: string; text: string }): Promise<void> {

@@ -154,12 +154,10 @@ test('학생 첫 화면: 누르지 않고 종이 주보 순서대로 한 장에 
   await expect(verse).toBeHidden();
   await info.getByRole('button', { name: /올해 표어 말씀/ }).click();
   await expect(verse).toBeVisible();
-  await page.getByRole('button', { name: /섬기는 분들/ }).click();
   await expect(page.getByText('담당', { exact: true })).toBeVisible();
   await expect(page.getByText('고하람 목사', { exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: '지도 보기' })).toHaveAttribute('href', 'https://example.com/map');
   await expect(page.getByRole('link', { name: /02-000-0000/ })).toHaveAttribute('href', 'tel:020000000');
-  await page.getByRole('button', { name: /선생님 연락처/ }).click();
   await expect(page.getByRole('link', { name: /010-0000-0000/ })).toBeVisible();
 });
 
@@ -185,7 +183,6 @@ test('로그인 서버에 닿지 못하는 기기에서도 주보 한 장이 모
     await expect(page.getByText('윤새봄')).toBeVisible();
     await storyPage(page, 'info');
     await expect(page.getByText(/02-000-0000/)).toBeVisible();
-    await page.getByRole('button', { name: /선생님 연락처/ }).click();
     await expect(page.getByText(/010-0000-0000/)).toBeVisible();
     // 오류 카드 없음, 인증 서버를 부르지도 않는다
     await expect(page.getByText('불러오지 못했어요')).toHaveCount(0);
@@ -212,7 +209,6 @@ test('관리자 첫 화면에서도 같은 주보가 보인다', async ({ page }
   await expect(page.getByRole('heading', { name: '새 친구' })).toBeVisible();
   await expect(page.getByText('윤새봄')).toBeVisible();
   await storyPage(page, 'info');
-  await page.getByRole('button', { name: /선생님 연락처/ }).click();
   await expect(page.getByText(/010-0000-0000/)).toBeVisible();
 });
 

@@ -6,10 +6,12 @@ import {
   clearIndexedDbPersistence,
   connectFirestoreEmulator,
   initializeFirestore,
+  memoryLocalCache,
   persistentLocalCache,
   persistentMultipleTabManager,
   terminate,
   waitForPendingWrites,
+  type Firestore,
 } from 'firebase/firestore';
 import { clearDeviceData } from './deviceData';
 import { USING_EMULATOR } from './env';
@@ -40,6 +42,22 @@ export const db = initializeFirestore(app, {
 if (USING_EMULATOR) {
   connectFirestoreEmulator(db, '127.0.0.1', 8080);
   connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+}
+
+let postbox: Firestore | undefined;
+
+/**
+ * 기도 제목 보내기 전용 통로. 보낸 글이 이 기기에 남지 않게, 디스크 캐시(IndexedDB) 없이 메모리만 쓰는
+ * 따로 연 Firestore 다. 기본 db 로 보내면 SDK 가 방금 쓴 문서(이름·글)를 오프라인 캐시에 넣어 두어서,
+ * 같은 기기를 쓰는 다음 사람이 꺼내 볼 수 있다. 로그인 정보도 따라오지 않는다(누가 보냈는지 계정으로 남지 않음).
+ * 기도 탭을 연 사람만 쓰므로 처음 보낼 때 만든다.
+ */
+export function postboxDb(): Firestore {
+  if (!postbox) {
+    postbox = initializeFirestore(initializeApp(app.options, 'postbox'), { localCache: memoryLocalCache() });
+    if (USING_EMULATOR) connectFirestoreEmulator(postbox, '127.0.0.1', 8080);
+  }
+  return postbox;
 }
 
 /**

@@ -298,21 +298,22 @@ function NotInvited({ email, onSignOut }: { email: string; onSignOut: SignOut })
 /** 예전에 초대받은 반 선생님 계정. 권한은 없고, 주보는 로그인 없이 본다. */
 function ViewOnly({ onSignOut }: { onSignOut: SignOut }) {
   return (
-    <Screen title="관리자 로그인">
-      <EmptyState
-        icon="bulletin"
-        title="이제 로그인하지 않아도 돼요"
-        action={
+    <Screen title="로그인 안내" layout="reading">
+      <div className={s.loginLayout}>
+        <section className={s.loginPage}>
+          <h2>이제 로그인하지 않아도 돼요</h2>
+          <InkArt scene="teacher" />
+          <p>주보와 중등부 소식은 누구나 바로 볼 수 있게 바뀌었어요. 출석과 주보 작성은 관리자 몇 분이 맡아요.</p>
+        </section>
+        <div className={s.loginActions}>
+          <LinkButton href={openHref()} size="lg" block icon={<Icon name="bulletin" />}>
+            주보 보기
+          </LinkButton>
           <div className={s.row}>
-            <LinkButton href={openHref()} size="sm" icon={<Icon name="bulletin" size={18} />}>
-              주보 보기
-            </LinkButton>
             <SignOutButton onSignOut={onSignOut} variant="ghost" />
           </div>
-        }
-      >
-        주보와 중등부 소식은 누구나 바로 볼 수 있게 바뀌었어요. 출석과 주보 작성은 관리자 몇 분이 맡아요.
-      </EmptyState>
+        </div>
+      </div>
     </Screen>
   );
 }

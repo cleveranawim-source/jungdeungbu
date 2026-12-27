@@ -60,8 +60,9 @@ test('처음 온 사람이 주소만 열면 누르지 않고 주보 한 장을 �
   await expect(people).toContainText('서다온');
   await expect(people).toContainText('윤가온');
   const info = await storyPage(page, 'info');
-  await expect(info).toContainText('고하늘');
-  await expect(info).toContainText('010-0000-0000');
+  // 접어 두지 않는다: 누르지 않아도 이름과 번호가 보인다
+  await expect(info.getByText('고하늘').first()).toBeVisible();
+  await expect(info.getByText('010-0000-0000').first()).toBeVisible();
   // 반별 출석은 숫자뿐이고, 반 학생 명단·반 문서 ID·예전 토큰은 어디에도 없다
   await expect(await storyPage(page, 'attendance')).toContainText('1반');
   const html = await page.locator('html').innerHTML();
@@ -128,6 +129,30 @@ test('누구나 기도 제목을 보내고, 보낸 글은 화면에 다시 나�
 
   await send(page, '할머니가 빨리 나으시게', '가온');
   await expect(page.getByText('할머니가 빨리 나으시게')).toHaveCount(0);
+  // 이 기기의 브라우저 저장소에도 남지 않는다(같은 기기를 쓰는 다음 사람이 꺼내 볼 수 없게)
+  const left = await page.evaluate(async (needle) => {
+    const hits: string[] = [];
+    for (const info of await indexedDB.databases()) {
+      if (!info.name) continue;
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const open = indexedDB.open(info.name!);
+        open.onsuccess = () => resolve(open.result);
+        open.onerror = () => reject(open.error);
+      });
+      for (const store of Array.from(db.objectStoreNames)) {
+        const rows = await new Promise<unknown[]>((resolve, reject) => {
+          const all = db.transaction(store).objectStore(store).getAll();
+          all.onsuccess = () => resolve(all.result);
+          all.onerror = () => reject(all.error);
+        });
+        if (JSON.stringify(rows).includes(needle)) hits.push(`${info.name}/${store}`);
+      }
+      db.close();
+    }
+    const local = Object.keys(localStorage).filter((k) => (localStorage.getItem(k) ?? '').includes(needle));
+    return [...hits, ...local];
+  }, '할머니가 빨리 나으시게');
+  expect(left).toEqual([]);
   await expect(page.getByText('이 화면에는 다시 나오지 않아요', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: '하나 더 보내기' }).click();
   await expect(page.getByLabel('기도 제목')).toHaveValue('');

@@ -61,6 +61,8 @@
   /* 밤에도 밝은 그림 종이는 같은 초점색을 쓴다. */
   --focus-art: #9A1841;
   --focus: var(--focus-art);
+  /* 입력칸 초점: 낮에는 오류색(--danger)과 같아 보이지 않게 강조색으로 */
+  --focus-field: var(--accent);
   --cover-bg: var(--bg);
   --cover-ink: var(--ink);
   --cover-muted: var(--muted);
@@ -160,6 +162,7 @@
   --danger-soft: #4A3033;
   --danger-ink: #321B20;
   --focus: #FAFF79;
+  --focus-field: #FAFF79;
   --section-soft: #343938;
   --community-bg: #3B3E2C;
   --grid-line: #FFFFFF10;
