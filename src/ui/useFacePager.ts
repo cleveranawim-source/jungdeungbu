@@ -21,7 +21,8 @@ export function useFacePager({
   pager: RefObject<HTMLDivElement | null>;
   index: number;
   height: number | undefined;
-  go(index: number): void;
+  /** focus: 면 안의 단추로 넘길 때 — 넘긴 뒤 새 면의 제목([data-face-title])으로 초점을 옮긴다 */
+  go(index: number, focus?: boolean): void;
 } {
   const pager = useRef<HTMLDivElement>(null);
   const start = Math.min(count - 1, Math.max(0, initial));
@@ -31,6 +32,8 @@ export function useFacePager({
   const current = useRef(start);
   // 폭이 바뀐 뒤 이 시각까지는 스크롤을 「넘김」으로 읽지 않는다
   const settleUntil = useRef(0);
+  // 면 안의 단추로 넘기면 그 단추가 든 면이 inert 가 되어 초점을 잃는다: 넘긴 뒤 초점을 둘 면
+  const focusFace = useRef<number | null>(null);
   const notify = useRef(onChange);
   useEffect(() => {
     notify.current = onChange;
@@ -104,11 +107,19 @@ export function useFacePager({
     return () => watch.disconnect();
   }, [index, enabled]);
 
+  // 새 면이 그려진 뒤(inert 가 풀린 뒤) 그 면의 제목으로 초점을 옮긴다. 자리는 넘김이 맞추므로 스크롤하지 않는다.
+  useEffect(() => {
+    if (focusFace.current !== index) return;
+    focusFace.current = null;
+    pager.current?.children[index]?.querySelector<HTMLElement>('[data-face-title]')?.focus({ preventScroll: true });
+  }, [index]);
+
   const go = useCallback(
-    (next: number) => {
+    (next: number, focus = false) => {
       const el = pager.current;
       if (!el) return;
       const target = Math.min(count - 1, Math.max(0, next));
+      focusFace.current = focus && target !== current.current ? target : null;
       settleUntil.current = 0; // 단추로 넘기는 것은 언제나 넘김이다
       el.scrollTo({ left: target * el.clientWidth, behavior: reduced ? 'auto' : 'smooth' });
     },

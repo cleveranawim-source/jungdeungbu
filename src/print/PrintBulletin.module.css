@@ -14,6 +14,7 @@
 .controls textarea { max-height: 7lh; }
 .hint { color: var(--muted); font-size: var(--text-sm); }
 .warning { font-weight: var(--weight-bold); color: var(--danger); }
+.retry { min-height: var(--touch-min); padding: 0 2px; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
 .preview { min-width: 0; }
 .caption { margin-bottom: var(--space-2); font-size: var(--text-md); }
 .frame + .caption { margin-top: var(--space-6); }

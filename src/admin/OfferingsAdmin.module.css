@@ -2,6 +2,8 @@
 .page { display: grid; gap: var(--space-5); min-width: 0; }
 .head { display: grid; gap: var(--space-3); }
 .dateSet { margin: 0; padding: 0; border: 0; min-width: 0; }
+/* 세 칸을 한 묶음으로: 저장하는 동안 한꺼번에 잠근다 */
+.kinds { display: grid; gap: var(--space-5); margin: 0; padding: 0; border: 0; min-width: 0; }
 .lead { font-size: var(--text-sm); color: var(--muted); text-wrap: pretty; }
 .lead strong { color: var(--ink); background-image: var(--highlight); padding-inline: 2px; }
 .note b { font-weight: 800; color: var(--ink); }
@@ -30,12 +32,12 @@
 .name:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .empty { color: var(--muted); font-size: var(--text-sm); }
 .groups { display: grid; gap: var(--space-4); padding-top: var(--space-2); }
-.add { display: flex; align-items: flex-end; gap: var(--space-2); }
-.addLabel { flex: 1; min-width: 0; display: grid; gap: 4px; font-size: var(--text-sm); font-weight: var(--weight-bold); }
+.add { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2); }
+.addLabel { flex: 1 1 0; min-width: 0; display: grid; gap: 4px; font-size: var(--text-sm); font-weight: var(--weight-bold); }
 .input {
   width: 100%; min-height: var(--touch-min); padding: 0 12px; border: 1.5px solid var(--line-strong); border-radius: var(--radius-sm);
   background: var(--card); color: var(--ink); font: inherit; font-size: 16px; font-weight: 500;
 }
 .input:focus-visible { outline: 3px solid var(--focus-field); outline-offset: 1px; }
 
-.addError { flex-basis: 100%; grid-column: 1 / -1; margin: 0; font-size: var(--text-sm); font-weight: 750; color: var(--danger); }
+.addError { flex: 0 0 100%; margin: 0; font-size: var(--text-sm); font-weight: 750; color: var(--danger); }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLeaveGuard } from '../app/leaveGuard';
 import { describeError, useToast } from '../app/Toast';
 import { useLoader } from '../app/useLoader';
@@ -33,11 +33,18 @@ const total = (o: OfferingNames) => o.tithe.length + o.thanks.length + o.weekly.
  * 이름만 적는다. 금액을 적는 칸은 없다(docs/intent/four-faces-and-records.md).
  * 저장한 이름은 그다음 주 주보의 「하나님께 드린 예물」과 인쇄용 주보에 실린다.
  */
-export function OfferingsAdmin({ myUid, thisSunday }: { myUid: string; thisSunday: string }) {
+export function OfferingsAdmin({ myUid, thisSunday, initialDate }: {
+  myUid: string;
+  thisSunday: string;
+  /** 주보 작성의 「드린 예물 적기」로 왔을 때: 그 주보에 실릴 주일(주보 날짜의 한 주 전) */
+  initialDate?: string | null;
+}) {
   const { show } = useToast();
   // 토요일에는 「이번 주일」이 내일이다: 아직 드리지 않은 주일은 고르지 못한다.
   const latest = thisSunday > toDateId(new Date()) ? shiftDateId(thisSunday, -7) : thisSunday;
-  const [date, setDate] = useState(latest);
+  const [date, setDate] = useState(initialDate && initialDate <= latest ? initialDate : latest);
+  const shownDate = useRef(date);
+  shownDate.current = date;
   const [form, setForm] = useState<OfferingNames | null>(null);
   const [base, setBase] = useState('');
   const [saved, setSaved] = useState(false);
@@ -97,16 +104,22 @@ export function OfferingsAdmin({ myUid, thisSunday }: { myUid: string; thisSunda
   const bulletinDate = shiftDateId(date, 7);
 
   async function save() {
+    // 저장하는 동안에는 이름 칸과 날짜를 잠근다(fieldset disabled) — 그 사이에 고친 것이 저장된 값으로 되돌아가지 않게.
+    setWanted(null);
     setBusy(true);
+    const savedDate = date;
     try {
       const clean = pickOfferings(form!);
-      const published = await saveOfferings(db, myUid, date, clean);
-      setForm(clean);
-      setBase(snapshot(clean));
-      setSaved(true);
+      const published = await saveOfferings(db, myUid, savedDate, clean);
+      // 늦게 끝난 저장이 다른 주일의 폼을 덮지 않게
+      if (shownDate.current === savedDate) {
+        setForm(clean);
+        setBase(snapshot(clean));
+        setSaved(true);
+      }
       show(published
         ? `저장했어요. 게시된 ${formatMonthDay(published)} 주보에도 실었어요`
-        : `저장했어요. ${formatMonthDay(bulletinDate)} 주보를 게시할 때 실려요`);
+        : `저장했어요. ${formatMonthDay(shiftDateId(savedDate, 7))} 주보를 게시할 때 실려요`);
     } catch (e) {
       show(describeError(e), 'error');
     } finally {
@@ -121,7 +134,7 @@ export function OfferingsAdmin({ myUid, thisSunday }: { myUid: string; thisSunda
           <SundayStepper label="예물을 드린 주일" value={date} thisSunday={thisSunday} latest={latest}
             onChange={requestDate} />
         </fieldset>
-        {wanted && (
+        {wanted && !busy && (
           <LeaveConfirm
             detail="날짜를 옮기면 지금 고친 이름이 사라져요."
             leaveLabel="저장하지 않고 옮기기"
@@ -153,11 +166,13 @@ export function OfferingsAdmin({ myUid, thisSunday }: { myUid: string; thisSunda
         </nav>
       </div>
 
-      {OFFERING_KINDS.map(({ key, label }) => (
-        <KindEditor key={`${date}-${key}`} id={`gift-${key}`} label={label} names={form[key]} groups={groups}
-          rosterLoading={people.data === undefined && !people.error}
-          onChange={(names) => set(key, names)} />
-      ))}
+      <fieldset className={s.kinds} disabled={busy}>
+        {OFFERING_KINDS.map(({ key, label }) => (
+          <KindEditor key={`${date}-${key}`} id={`gift-${key}`} label={label} names={form[key]} groups={groups}
+            rosterLoading={people.data === undefined && !people.error}
+            onChange={(names) => set(key, names)} />
+        ))}
+      </fieldset>
 
       <EditorBar
         dirty={dirty || (!saved && total(form) > 0)}

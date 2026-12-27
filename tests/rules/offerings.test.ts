@@ -76,7 +76,10 @@ describe('헌금 명단 원본: offerings', () => {
     await assertFails(setDoc(doc(admin, OFFERING), { date: SUNDAY, tithe: [], thanks: [], updatedBy: ADMIN.uid, updatedAt: serverTimestamp() }))
     await assertFails(setDoc(doc(admin, OFFERING), record('someone-else')))
     await assertFails(setDoc(doc(admin, OFFERING), { ...record(), updatedAt: new Date(2020, 0, 1) }))
-    await assertFails(setDoc(doc(admin, OFFERING), { ...record(), weekly: Array.from({ length: 301 }, (_, i) => `이름${i}`) }))
+    // 숫자 없는 이름으로 센다(숫자가 들면 그 이유로 거절되어 300명 제한을 지워도 통과해 버린다)
+    const people = (n: number) => Array.from({ length: n }, (_, i) => `무명${String.fromCharCode(0xAC00 + i)}`)
+    await assertFails(setDoc(doc(admin, OFFERING), { ...record(), weekly: people(301) }))
+    await assertSucceeds(setDoc(doc(admin, OFFERING), { ...record(), weekly: people(300) }))
   })
 })
 
@@ -133,7 +136,8 @@ describe('헌금 명단을 저장하고 게시하는 길: saveOfferings · publi
     const admin = asUser(env(), ADMIN)
     expect(await saveOfferings(admin, ADMIN.uid, SUNDAY, names)).toBeNull()
     expect(await getOfferings(admin, SUNDAY)).toEqual(names)
-    // 게시 전: 주보의 members 는 아직 없다(로그인 없는 사람에게는 거절 → null)
+    // 게시 전: 주보의 members 문서를 만들지 않는다(관리자로 직접 본다 — 로그인 없는 사람은 문서가 있어도 거절이라 구별이 안 된다)
+    expect((await getDoc(doc(admin, MEMBERS))).exists()).toBe(false)
     expect(await getBulletinMembers(asAnon(env()), NEXT)).toBeNull()
 
     await publishBulletin(admin, ADMIN.uid, content, { newFriends: [], birthdays: [], roster })

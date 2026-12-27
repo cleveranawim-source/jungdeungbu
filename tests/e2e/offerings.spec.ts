@@ -165,8 +165,10 @@ test('적어 둔 이름은 주보를 게시할 때 3면에 실리고, 게시한 
   await page.keyboard.press('Escape');
 
   // 게시한 뒤에 빠진 이름을 더해 저장하면 다시 게시하지 않아도 주보에 실린다
+  // 주보 작성에서 넘어오면 날짜를 고르지 않아도 그 주보에 실릴 주일(주보 날짜의 한 주 전)이 열려 있다
   await page.locator('[data-gift-note]').getByRole('link', { name: '드린 예물 적기' }).click();
-  await toGiftSunday(page);
+  await expect(page.getByRole('heading', { level: 1, name: '드린 예물' })).toBeVisible();
+  await expect(page.getByRole('group', { name: '예물을 드린 주일' }).getByRole('status')).toHaveText(`${formatMonthDay(GIFT_SUNDAY)} 주일`);
   await expect(names(page, '주일헌금')).toHaveText(['은물결', '라온누리']);
   const thanks = kind(page, '감사헌금');
   await thanks.getByLabel('명단에 없는 이름').fill('한이레');

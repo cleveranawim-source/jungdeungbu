@@ -81,6 +81,8 @@
   font-weight: 900; line-height: 1.2; letter-spacing: -.045em; padding-inline: 5px;
   margin: 0 0 8px -3px; rotate: -1.5deg; background-image: var(--highlight);
 }
+/* 면 안의 단추로 넘긴 뒤 초점이 오는 자리 */
+.sheet [data-face-title]:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .legend { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 14px; font-size: 14px; font-weight: 650; color: var(--muted); }
 .part { position: relative; padding: 18px var(--sheet-pad) 18px; }
 .part + .part, .summary, .faceHead ~ .part ~ .band { border-top: 1px solid var(--line); }
@@ -138,7 +140,7 @@
 .wordReading a::after { content: '〉'; margin-left: 6px; }
 .notice ul > li { padding-block: 12px 13px; }
 .notice ul > li:first-child { padding-top: 0; }
-.notice :is(h3, h4) { font-size: clamp(17px, 4.9cqw, 20px); font-weight: 850; }
+.notice li :is(h4, h5) { font-size: clamp(17px, 4.9cqw, 20px); font-weight: 850; }
 .notice p { font-size: var(--text-md); color: var(--ink); }
 
 /* 다음 주 예배위원 · 지난 주 출석: 종이처럼 한 상자에 나란히 */

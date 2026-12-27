@@ -1,5 +1,5 @@
 import type { ClassDoc, Invite, MemberInfo, Student, Teacher, WithId } from '../types';
-import { rosterClasses } from '../lib/bulletin';
+import { hasDigit, rosterClasses } from '../lib/bulletin';
 import { groupServants } from '../lib/servants';
 
 export const CHURCH = '명지대학교교회 1416 중등부';
@@ -11,7 +11,8 @@ function split(text: string, separator: RegExp) {
   return text.split(separator).map((s) => s.trim()).filter(Boolean);
 }
 
-export const offeringNames = (text: string) => split(text, /[,\r\n]/);
+/** 인쇄할 예물 이름. 숫자가 든 것은 뺀다 — 금액은 인쇄물에도 싣지 않는다. */
+export const offeringNames = (text: string) => split(text, /[,\r\n]/).filter((name) => !hasDigit(name));
 
 type ServantCell = { role: string; names: string[] };
 export type ServantRow = { wide: boolean; cells: ServantCell[] };

@@ -8,7 +8,7 @@ import { getOfferings } from '../data/offerings';
 import { listClasses } from '../data/classes';
 import { listStudents } from '../data/students';
 import { listInvites, listTeachers } from '../data/teachers';
-import { OFFERING_KINDS } from '../lib/bulletin';
+import { hasDigit, OFFERING_KINDS } from '../lib/bulletin';
 import { isDateId, shiftDateId } from '../lib/dates';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -48,10 +48,22 @@ export default function PrintBulletin({ db, bulletin, newFriends, news, info, on
     date: offeringDate, names: isDateId(offeringDate) ? await getOfferings(db, offeringDate) : null,
   }), [db, offeringDate]));
   const savedNames = saved.data?.date === offeringDate ? saved.data.names : undefined;
+  // 직접 고친 칸은 늦게 온 명단이 덮지 않는다. 날짜를 바꾸면 칸을 비우고 그 주일 것을 다시 기다린다
+  // — 앞 주일의 이름이 새 날짜 아래에 인쇄되지 않게.
+  const touched = useRef(false);
+  const namesFailed = !!saved.error && !saved.loading;
+  const namesLoading = isDateId(offeringDate) && savedNames === undefined && !namesFailed;
   useEffect(() => {
-    if (savedNames === undefined) return;
+    if (savedNames === undefined || touched.current) return;
     setInputs(OFFERING_KINDS.map(({ key }) => (savedNames?.[key] ?? []).join(', ')));
   }, [savedNames]);
+  const changeOfferingDate = (next: string) => {
+    touched.current = false;
+    setInputs(OFFERINGS.map(() => ''));
+    setOfferingDate(next);
+  };
+  // 금액은 인쇄물에도 싣지 않는다: 숫자가 든 이름은 뺀다(offeringNames)
+  const hasAmount = inputs.some((text) => text.split(/[,\r\n]/).some(hasDigit));
   const [warning, setWarning] = useState('');
   const [ready, setReady] = useState(false);
   const preview = useRef<HTMLDivElement>(null);
@@ -96,16 +108,27 @@ export default function PrintBulletin({ db, bulletin, newFriends, news, info, on
               ? '「드린 예물」에 적어 둔 이름을 가져왔어요. 여기서 고친 것은 인쇄물에만 들어가고 저장되지 않아요.'
               : '「드린 예물」에 적어 둔 이름이 있으면 저절로 들어와요. 여기에 적은 이름은 인쇄물에만 들어가고 저장되지 않아요.'}
           </p>
-          <Field label="예물 날짜" type="date" value={offeringDate} onChange={(e) => setOfferingDate(e.target.value)} />
+          <Field label="예물 날짜" type="date" value={offeringDate} onChange={(e) => changeOfferingDate(e.target.value)} />
+          {namesLoading && <p className={s.hint} role="status">그 주일에 적어 둔 이름을 불러오고 있어요…</p>}
+          {namesFailed && (
+            <p role="alert" className={s.warning}>
+              적어 둔 이름을 불러오지 못했어요. 직접 적거나{' '}
+              <button type="button" className={s.retry} onClick={saved.reload}>다시 불러오기</button>를 눌러 주세요.
+            </p>
+          )}
           <p className={s.hint}>쉼표나 줄바꿈으로 이름을 구분해 붙여 넣으세요.</p>
           {OFFERINGS.map((label, i) => (
             <TextArea key={label} label={label} rows={2} value={inputs[i]} autoComplete="off" spellCheck={false}
-              autoCorrect="off" onChange={(e) => setInputs(inputs.map((text, j) => j === i ? e.target.value : text))} />
+              autoCorrect="off" onChange={(e) => {
+                touched.current = true;
+                setInputs(inputs.map((text, j) => j === i ? e.target.value : text));
+              }} />
           ))}
+          {hasAmount && <p role="alert" className={s.warning}>숫자가 든 이름은 인쇄하지 않아요. 금액은 싣지 않고 이름만 실어요.</p>}
         </Card>
         {warning && <p role="alert" className={s.warning}>{warning}</p>}
         <p className={s.hint}>용지 A4 가로 · 양면(짧은 쪽으로 넘김) · 여백 없음 · 배율 100%</p>
-        <Button block disabled={!ready} onClick={() => window.print()}>인쇄하기</Button>
+        <Button block disabled={!ready || namesLoading} onClick={() => window.print()}>인쇄하기</Button>
         <p className={s.hint}>인쇄 창에서 ‘PDF로 저장’을 선택할 수 있어요. 가운데 점선은 인쇄되지 않아요.</p>
       </div>
       {people.data && info.data && announcements ? (

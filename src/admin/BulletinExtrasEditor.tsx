@@ -36,10 +36,7 @@ export function BulletinExtrasEditor({
   onChange,
   errors,
   revealErrors,
-  autoRoster,
 }: {
-  /** 처음 게시하는 주보인가: 그렇다면 명단을 불러오지 않아도 게시할 때 함께 실린다 */
-  autoRoster: boolean;
   /** 주보 날짜 */
   date: string;
   value: ExtrasForm;
@@ -169,9 +166,7 @@ export function BulletinExtrasEditor({
           <p className={s.hint} data-roster-note>
             {rosterCount
               ? `반별 명단: ${value.roster!.classes.length}개 반 · 학생 ${rosterCount}명의 이름이 실려요. 온 학생은 진한 글씨로 보여요.`
-              : autoRoster
-                ? '반별 명단을 아직 불러오지 않았어요. 게시할 때 학생 이름과 출석 표시가 함께 실려요. 미리 보려면 「불러오기」를 눌러 주세요.'
-                : '이 주보에는 반별 명단이 없어요. 「불러오기」를 눌러야 학생 이름과 출석 표시가 실려요.'}
+              : '이 주보에는 반별 명단이 없어요. 「불러오기」를 눌러야 학생 이름과 출석 표시가 실려요.'}
             {' '}이름과 진한 글씨를 바꾸려면 「출석」에서 고친 뒤 다시 불러와 주세요.
           </p>
           <Button

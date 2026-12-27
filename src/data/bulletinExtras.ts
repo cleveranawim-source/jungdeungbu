@@ -1,7 +1,7 @@
 import type { Firestore } from 'firebase/firestore';
 import { birthdaysInMonth, isFirstAttendance, rosterClasses, summarizeAttendance } from '../lib/bulletin';
 import { shiftDateId } from '../lib/dates';
-import type { AttendanceSummary, BulletinMembers, BulletinRoster, Invite, Teacher, WithId } from '../types';
+import type { AttendanceSummary, BulletinMembers, Invite, Teacher, WithId } from '../types';
 import { listAttendanceByDate, listStudentAttendance } from './attendance';
 import { listClasses } from './classes';
 import { listStudents } from './students';
@@ -49,16 +49,4 @@ export async function loadBulletinExtras(
 function staffOf(teachers: WithId<Teacher>[], invites: WithId<Invite>[]) {
   const registered = new Set(teachers.map((t) => t.email.toLowerCase()));
   return [...teachers, ...invites.filter((i) => !registered.has(i.id.toLowerCase()))];
-}
-
-/**
- * 관리자만. 그 주일의 반별 명단(지금의 반·학생 명단에 그 주일 출석 표시).
- * 명단을 불러온 적 없는 주보(옛 주보·옛 초안)를 게시할 때 채운다. 반이 없으면 null.
- */
-export async function loadRoster(db: Firestore, sunday: string): Promise<BulletinRoster | null> {
-  const [students, classes, teachers, invites, present] = await Promise.all([
-    listStudents(db), listClasses(db), listTeachers(db), listInvites(db), listAttendanceByDate(db, sunday),
-  ]);
-  const rows = rosterClasses(classes, students, staffOf(teachers, invites), present);
-  return rows.length ? { sunday, classes: rows } : null;
 }

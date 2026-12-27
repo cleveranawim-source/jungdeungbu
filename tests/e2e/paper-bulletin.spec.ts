@@ -120,6 +120,16 @@ test('누구나 보는 첫 화면: 종이 주보처럼 네 면을 차례로 넘�
   await expect(tabs.nth(1)).toHaveAttribute('aria-current', 'true');
   await faceSettled(page, 'worship');
   await expect(cover).toHaveAttribute('inert', '');
+  // 누른 단추가 든 면은 닫히므로, 초점은 새 면의 제목으로 옮겨 간다(키보드·화면 읽기가 길을 잃지 않게)
+  await expect(page.getByRole('heading', { name: '주일예배', exact: true })).toBeFocused();
+  // 손가락으로 민 것처럼 종이를 옆으로 밀어도 지금 면이 따라 바뀐다(이름표 단추를 누르지 않고)
+  const pager = sheet.locator('[data-face="worship"]').locator('..');
+  await pager.evaluate((el) => el.scrollTo({ left: el.clientWidth * 2 }));
+  await expect(tabs.nth(2)).toHaveAttribute('aria-current', 'true');
+  await expect(sheet.locator('[data-face="worship"]')).toHaveAttribute('inert', '');
+  await pager.evaluate((el) => el.scrollTo({ left: el.clientWidth }));
+  await expect(tabs.nth(1)).toHaveAttribute('aria-current', 'true');
+  await faceSettled(page, 'worship');
   await expect(page.getByRole('heading', { name: '주일예배', exact: true })).toBeVisible();
   const opening = await storyPage(page, 'opening');
   await expect(opening.getByRole('heading')).toHaveText('여는 말씀');

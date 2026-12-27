@@ -73,6 +73,24 @@ test('360px 첫 화면은 탭 둘이고 앞표지에서 예배안내까지 네 �
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
 
+// 주보의 본문 칸을 비우고 설교 문서에만 본문을 적은 주에도 순서표의 성경봉독 줄에 본문이 실린다
+test('주보에 본문을 적지 않았으면 그 주 설교의 제목과 본문을 순서표에 싣는다', async ({ page }) => {
+  await seed(async db => {
+    await setDoc(doc(db, 'bulletins', sunday), {
+      date: sunday, published: true, sermonTitle: '', scripture: '', hymns: [],
+      order: [{ type: '성경봉독', title: '', detail: '다함께' }, { type: '설교', title: '', detail: '고하람 목사님' }],
+    });
+    await setDoc(doc(db, 'sermons', sunday), { date: sunday, title: '함께 짓는 집', scripture: '에베소서 2장 19-22절', summary: '', body: '', questions: [] });
+  });
+  await page.goto('#/');
+  await storyPage(page, 'order');
+  const rows = page.getByRole('table', { name: '예배 순서' }).getByRole('row');
+  await expect(rows.filter({ hasText: '성경봉독' })).toContainText('에베소서 2장 19-22절');
+  await expect(rows.filter({ hasText: '설교' })).toContainText('함께 짓는 집');
+  // 순서표에 실렸으니 「오늘 말씀」에 되풀이하지 않는다
+  await expect(page.locator('[data-part="word"]').getByText('에베소서 2장 19-22절')).toHaveCount(0);
+});
+
 test('주보가 없는 주에는 안내와 표어·말씀을 보여 주고 빈 구절은 인용 자리도 생략한다', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto('#/');
@@ -231,11 +249,11 @@ test('1280px 관리자 화면은 820px, 관리 메뉴는 960px 틀에 제목·�
     expect(Math.abs(box.x + box.width - bounds.right), last.toString()).toBeLessThanOrEqual(2);
   }
 
-  // 주보: 종이 한 장이 틀을 채우고, 넓은 종이는 펼친 주보처럼 두 단이다
+  // 주보: 종이 한 장이 틀을 채우고, 넓은 화면에서도 한 번에 한 면만 펼쳐 둔다
   await spansFrame(page.locator('[data-bulletin]'));
   await spansFrame(page.getByRole('navigation', { name: '지난 주보' }));
-  const columns = await page.locator('[data-part="order"], [data-part="servers"], [data-part="attendance"]').count();
-  expect(columns).toBeGreaterThan(0);
+  await expect(page.locator('[data-face]:not([inert])')).toHaveCount(1);
+  await spansFrame(page.locator('[data-face="cover"]'));
   await page.getByRole('tab', { name: '출석', exact: true }).click();
   await startsAtFrame(page.getByRole('heading', { level: 1, name: '출석', exact: true }));
   await spansFrame(page.getByRole('group', { name: '출석 날짜' }).locator('..'));

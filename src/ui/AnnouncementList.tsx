@@ -10,9 +10,9 @@ export function AnnouncementList({
 }: {
   items: WithId<Announcement>[];
   dates?: boolean;
-  level?: 2 | 3 | 4;
+  level?: 2 | 3 | 4 | 5;
 }) {
-  const Heading = (['h2', 'h3', 'h4'] as const)[level - 2];
+  const Heading = (['h2', 'h3', 'h4', 'h5'] as const)[level - 2];
   return (
     <ul className={s.list}>
       {items.map((a) => (

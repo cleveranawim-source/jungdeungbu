@@ -58,11 +58,14 @@ export function BulletinEditor({
   thisSunday,
   initialDate = thisSunday,
   onDateChange,
+  onOpenGifts,
 }: {
   myUid: string;
   thisSunday: string;
   initialDate?: string;
   onDateChange?(date: string): void;
+  /** 「드린 예물 적기」를 누를 때: 이 주보에 실릴 주일(주보 날짜의 한 주 전) */
+  onOpenGifts?(sunday: string): void;
 }) {
   const [date, setDate] = useState(initialDate);
   const guardedClick = useGuardedLinkClick();
@@ -150,13 +153,9 @@ export function BulletinEditor({
     onSaved: (published) => { setCopied(null); setChecked(null); if(published) void past.reload(); },
     onDestructive: () => { refocusTitle.current = true; },
   });
-  // 게시하면 실리는 학생 이름을 누르기 전에 알린다(불러온 명단, 또는 처음 게시할 때 저절로 붙는 명단)
+  // 게시하면 실리는 학생 이름을 누르기 전에 알린다. 명단은 「불러오기」로 가져온 것만 실린다.
   const rosterNames = (draft.value?.roster?.classes ?? []).reduce((n, c) => n + c.students.length, 0);
-  const rosterNotice = rosterNames > 0
-    ? ` 반별 명단(학생 ${rosterNames}명의 이름과 지난주 출석 표시)도 함께 실려요.`
-    : draft.value?.att && !hasPublished
-      ? ' 반별 명단(학생 이름과 지난주 출석 표시)도 함께 실려요.'
-      : '';
+  const rosterNotice = rosterNames > 0 ? ` 반별 명단(학생 ${rosterNames}명의 이름과 출석 표시)도 함께 실려요.` : '';
   useEffect(() => {
     if (!busy && refocusTitle.current) {
       refocusTitle.current = false;
@@ -421,7 +420,6 @@ export function BulletinEditor({
               value={form}
               errors={errors}
               revealErrors={focusBad}
-              autoRoster={!hasPublished}
               onChange={(fn) => draft.set((f) => ({ ...f, ...fn(f) }))}
             />
             <p className={s.giftNote} data-gift-note>
@@ -430,7 +428,8 @@ export function BulletinEditor({
                 ? ` ${formatMonthDay(offerings.sunday)} 주일에 적어 둔 이름 ${offerings.tithe.length + offerings.thanks.length + offerings.weekly.length}명이 게시할 때 함께 실려요.`
                 : ` ${formatMonthDay(shiftDateId(date, -7))} 주일 명단이 아직 없어요. 적어 두면 게시할 때 함께 실려요.`}
               {' '}
-              <a href={teacherHref('admin', 'offerings')} onClick={guardedClick}>드린 예물 적기</a>
+              <a href={teacherHref('admin', 'offerings')}
+                onClick={(e) => { onOpenGifts?.(shiftDateId(date, -7)); guardedClick(e); }}>드린 예물 적기</a>
             </p>
           </EditorSection>
         </EditorLayout>

@@ -242,7 +242,7 @@ test('이미 게시된 주보를 다시 게시해도 반별 명단이 저절로 
   // 불러오면 게시 전에 몇 명의 이름이 실리는지 알린다
   await loadExtras(page);
   await page.getByRole('button', { name: '게시', exact: true }).click();
-  await expect(page.locator('[data-confirm-action]')).toContainText('반별 명단(학생 3명의 이름과 지난주 출석 표시)도 함께 실려요.');
+  await expect(page.locator('[data-confirm-action]')).toContainText('반별 명단(학생 3명의 이름과 출석 표시)도 함께 실려요.');
   await page.getByRole('button', { name: '지금 게시하기', exact: true }).click();
   await expectToast(page, '게시했어요');
   expect((await readRaw(`bulletins/${THIS_SUNDAY}/members/main`))?.roster).toMatchObject({ sunday: LAST_SUNDAY, classes: [{ name: '1-1' }] });

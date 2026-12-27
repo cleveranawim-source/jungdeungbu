@@ -1,6 +1,6 @@
-import { deleteDoc, doc, getDoc, serverTimestamp, setDoc, updateDoc, writeBatch, type Firestore } from 'firebase/firestore';
+import { deleteDoc, doc, getDoc, runTransaction, serverTimestamp, setDoc, updateDoc, type Firestore } from 'firebase/firestore';
 import { normalizeBulletin, publicAttendance, publicMembers, publicRoster } from './content';
-import { offeringsForBulletin } from './offerings';
+import { offeringSundayFor, publicOfferingsFrom } from './offerings';
 import type {
   Bulletin,
   BulletinContent,
@@ -94,8 +94,9 @@ export async function saveBulletinDraft(
 }
 
 /**
- * 관리자. 한 배치: 게시본 교체 + members 교체 + 초안 삭제 — 일부만 반영되는 일이 없게.
- * 「하나님께 드린 예물」은 넘겨받은 값이 아니라 지난주일에 적어 둔 원본(offerings/{날짜-7})을 지금 읽어 싣는다.
+ * 관리자. 한 트랜잭션: 게시본 교체 + members 교체 + 초안 삭제 — 일부만 반영되는 일이 없게.
+ * 「하나님께 드린 예물」은 넘겨받은 값이 아니라 지난주일에 적어 둔 원본(offerings/{날짜-7})을 같은 트랜잭션에서
+ * 읽어 싣는다 — 읽고 쓰는 사이에 누가 원본을 고치면 다시 읽으므로 원본과 공개 명단이 달라지지 않는다.
  */
 export async function publishBulletin(
   db: Firestore,
@@ -103,17 +104,18 @@ export async function publishBulletin(
   content: BulletinContent,
   members: BulletinMembers,
 ): Promise<void> {
-  const offerings = await offeringsForBulletin(db, content.date);
-  const batch = writeBatch(db);
-  batch.set(doc(db, 'bulletins', content.date), {
-    ...pickContent(content),
-    published: true,
-    updatedBy: uid,
-    updatedAt: serverTimestamp(),
+  const sunday = offeringSundayFor(content.date);
+  await runTransaction(db, async (tx) => {
+    const offerings = publicOfferingsFrom(sunday, await tx.get(doc(db, 'offerings', sunday)));
+    tx.set(doc(db, 'bulletins', content.date), {
+      ...pickContent(content),
+      published: true,
+      updatedBy: uid,
+      updatedAt: serverTimestamp(),
+    });
+    tx.set(doc(db, 'bulletins', content.date, 'members', 'main'), publicMembers({ ...members, offerings }));
+    tx.delete(doc(db, 'bulletinDrafts', content.date));
   });
-  batch.set(doc(db, 'bulletins', content.date, 'members', 'main'), publicMembers({ ...members, offerings }));
-  batch.delete(doc(db, 'bulletinDrafts', content.date));
-  await batch.commit();
 }
 
 /** 관리자. 게시본의 published 만 false 로 — 내용과 members 는 남는다(규칙상 학생은 둘 다 못 읽게 된다). */

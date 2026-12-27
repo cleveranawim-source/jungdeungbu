@@ -4,7 +4,7 @@ import type {
 } from '../types';
 import { classLabel, peopleLabel } from '../lib/bulletinDisplay';
 import { displayOrder, hasOfferingNames, OFFERING_KINDS, safeHttpUrl } from '../lib/bulletin';
-import { formatBirthday, formatMonthDay } from '../lib/dates';
+import { formatBirthday, formatMonthDay, shiftDateId } from '../lib/dates';
 import { groupServants } from '../lib/servants';
 import { SELF_CHECK, WORSHIP_TIME } from '../lib/worshipGuide';
 import { AnnouncementList } from './AnnouncementList';
@@ -97,11 +97,15 @@ export function BulletinView({
   const lettered = mottoTitle?.replace(/\s/g, '') === '함께지어져가는우리';
 
   // ---------- 2면 주일예배 ----------
+  // 주보에 적지 않았으면 그 주 설교 문서의 제목·본문을 쓴다
   const sermonTitle = bulletin.sermonTitle || sermon?.title || '';
-  const { rows, showsScripture, showsSermon } = displayOrder(bulletin.order ?? [], bulletin.scripture ?? '', sermonTitle);
-  // 순서표에 빈 설교·성경봉독 줄이 없어 실리지 못한 제목·본문은 「오늘 말씀」에 적는다(주보 어디에도 없는 일이 없게)
-  const wordTitle = showsSermon ? '' : sermonTitle.trim();
-  const wordRef = showsScripture ? '' : (bulletin.scripture ?? '').trim();
+  const scripture = bulletin.scripture || sermon?.scripture || '';
+  const { rows, showsScripture, showsSermon } = displayOrder(bulletin.order ?? [], scripture, sermonTitle);
+  // 순서표에 설교·성경봉독 줄이 아예 없어 실리지 못한 제목·본문은 「오늘 말씀」에 적는다(주보 어디에도 없는 일이 없게).
+  // 그 줄에 제목을 직접 적어 둔 주보는 순서표에 이미 있으므로 되풀이하지 않는다.
+  const titled = (name: string) => rows.some((r) => r.type.replace(/\s/g, '') === name && r.title.trim());
+  const wordTitle = showsSermon || titled('설교') ? '' : sermonTitle.trim();
+  const wordRef = showsScripture || titled('성경봉독') ? '' : scripture.trim();
   const hymns = (bulletin.hymns ?? []).filter(Boolean);
   const hasStanding = rows.some((r) => r.standing);
   const opening = bulletin.opening;
@@ -146,7 +150,7 @@ export function BulletinView({
         {bulletin.issue && <span>{bulletin.issue}</span>}
       </div>
       <div className={s.coverFlow}>
-        <p id={id('cover')} className={s.coverDate}>{formatMonthDay(bulletin.date)} 주일예배</p>
+        <p id={id('cover')} className={s.coverDate} data-face-title tabIndex={-1}>{formatMonthDay(bulletin.date)} 주일예배</p>
         {mottoTitle ? (
           <p className={s.motto}>
             <span className={lettered ? 'sr-only' : s.mottoText}>{mottoTitle}</span>
@@ -159,7 +163,7 @@ export function BulletinView({
           <InkArt scene="cover" priority />
           {/* 첫 화면에서 「넘기는 종이」라는 것을 알린다(옆으로 밀어도, 눌러도 넘어간다) */}
           {paged && (
-            <button type="button" className={s.peek} onClick={() => go(1)}>
+            <button type="button" className={s.peek} onClick={() => go(1, true)}>
               넘겨 보기 <Icon name="chevronRight" size={18} />
             </button>
           )}
@@ -176,7 +180,7 @@ export function BulletinView({
     // 2면
     <>
       <header className={s.faceHead}>
-        <FaceTitle id={id('worship')} className={s.title}>주일예배</FaceTitle>
+        <FaceTitle id={id('worship')} className={s.title} data-face-title tabIndex={-1}>주일예배</FaceTitle>
         {(bulletin.leader || hasStanding) && (
           <div className={s.legend}>
             {hasStanding && (
@@ -262,7 +266,7 @@ export function BulletinView({
         <section className={s.part} data-part="news" aria-labelledby={id('news')}>
           <Sub id={id('news')} className={s.subtitle}>알려드려요 <small>이번 주 소식</small></Sub>
           <div className={s.notice}>
-            <AnnouncementList items={announcements} level={embedded ? 4 : 3} />
+            <AnnouncementList items={announcements} level={embedded ? 5 : 4} />
           </div>
         </section>
       )}
@@ -307,7 +311,7 @@ export function BulletinView({
     // 3면
     <>
       <header className={s.faceHead}>
-        <FaceTitle id={id('people')} className={s.title}>생일·반별명단</FaceTitle>
+        <FaceTitle id={id('people')} className={s.title} data-face-title tabIndex={-1}>생일·반별명단</FaceTitle>
       </header>
       {!hasPeople && <p className={s.blank}>이 주보에는 생일과 명단이 실리지 않았어요.</p>}
       {birthdays.length > 0 && (
@@ -328,7 +332,10 @@ export function BulletinView({
       {hasRoster && (
         <section className={s.part} data-part="roster" aria-labelledby={id('roster')}>
           <Sub id={id('roster')} className={s.subtitle}>
-            반별명단{roster.length > 0 && <small>진한 글씨: 지난주 출석자</small>}
+            반별명단{roster.length > 0 && (
+              <small>진한 글씨: {rosterSunday === shiftDateId(bulletin.date, -7) || !rosterSunday
+                ? '지난주' : formatMonthDay(rosterSunday)} 출석자</small>
+            )}
           </Sub>
           {roster.length > 0 && rosterSunday && (
             <p className="sr-only">{formatMonthDay(rosterSunday)} 주일에 출석한 학생은 이름 뒤에 「출석」이라고 읽어요.</p>
@@ -413,7 +420,7 @@ export function BulletinView({
     <>
       <header className={s.guideHead}>
         <div className={s.guideText}>
-          <FaceTitle id={id('guide')} className={s.title}>예배안내</FaceTitle>
+          <FaceTitle id={id('guide')} className={s.title} data-face-title tabIndex={-1}>예배안내</FaceTitle>
           <p className={s.when}>
             <span>{worshipOrg}</span>
             <strong>{worshipTime}</strong>
@@ -534,13 +541,13 @@ export function BulletinView({
             {paged && (
               <div className={s.turn}>
                 {i > 0 ? (
-                  <button type="button" onClick={() => go(i - 1)}>
+                  <button type="button" onClick={() => go(i - 1, true)}>
                     <Icon name="chevronLeft" size={20} />
                     <span><small>앞 면</small>{BULLETIN_FACES[i - 1].label}</span>
                   </button>
                 ) : <span />}
                 {i < BULLETIN_FACES.length - 1 && (
-                  <button type="button" data-next onClick={() => go(i + 1)}>
+                  <button type="button" data-next onClick={() => go(i + 1, true)}>
                     <span><small>다음 면</small>{BULLETIN_FACES[i + 1].label}</span>
                     <Icon name="chevronRight" size={20} />
                   </button>
