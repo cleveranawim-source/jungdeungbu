@@ -129,6 +129,8 @@
   --sheet-top: 0px;
   /* 주보에서 지금 펼친 면의 높이: BulletinView 가 재서 종이에 적는다(그 전에는 제한 없음) */
   --face-h: none;
+  /* 「직책 — 이름」 목록에서 직책 칸의 폭(목록마다 덮어쓴다) */
+  --role-w: 2.3em;
   --nav-bottom: var(--tabbar-h);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);

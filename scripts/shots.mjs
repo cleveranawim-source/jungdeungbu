@@ -141,8 +141,14 @@ async function seedAll() {
       servants: [
         { role: '교장', names: '정은호 장로님' }, { role: '담당', names: '고하람 목사님' },
         { role: '부장', names: '문새봄 부장님' }, { role: '부감', names: '서민아 집사님' },
-        { role: '총무', names: '조현우 선생님' }, { role: '서기', names: '문지아 선생님' }, { role: '회계', names: '백승아 선생님' },
+        { role: '총무', names: '조현우 선생님' }, { role: '서기', names: '문지아, 한이레 선생님', group: 'people' }, { role: '회계', names: '백승아 선생님' },
         { role: '교사', names: '강다은 권소율 노태윤 류하진 오세린 정한결 장시온 허예준' },
+        // 학생임원 및 팀장(지어낸 이름): 한 사람인 줄과 둘인 줄
+        { role: '회장', names: '도하은', group: 'teams' }, { role: '부회장', names: '남지율', group: 'teams' },
+        { role: '총무', names: '배서윤', group: 'teams' }, { role: '회계', names: '임도윤', group: 'teams' },
+        { role: '서기', names: '윤가온', group: 'teams' },
+        { role: '예배팀장', names: '서이든, 강새봄', group: 'teams' }, { role: '찬양팀장', names: '노나래, 류마루', group: 'teams' },
+        { role: '봉사팀장', names: '문가온, 오한결', group: 'teams' },
       ],
       contacts: [
         { label: '고하람 목사님', phone: '010-0000-0000' }, { label: '문새봄 부장님', phone: '010-0000-0000' },
