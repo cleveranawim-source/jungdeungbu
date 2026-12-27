@@ -1,4 +1,4 @@
-// 디자인 점검: 360×740·390×844 낮/밤, 1280×844 낮에서 학생·교사·관리 화면을 찍어요.
+// 디자인 점검: 360×740·390×844 낮/밤, 1280×844 낮에서 누구나 보는 화면과 관리자 화면을 찍어요.
 // 준비: `npm run emu` 와 `VITE_USE_EMULATOR=1 npm run dev` 를 켠 상태에서
 //   node scripts/shots.mjs <저장할 폴더> [앱 주소, 기본 http://localhost:5173/]
 // 에뮬레이터 Firestore 를 비우고 보기 좋은 시드를 넣은 뒤 찍는다(운영 데이터와 무관).
@@ -14,6 +14,7 @@ mkdirSync(outDir, { recursive: true });
 const ADMIN = 'shots-admin@example.com';
 const studentToken = i => `shotStudent${String.fromCharCode(65 + i)}0000000000`;
 const STUDENT = studentToken(0);
+const OLD_TEACHER = 'shots-old-teacher@example.com'; // 예전에 초대받은 반 선생님(권한 없음)
 const SERMON_TITLE = '지금의 자리에서 감사';
 const pad = (n) => String(n).padStart(2, '0');
 const id = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -27,7 +28,7 @@ const sunday = nearestSunday(new Date());
 const SUN = id(sunday);
 const ago = (weeks) => id(addDays(sunday, -7 * weeks));
 const MM = pad(sunday.getMonth() + 1);
-// 학생 「나」와 선생님 상세의 첫 학생은 8주, 나머지는 돌문이 달라지는 주차별 견본이다.
+// 학생 상세의 첫 학생은 8주, 나머지는 연속 출석 표시가 달라지는 주차별 견본이다.
 const students = [
   ['서가온', `${MM}-${pad(sunday.getDate())}`, 8], ['이바다', '03-05', 0],
   ['박별', '07-21', 3], ['최하람', null, 1], ['정새벽', '12-24', 14],
@@ -47,7 +48,8 @@ async function seedAll() {
   await env.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
     const put = (path, data) => setDoc(doc(db, path), data);
-    await put(`invites/${ADMIN}`, { name: '고하람', role: 'admin', classIds: [] });
+    await put(`invites/${ADMIN}`, { name: '고하람', title: '목사님', role: 'admin', classIds: [] });
+    await put(`invites/${OLD_TEACHER}`, { name: '강다은', role: 'teacher', classIds: ['shot-roster-a-01'] });
     for (const [i, [cid, name]] of CLASSES.entries()) await put(`classes/${cid}`, { name, grade: Number(name[0]), order: i + 1 });
     for (const [i, [name, birthday, streak]] of students.entries()) {
       const token = studentToken(i);
@@ -135,6 +137,9 @@ async function seedAll() {
     await put('announcements/a2', { title: '성탄 찬양 연습', body: '예배 후 2층 교육관에서 30분', startDate: SUN, endDate: SUN, pinned: false, createdAt: Timestamp.now() });
     await put('classes/shot-roster-a-01/prayers/p1', { authorUid: 'u1', studentName: '박별', text: '다음 주 시험 잘 볼 수 있게 기도해 주세요.', createdAt: Timestamp.now() });
     await put('classes/shot-roster-a-01/prayers/p2', { authorUid: 'u2', studentName: '최하람', text: '할머니가 빨리 나으시도록\n함께 기도해 주세요.', createdAt: Timestamp.now() });
+    // 새 기도함: 누구나 보내고 읽는 한 사람만 읽는다(이름은 비어 있을 수 있다)
+    await put('prayerInbox/i1', { name: '가온', text: '다음 주 시험을 차분하게 볼 수 있게 기도해 주세요.', createdAt: Timestamp.now() });
+    await put('prayerInbox/i2', { name: '', text: '할머니가 빨리 나으시도록\n기도 부탁드려요.', createdAt: Timestamp.now() });
     await put('prayers/t1', { authorUid: 'u3', studentName: '정새벽', classId: 'shot-roster-a-01', text: '친구 관계 때문에 마음이 힘들어요.', createdAt: Timestamp.now() });
   });
   await env.cleanup();
@@ -157,13 +162,13 @@ async function teacherPage(browser, opts) {
   await t.getByLabel('이메일').fill(ADMIN);
   await t.getByLabel('이름').fill('고하람');
   await t.getByRole('button', { name: '에뮬레이터 로그인' }).click();
-  await t.getByRole('tablist', { name: '교사 메뉴' }).waitFor();
+  await t.getByRole('tablist', { name: '관리자 메뉴' }).waitFor();
   return { context, t };
 }
 const teacherRoutes = [
- ['teacher-bulletin', '#/t'],
- ['teacher-class', '#/t/class'], ['teacher-class-prayers', '#/t/prayer'],
- ['teacher-student-detail', `#/t/class/${STUDENT}`], ['admin-menu', '#/t/admin'],
+ ['admin-home-bulletin', '#/t'],
+ ['admin-class', '#/t/class'], ['admin-student-detail', `#/t/class/${STUDENT}`],
+ ['admin-menu', '#/t/admin'], ['admin-prayers', '#/t/admin/prayers'],
  ['admin-bulletin-editor', '#/t/admin/bulletin'], ['admin-info', '#/t/admin/info'],
  ['admin-roster', '#/t/admin/roster'], ['admin-stats', '#/t/admin/attendance'],
  ['admin-classes-teachers', '#/t/admin/classes'], ['admin-announcements', '#/t/admin/announcements'],
@@ -207,7 +212,7 @@ try {
      h1:(document.querySelector('dialog[open]') ?? document).querySelectorAll('h1').length,
      classIdsInDom: ids.some(id => document.documentElement.outerHTML.includes(id)),
     }), CLASSES.map(([id]) => id));
-    if (name === 'student-bulletin' || name.startsWith('bulletin-height-')) {
+    if (name === 'open-bulletin' || name.startsWith('bulletin-height-')) {
      // 열자마자: 오늘 말씀 제목이 누르지 않아도 첫 화면 안에 들어온다
      check.titleVisible = await p.locator('[data-part="cover"]').getByText(SERMON_TITLE,{exact:true}).evaluate(title => {
       const box = title.getBoundingClientRect();
@@ -237,18 +242,24 @@ try {
     try { await p.screenshot({path:`${outDir}/${file}`}); }
     finally { await p.evaluate(() => window.__restoreCapture?.()); }
    };
+   // 누구나 보는 화면: 로그인 없이 주소만 연다
    const anon=await browser.newContext(opts); const a=await anon.newPage();
    await a.clock.setFixedTime(sunday);
-   await a.goto('#/'); await shot(a,'landing');
-   if(width===390) {
-    await a.goto('#/s/abc'); await shot(a,'invalid');
-   }
    await a.goto('#/t'); await shot(a,'login');
-   for (const tab of ['bulletin','sermon','prayer','me']) {
-    await a.goto(tab === 'bulletin' ? `#/s/${STUDENT}` : `#/s/${STUDENT}/${tab}`);
+   for (const tab of ['bulletin','sermon','prayer']) {
+    await a.goto(tab === 'bulletin' ? '#/' : `#/${tab}`);
     if (tab === 'bulletin') await a.locator('[data-bulletin]').waitFor();
-    if (tab === 'me') await waitForDoor(a, 8);
-    await shot(a, `student-${tab}`);
+    await shot(a, `open-${tab}`);
+    if (tab === 'prayer' && width !== 360) {
+     await a.getByLabel('기도 제목').fill('이번 주 친구와 화해할 수 있게 기도해 주세요.');
+     await a.getByLabel('이름').fill('하람');
+     await shot(a,'open-prayer-filled');
+     if (scheme === 'light') {
+      await a.getByRole('button',{name:'목사님께 보내기'}).click();
+      await a.getByRole('heading',{name:'목사님께 전했어요'}).waitFor();
+      await shot(a,'open-prayer-sent');
+     }
+    }
     if (tab !== 'bulletin') continue;
     if (width < 900) {
      for (const height of width === 360 ? [640] : [760]) {
@@ -265,45 +276,55 @@ try {
     const archive = a.getByRole('button',{name:'지난 주보'});
     await archive.click();
     await archive.evaluate(button => button.scrollIntoView({block:'start'}));
-    await shot(a,'student-bulletin-archive');
+    await shot(a,'open-bulletin-archive');
     await archive.click();
+    // 맨 아래: 관리자가 들어가는 조용한 한 줄
+    await a.getByRole('link',{name:'관리자 로그인'}).evaluate(link => link.scrollIntoView({block:'end'}));
+    await shot(a,'open-bulletin-foot');
     await a.evaluate(() => window.scrollTo(0,0));
-   }
-   if (width < 900) {
-    for (const [i, [, , weeks]] of students.entries()) {
-     if (i) await a.goto(`#/s/${studentToken(i)}/me`);
-     await waitForDoor(a, weeks);
-     await shot(a, `student-me-${weeks}`);
-     if (weeks === 14) {
-      await a.getByRole('list',{name:'이 돌문의 주일'}).getByRole('button').last().click();
-      await shot(a, 'student-me-14-selected');
-     }
-    }
    }
    await a.clock.setFixedTime(addDays(sunday,2));
    await a.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-   await a.goto(`#/s/${STUDENT}`);
+   await a.goto('#/');
    await a.locator('[data-bulletin]').waitFor();
-   await shot(a,'student-bulletin-weekday');
-   await a.goto(`#/s/${STUDENT}/sermon/${SUN}`); await shot(a,'student-sermon-detail');
+   await shot(a,'open-bulletin-weekday');
+   await a.goto(`#/sermon/${SUN}`); await shot(a,'open-sermon-detail');
    if(width===390) {
     await anon.setOffline(true); await shot(a,'state-offline'); await anon.setOffline(false);
-    await a.goto(`#/s/${STUDENT}/sermon/2000-01-02`); await shot(a,'state-empty');
+    await a.goto('#/sermon/2000-01-02'); await shot(a,'state-empty');
    }
    await anon.close();
    const {context:teacher,t}=await teacherPage(browser,opts);
    for(const [name,hash] of teacherRoutes) {
     await t.goto(hash);
     if (name === 'admin-bulletin-editor') await t.getByLabel('호수', {exact:true}).waitFor();
-    if (name === 'teacher-student-detail') await waitForDoor(t, 8);
+    if (name === 'admin-student-detail') await waitForDoor(t, 8);
+    if (name === 'admin-prayers') {
+     // 처음 한 번: 읽는 사람을 정하는 화면 → 정한 뒤의 기도함 → 접어 둔 예전 글
+     const claim = t.getByRole('button',{name:'내가 읽을게요'});
+     await t.getByRole('heading',{name:/기도 제목을 읽을 한 사람|보내온 기도 제목/}).first().waitFor();
+     if (await claim.count()) {
+      await shot(t,'admin-prayers-claim');
+      await claim.click();
+      await t.getByRole('button',{name:/계정으로 정하기$/}).click();
+     }
+     await t.getByRole('heading',{name:'보내온 기도 제목'}).waitFor();
+    }
     await shot(t,name);
-    if (name === 'teacher-class') {
+    if (name === 'admin-prayers' && width !== 360) {
+     await t.getByRole('button',{name:/예전 기도 제목/}).click();
+     await t.getByRole('list',{name:'예전 기도 제목'}).waitFor();
+     await t.locator('button[aria-expanded]').filter({hasText:'예전 기도 제목'}).evaluate(el => el.scrollIntoView({block:'start'}));
+     await shot(t,'admin-prayers-old');
+     continue;
+    }
+    if (name === 'admin-class') {
      const roll = t.locator('button[aria-pressed]').filter({has:t.locator('span')}).last();
      const before = await roll.getAttribute('aria-pressed');
      await roll.click();
      await t.waitForFunction(() => !document.querySelector('button[aria-busy="true"]'));
      if (await roll.getAttribute('aria-pressed') === before) throw new Error('출석 누름이 반영되지 않았어요.');
-     await shot(t,'teacher-class-changed');
+     await shot(t,'admin-class-changed');
      await roll.click();
      await t.waitForFunction(() => !document.querySelector('button[aria-busy="true"]'));
     }
@@ -330,22 +351,24 @@ try {
     await t.goto('#/t/admin/roster'); await settle(t);
     await t.getByRole('button',{name:/한빛나/}).click(); await shot(t,'admin-roster-expanded');
     await t.goto('#/t/admin/classes'); await settle(t);
-    await t.getByRole('button',{name:/고하람 선생님.*나/}).click(); await shot(t,'admin-teacher-profile');
-    await t.goto(`#/t/class/${STUDENT}`); await settle(t);
-    await t.getByRole('button',{name:'링크 공유',exact:true}).click(); await shot(t,'state-toast');
+    await t.getByRole('button',{name:/고하람 목사님.*나/}).click(); await shot(t,'admin-teacher-profile');
    }
    await teacher.close();
    if(width===390) {
     const denied=await browser.newContext(opts); const d=await denied.newPage();
     await d.goto('#/t'); await d.getByLabel('이메일').fill('shots-uninvited@example.com'); await d.getByLabel('이름').fill('문로운');
     await d.getByRole('button',{name:'에뮬레이터 로그인'}).click();
-    await d.getByText('아직 초대되지 않은 계정이에요').waitFor(); await shot(d,'uninvited'); await denied.close();
+    await d.getByText('관리자로 초대되지 않은 계정이에요').waitFor(); await shot(d,'uninvited'); await denied.close();
+    const old=await browser.newContext(opts); const o=await old.newPage();
+    await o.goto('#/t'); await o.getByLabel('이메일').fill(OLD_TEACHER); await o.getByLabel('이름').fill('강다은');
+    await o.getByRole('button',{name:'에뮬레이터 로그인'}).click();
+    await o.getByText('이제 로그인하지 않아도 돼요').waitFor(); await shot(o,'view-only'); await old.close();
     const inApp=await browser.newContext({...opts,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 KAKAOTALK 10.4.0'});
     const k=await inApp.newPage(); await k.goto('#/t'); await shot(k,'login-in-app'); await inApp.close();
     const broken=await browser.newContext(opts); const b=await broken.newPage();
     let hold=true; const held=[];
     await b.route('**/google.firestore.v1.Firestore/Listen/**',route=>hold ? held.push(route) : route.abort());
-    await b.goto(`#/s/${STUDENT}`); await shot(b,'state-loading');
+    await b.goto('#/'); await shot(b,'state-loading');
     hold=false; await Promise.all(held.map(route=>route.abort()));
     await b.getByText('불러오지 못했어요').waitFor({timeout:25000}); await shot(b,'state-load-error'); await broken.close();
    }

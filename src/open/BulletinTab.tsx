@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import { BULLETIN_BRAND } from '../app/brand';
 import { rememberScrollOnLink } from '../app/leaveGuard';
-import { studentHref } from '../app/router';
+import { openHref } from '../app/router';
 import { useHistoryFlag } from '../app/useHistoryFlag';
 import { useLoader } from '../app/useLoader';
 import { useMemberData } from '../app/useMemberData';
@@ -12,7 +12,6 @@ import { formatMonthDay, isDateId } from '../lib/dates';
 import { db } from '../lib/firebase';
 import { BulletinView } from '../ui/BulletinView';
 import { LinkButton } from '../ui/Button';
-import { CelebrationBanner } from '../ui/CelebrationBanner';
 import { Disclosure } from '../ui/Disclosure';
 import { EmptyState } from '../ui/EmptyState';
 import { Icon } from '../ui/icons';
@@ -21,14 +20,14 @@ import { LoadError } from '../ui/LoadError';
 import { Loading } from '../ui/Loading';
 import { NewsSection } from '../ui/NewsSection';
 import { ScreenThemeButton } from '../ui/Screen';
-import type { StudentTabProps } from './types';
+import type { OpenTabProps } from './types';
 import s from '../ui/BulletinPage.module.css';
 
 /**
  * 첫 화면 = 주보 한 장. 이번 주(또는 주소의 날짜) 주보를 종이 순서대로 길게 보여 주고,
  * 아래에 지난 주보·지난 말씀으로 가는 길을 둔다. 이번 주 주보가 아직 없으면 가장 최근 주보를 먼저 보여 준다.
  */
-export function BulletinTab({ student, token, sundayId, sub, sessionState, sundayLabel }: StudentTabProps & { sundayLabel: string }) {
+export function BulletinTab({ sundayId, sub, sundayLabel }: OpenTabProps & { sundayLabel: string }) {
   const date = sub && isDateId(sub) ? sub : sundayId;
   // 지난 주보 목록을 펼친 채 다른 화면에 다녀와도 그대로(읽던 높이로 돌아오려면 길이가 같아야 한다)
   const [archiveOpen, setArchiveOpen] = useHistoryFlag('archiveOpen');
@@ -61,8 +60,8 @@ export function BulletinTab({ student, token, sundayId, sub, sessionState, sunda
     return () => document.removeEventListener('visibilitychange', check);
   }, [waiting, reloadOne]);
   const shown = loaded?.shown ?? date;
-  // 새 친구·생일·섬기는 분·연락처는 잠긴 문서: 학생 세션이 준비된 뒤에만 읽는다
-  const members = useMemberData(shown, sessionState === 'ready' || sessionState === 'teacher');
+  // 새 친구·생일·섬기는 분·연락처는 따로 둔 문서: 주보가 정해진 뒤에 읽는다(없어도 주보는 온전하다)
+  const members = useMemberData(shown, loaded !== undefined);
 
   const info = church.data;
   const information = (showMotto: boolean) => info && hasInfoContent(info, members.info)
@@ -70,7 +69,7 @@ export function BulletinTab({ student, token, sundayId, sub, sessionState, sunda
 
   let main;
   if (!loaded) {
-    main = one.error ? <LoadError error={one.error} onRetry={one.reload} audience="student" /> : <Loading />;
+    main = one.error ? <LoadError error={one.error} onRetry={one.reload} audience="visitor" /> : <Loading />;
   } else if (loaded.bulletin) {
     main = (
       <>
@@ -85,7 +84,7 @@ export function BulletinTab({ student, token, sundayId, sub, sessionState, sunda
           sermon={loaded.sermon}
           announcements={loaded.announcements}
           members={members.bulletin} motto={info?.motto} information={information(false)}
-          sermonHref={loaded.sermon ? studentHref(token, 'sermon', shown) : undefined}
+          sermonHref={loaded.sermon ? openHref('sermon', shown) : undefined}
         />
       </>
     );
@@ -117,12 +116,12 @@ export function BulletinTab({ student, token, sundayId, sub, sessionState, sunda
       <header className={s.hello}>
         {isThisWeek ? (
           <div className={s.greeting}>
-            <Hello><strong>{student.name}, 반가워요</strong></Hello>
+            <Hello><strong>어서 와요, 반가워요</strong></Hello>
             <span>{sundayLabel}</span>
           </div>
         ) : (
           <div className={s.back}>
-            <LinkButton href={studentHref(token)} variant="ghost" size="sm" icon={<Icon name="back" size={18} />}>
+            <LinkButton href={openHref()} variant="ghost" size="sm" icon={<Icon name="back" size={18} />}>
               이번 주 주보
             </LinkButton>
             {!loaded?.bulletin && <h1 className="sr-only">{formatMonthDay(date)} 주보</h1>}
@@ -130,16 +129,15 @@ export function BulletinTab({ student, token, sundayId, sub, sessionState, sunda
         )}
         <ScreenThemeButton />
       </header>
-      {isThisWeek && <CelebrationBanner student={student} sundayId={sundayId} />}
       {main}
       {(one.error || (loaded && !loaded.bulletin)) && information(true)}
       <nav className={s.more} aria-label="지난 주보와 말씀">
-        {past.data === undefined ? (past.error ? <LoadError error={past.error} onRetry={past.reload} audience="student" /> : null) : pastList.length > 0 && (
+        {past.data === undefined ? (past.error ? <LoadError error={past.error} onRetry={past.reload} audience="visitor" /> : null) : pastList.length > 0 && (
           <Disclosure title="지난 주보" level={2} open={archiveOpen} onOpenChange={setArchiveOpen}>
             <ul className={s.list}>
               {pastList.map((b) => (
                 <li key={b.date}>
-                  <a className={s.row} href={studentHref(token, 'bulletin', b.date)}>
+                  <a className={s.row} href={openHref('bulletin', b.date)}>
                     <span className={s.rowText}>
                       <span className={s.rowDate}>{formatMonthDay(b.date)}</span>
                       {b.sermonTitle && <span className={s.rowMeta}>{b.sermonTitle}</span>}
@@ -151,7 +149,7 @@ export function BulletinTab({ student, token, sundayId, sub, sessionState, sunda
             </ul>
           </Disclosure>
         )}
-        <a className={s.words} href={studentHref(token, 'sermon')}>
+        <a className={s.words} href={openHref('sermon')}>
           <Icon name="sermon" size={20} />
           <span>지난 말씀 다시 읽기</span>
           <Icon name="chevronRight" size={20} />

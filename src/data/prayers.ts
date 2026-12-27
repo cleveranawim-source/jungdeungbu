@@ -10,57 +10,57 @@ import {
   query,
   serverTimestamp,
   setDoc,
-  where,
   type Firestore,
   type QuerySnapshot,
 } from 'firebase/firestore';
-import type { Prayer, StudentSession, WithId } from '../types';
+import type { InboxPrayer, Prayer, PrayerReader, WithId } from '../types';
 
-/** Firestore `in` 질의 한 번에 넣을 수 있는 값 수. */
-const IN_LIMIT = 30;
+export const PRAYER_NAME_MAX = 20;
+export const PRAYER_TEXT_MAX = 500;
+
+/**
+ * 누구나(로그인 없이). 기도함에 한 건 넣는다. 보낸 사람도 다시 읽지 못한다(읽기는 기도 읽는 사람만).
+ * 이름은 비워도 된다.
+ */
+export async function sendPrayer(db: Firestore, p: { name: string; text: string }): Promise<void> {
+  await addDoc(collection(db, 'prayerInbox'), {
+    name: p.name.trim().slice(0, PRAYER_NAME_MAX),
+    text: p.text.trim().slice(0, PRAYER_TEXT_MAX),
+    createdAt: serverTimestamp(),
+  });
+}
+
+/** 기도 읽는 사람만. 최신순 최대 200개. */
+export async function listInboxPrayers(db: Firestore): Promise<WithId<InboxPrayer>[]> {
+  const snap = await getDocs(query(collection(db, 'prayerInbox'), orderBy('createdAt', 'desc'), limit(200)));
+  return snap.docs.map((d) => ({ id: d.id, ...(d.data({ serverTimestamps: 'estimate' }) as InboxPrayer) }));
+}
+
+/** 기도 읽는 사람만. */
+export async function deleteInboxPrayer(db: Firestore, id: string): Promise<void> {
+  await deleteDoc(doc(db, 'prayerInbox', id));
+}
+
+/** 관리자. 기도 읽는 사람이 정해졌으면 그 사람, 아니면 null. */
+export async function getPrayerReader(db: Firestore): Promise<PrayerReader | null> {
+  const snap = await getDoc(doc(db, 'roles', 'prayerReader'));
+  return snap.exists() ? (snap.data() as PrayerReader) : null;
+}
+
+/**
+ * 관리자. 아직 아무도 없을 때 자기 자신을 기도 읽는 사람으로 정한다. 이미 있으면 규칙이 거절한다
+ * (한 번 정하면 앱에서 바꿀 수 없다).
+ */
+export async function claimPrayerReader(db: Firestore, uid: string, name: string): Promise<void> {
+  await setDoc(doc(db, 'roles', 'prayerReader'), { uid, name: name.slice(0, 40) });
+}
+
+// ---------- 예전 기도 글(개인 링크 시절). 새로 쓰지 못하고, 기도 읽는 사람만 읽고 지운다. ----------
 
 const toPrayers = (snap: QuerySnapshot): WithId<Prayer>[] =>
   snap.docs.map((d) => ({ id: d.id, ...(d.data({ serverTimestamps: 'estimate' }) as Prayer) }));
 
-const newestFirst = (a: Prayer, b: Prayer) => b.createdAt.toMillis() - a.createdAt.toMillis();
-
-/**
- * 학생 기기(익명 로그인 uid)를 링크 토큰에 묶는다: studentSessions/{uid} = { token }.
- * 기도 제목을 올리기 전에 한 번. 같은 기기에서 다른 링크를 열면 덮어쓴다. 토큰이 비활성이면 거부.
- */
-export async function bindStudentSession(db: Firestore, uid: string, token: string): Promise<void> {
-  await setDoc(doc(db, 'studentSessions', uid), { token });
-}
-
-/**
- * 이 기기(익명 uid)가 묶여 있는 링크. 아직 묶지 않았으면 null. 본인 uid 만 읽을 수 있다(규칙).
- * 오프라인이면 기기 캐시에서 읽는다(묶기는 이 기기만 쓰므로 캐시가 곧 최신).
- */
-export async function getStudentSession(db: Firestore, uid: string): Promise<StudentSession | null> {
-  const snap = await getDoc(doc(db, 'studentSessions', uid));
-  return snap.exists() ? { token: (snap.data() as StudentSession).token } : null;
-}
-
-/**
- * 학생 기도 제목 올리기(uid = 익명 로그인 uid, 세션이 묶여 있어야 한다). 토큰은 저장하지 않는다.
- * - class: classes/{classId}/prayers 에 { authorUid, studentName, text, createdAt } — 같은 반 공개
- * - teachers: prayers 에 { authorUid, studentName, classId, text, createdAt } — 교사만 읽는다
- * studentName·classId는 세션이 가리키는 학생 문서와 같아야 규칙을 통과한다.
- */
-export async function addPrayer(
-  db: Firestore,
-  uid: string,
-  p: { studentName: string; classId: string; text: string; visibility: 'class' | 'teachers' },
-): Promise<void> {
-  const base = { authorUid: uid, studentName: p.studentName, text: p.text, createdAt: serverTimestamp() };
-  if (p.visibility === 'class') {
-    await addDoc(collection(db, 'classes', p.classId, 'prayers'), base);
-  } else {
-    await addDoc(collection(db, 'prayers'), { ...base, classId: p.classId });
-  }
-}
-
-/** 반 ID를 아는 누구나. 최신순 최대 50개. */
+/** 예전 「우리 반 기도」. 최신순 최대 50개. */
 export async function listClassPrayers(db: Firestore, classId: string): Promise<WithId<Prayer>[]> {
   const snap = await getDocs(
     query(collection(db, 'classes', classId, 'prayers'), orderBy('createdAt', 'desc'), limit(50)),
@@ -68,28 +68,16 @@ export async function listClassPrayers(db: Firestore, classId: string): Promise<
   return toPrayers(snap);
 }
 
-/**
- * 교사만. "선생님만" 기도 중 classIds 반의 것, 최신순. classIds가 비면 질의 없이 [].
- * 30개씩 나눠 묻고 합친다. (복합 색인 prayers: classId ↑, createdAt ↓)
- */
-export async function listTeacherPrayers(db: Firestore, classIds: string[]): Promise<WithId<Prayer>[]> {
-  if (classIds.length === 0) return [];
-  const chunks: string[][] = [];
-  for (let i = 0; i < classIds.length; i += IN_LIMIT) chunks.push(classIds.slice(i, i + IN_LIMIT));
-  const snaps = await Promise.all(
-    chunks.map((ids) =>
-      getDocs(query(collection(db, 'prayers'), where('classId', 'in', ids), orderBy('createdAt', 'desc'))),
-    ),
-  );
-  return snaps.flatMap(toPrayers).sort(newestFirst);
+/** 예전 「선생님께만」 기도 전부. 최신순 최대 200개. */
+export async function listPrivatePrayers(db: Firestore): Promise<WithId<Prayer>[]> {
+  const snap = await getDocs(query(collection(db, 'prayers'), orderBy('createdAt', 'desc'), limit(200)));
+  return toPrayers(snap);
 }
 
-/** 교사, 또는 글쓴이 본인(같은 익명 uid). */
 export async function deleteClassPrayer(db: Firestore, classId: string, id: string): Promise<void> {
   await deleteDoc(doc(db, 'classes', classId, 'prayers', id));
 }
 
-/** 교사만. */
-export async function deleteTeacherPrayer(db: Firestore, id: string): Promise<void> {
+export async function deletePrivatePrayer(db: Firestore, id: string): Promise<void> {
   await deleteDoc(doc(db, 'prayers', id));
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useState, type FormEvent } from 'react';
 import { describeError, useToast } from '../app/Toast';
 import { useLoader } from '../app/useLoader';
 import { createClass, listClasses, updateClass } from '../data/classes';
@@ -10,7 +10,7 @@ import {
   saveInvite,
   saveTeacherProfile,
 } from '../data/teachers';
-import { classesForName, classStaff, nameKey } from '../lib/classTeachers';
+import { classStaff } from '../lib/classTeachers';
 import { db } from '../lib/firebase';
 import { withTitle } from '../lib/korean';
 import type { ClassDoc, Invite, Role, Teacher, WithId } from '../types';
@@ -25,8 +25,6 @@ import { List, ListRow } from '../ui/List';
 import { LoadError } from '../ui/LoadError';
 import { Loading } from '../ui/Loading';
 import s from './ClassesTeachersAdmin.module.css';
-import { BulkInvite } from './BulkInvite';
-import { knownTeacherNames, type InviteDirectory } from './bulkInviteForm';
 import { TitleField } from './TitleField';
 
 type Cls = WithId<ClassDoc>;
@@ -40,10 +38,11 @@ function classSummary(cls: ClassDoc) {
   return parts.join(' · ');
 }
 
-const ROLE_LABEL: Record<Role, string> = { teacher: '교사', admin: '관리자' };
+// 로그인해서 쓰는 사람은 관리자뿐이다. 예전에 초대한 '교사' 계정은 남아 있어도 할 수 있는 일이 없다.
+const ROLE_LABEL: Record<Role, string> = { teacher: '권한 없음', admin: '관리자' };
 const ROLE_CHOICES = [
-  { value: 'teacher', label: '교사' },
   { value: 'admin', label: '관리자' },
+  { value: 'teacher', label: '권한 없음' },
 ] as const;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -58,8 +57,8 @@ async function loadAll() {
 }
 
 /**
- * 관리 → 반·교사: 반 목록(고치기·추가), 선생님 초대(대기 중 초대 고치기·취소),
- * 등록된 선생님(이름·호칭·역할·담당 반, 내보내기). 내 줄에서는 내 이름·호칭만 고친다.
+ * 관리 → 반·관리자: 반 목록(고치기·추가), 관리자 초대(대기 중 초대 고치기·취소),
+ * 로그인한 계정(이름·호칭·권한, 내보내기). 내 줄에서는 내 이름·호칭만 고친다.
  */
 export function ClassesTeachersAdmin({
   myUid,
@@ -79,15 +78,12 @@ export function ClassesTeachersAdmin({
   const { classes, invites, teachers } = data;
   const registered = new Set(teachers.map((t) => t.email.toLowerCase()));
   const pending = invites.filter((i) => !registered.has(i.id));
-  const className = (id: string) => classes.find((c) => c.id === id)?.name ?? '지워진 반';
-  const classList = (ids: string[]) =>
-    ids.length ? ids.map(className).join(', ') : '담당 반 없음';
 
   return (
     <div className={s.stack} aria-busy={loading || undefined}>
       <div className={s.jumps}>
         <SectionJump mobile target="new-class">새 반으로 이동</SectionJump>
-        <SectionJump mobile target="new-invite">초대 양식으로 이동</SectionJump>
+        <SectionJump mobile target="new-invite">관리자 초대로 이동</SectionJump>
       </div>
       <Card title="반" tone="work">
         {classes.length === 0 ? (
@@ -121,14 +117,8 @@ export function ClassesTeachersAdmin({
         />
       </Card>
 
-      <Card title="선생님 초대" tone="work">
-        <NewInvite directory={data} registered={registered} onSaved={reload} />
-        <BulkInvite
-          directory={data}
-          read={loadAll}
-          invite={({ email, name, title, classIds }) => saveInvite(db, email, { name, title, role: 'teacher', classIds })}
-          onDone={reload}
-        />
+      <Card title="관리자 초대" tone="work">
+        <NewInvite invited={new Set(invites.map((i) => i.id))} registered={registered} onSaved={reload} />
         {pending.length > 0 && (
           <div className={s.sub}>
             <h3>아직 로그인하지 않은 초대</h3>
@@ -144,7 +134,6 @@ export function ClassesTeachersAdmin({
                 >
                   <InviteEdit
                     invite={inv}
-                    classes={classes}
                     onDone={async () => {
                       setOpen(null);
                       await reload();
@@ -157,24 +146,18 @@ export function ClassesTeachersAdmin({
         )}
       </Card>
 
-      <Card title="등록된 선생님" tone="work">
+      <Card title="로그인한 계정" tone="work">
         {teachers.length === 0 ? (
-          <p className={s.muted}>초대받은 선생님이 로그인하면 여기에 보여요.</p>
+          <p className={s.muted}>초대받은 분이 로그인하면 여기에 보여요.</p>
         ) : (
-          <List label="등록된 선생님">
+          <List label="로그인한 계정">
             {teachers.map((t) => (
               <ListRow
                 key={t.id}
                 title={
                   t.id === myUid ? `${withTitle(t.name, t.title)} (나)` : withTitle(t.name, t.title)
                 }
-                meta={
-                  <>
-                    {t.email}
-                    <br />
-                    {t.role === 'admin' ? '모든 반' : classList(t.classIds)}
-                  </>
-                }
+                meta={t.email}
                 aside={ROLE_LABEL[t.role]}
                 open={open === `t:${t.id}`}
                 onToggle={() => toggle(`t:${t.id}`)}
@@ -190,7 +173,6 @@ export function ClassesTeachersAdmin({
                 ) : (
                   <TeacherEdit
                     teacher={t}
-                    classes={classes}
                     onDone={async () => {
                       setOpen(null);
                       await reload();
@@ -409,51 +391,28 @@ function ClassEdit({
   );
 }
 
-function Assignment({
-  role,
-  classIds,
-  classes,
-  notice,
-  onRole,
-  onClassIds,
-}: {
-  role: Role;
-  classIds: string[];
-  classes: InviteDirectory['classes'];
-  notice?: string;
-  onRole(r: Role): void;
-  onClassIds(ids: string[]): void;
-}) {
+function RoleChoice({ role, onRole }: { role: Role; onRole(r: Role): void }) {
   return (
-    <>
-      <ChoiceChips legend="역할" options={ROLE_CHOICES} value={role} onChange={onRole} />
-      {classes.length > 0 ? (
-        <ChoiceChips
-          multiple
-          legend="담당 반"
-          options={classes.map((c) => ({ value: c.id, label: c.name }))}
-          value={classIds}
-          onChange={onClassIds}
-          hint={<span aria-live="polite">
-            {notice}
-            {role === 'admin'
-              ? ' 관리자는 담당 반과 상관없이 모든 반을 봐요'
-              : !notice && '출석을 부르고 기도 제목을 볼 반'}
-          </span>}
-        />
-      ) : (
-        <p className={s.muted}>반을 먼저 만들면 담당 반을 고를 수 있어요.</p>
-      )}
-    </>
+    <ChoiceChips
+      legend="권한"
+      options={ROLE_CHOICES}
+      value={role}
+      onChange={onRole}
+      hint={role === 'admin'
+        ? '주보를 쓰고, 모든 반의 출석을 찍고, 학생 명단을 고쳐요'
+        : '로그인해도 할 수 있는 일이 없어요. 주보는 로그인 없이 누구나 봐요'}
+    />
   );
 }
 
 function NewInvite({
-  directory,
+  invited,
   registered,
   onSaved,
 }: {
-  directory: InviteDirectory;
+  /** 이미 초대한 이메일 */
+  invited: Set<string>;
+  /** 이미 로그인한 이메일 */
   registered: Set<string>;
   onSaved(): Promise<void>;
 }) {
@@ -461,63 +420,27 @@ function NewInvite({
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [title, setTitle] = useState('');
-  const [role, setRole] = useState<Role>('teacher');
-  // 직접 모두 해제한 []도 선택이다. 새 초대가 시작될 때만 자동 선택으로 돌아간다.
-  const [manualIds, setManualIds] = useState<string[] | null>(null);
-  const [settled, setSettled] = useState('');
-  useEffect(() => {
-    if (manualIds !== null || settled === name) return;
-    const timer = setTimeout(() => setSettled(name), 250);
-    return () => clearTimeout(timer);
-  }, [name, manualIds, settled]);
-  const matches = manualIds === null ? classesForName(name, directory.classes) : [];
-  const waiting = matches.length > 0 && settled !== name;
-  const duplicate = matches.length > 0 && knownTeacherNames(directory).has(nameKey(name));
-  const auto = waiting || duplicate ? [] : matches;
-  const classIds = manualIds ?? auto.map((c) => c.id);
-  const notice = auto.length
-    ? `반 설정에 적힌 이름과 같아 ${auto.map((c) => c.name).join(', ')} 반을 골랐어요. 아니면 눌러서 풀어 주세요.`
-    : !waiting && duplicate ? '같은 이름이 있어요. 담당 반을 직접 골라 주세요.' : undefined;
   const [errors, setErrors] = useState<{ email?: string; name?: string }>({});
   const [busy, setBusy] = useState(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (waiting || busy) return;
+    if (busy) return;
     const id = email.trim().toLowerCase();
     const errs: typeof errors = {};
     if (!EMAIL_RE.test(id)) errs.email = 'Google 계정 이메일을 적어 주세요';
-    else if (registered.has(id)) errs.email = '이미 등록된 선생님이에요. 아래 목록에서 고쳐 주세요';
+    else if (registered.has(id)) errs.email = '이미 로그인한 계정이에요. 아래 목록에서 고쳐 주세요';
+    else if (invited.has(id)) errs.email = '이미 초대한 이메일이에요. 아래 목록에서 고쳐 주세요';
     if (!name.trim()) errs.name = '이름을 적어 주세요';
     setErrors(errs);
     if (Object.keys(errs).length) return;
     setBusy(true);
     try {
-      if (auto.length) {
-        // 화면에 보였던 반만 연결한다. 다른 관리자가 이름이나 반을 바꿨으면 다시 확인한다.
-        const latest = await loadAll();
-        const current = classesForName(name, latest.classes);
-        const changed = current.length !== auto.length ||
-          current.some((c, i) => c.id !== auto[i].id || c.name !== auto[i].name);
-        if (latest.invites.some((invite) => invite.id === id) || latest.teachers.some((t) => t.email.toLowerCase() === id)) {
-          setErrors({ email: '이미 등록된 이메일이에요. 아래 목록에서 고쳐 주세요' });
-          await onSaved();
-          return;
-        }
-        if (changed || knownTeacherNames(latest).has(nameKey(name))) {
-          show('반이나 선생님 목록이 바뀌었어요. 담당 반을 다시 확인해 주세요', 'error');
-          await onSaved();
-          return;
-        }
-      }
-      await saveInvite(db, id, { name: name.trim(), title, role, classIds });
+      await saveInvite(db, id, { name: name.trim(), title, role: 'admin', classIds: [] });
       show('초대했어요');
       setEmail('');
       setName('');
       setTitle('');
-      setRole('teacher');
-      setManualIds(null);
-      setSettled('');
       await onSaved();
     } catch (err) {
       show(describeError(err), 'error');
@@ -527,45 +450,32 @@ function NewInvite({
   }
 
   return (
-    <form id="new-invite" tabIndex={-1} className={s.form} onSubmit={submit} noValidate aria-label="선생님 초대">
-      <p className={s.muted}>초대한 이메일의 Google 계정으로 로그인하면 바로 들어와요.</p>
+    <form id="new-invite" tabIndex={-1} className={s.form} onSubmit={submit} noValidate aria-label="관리자 초대">
+      <p className={s.muted}>
+        주보를 쓰고 출석을 찍을 분만 초대해요. 초대한 이메일의 Google 계정으로 로그인하면 바로 들어와요.
+        주보를 보기만 하는 분은 초대하지 않아도 돼요.
+      </p>
       <Field
-        label="선생님 이메일"
+        label="이메일"
         type="email"
         inputMode="email"
         autoComplete="off"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
-        placeholder="teacher@example.com"
+        placeholder="name@example.com"
         error={errors.email}
       />
       <Field
-        label="선생님 이름"
+        label="이름"
         autoComplete="off"
         value={name}
         maxLength={20}
         onChange={(e) => setName(e.target.value)}
-        placeholder="김선생"
         error={errors.name}
       />
       <TitleField value={title} onChange={setTitle} />
-      <Assignment
-        role={role}
-        classIds={classIds}
-        classes={directory.classes}
-        notice={notice}
-        onRole={setRole}
-        onClassIds={setManualIds}
-      />
-      <Button
-        type="submit"
-        variant="secondary"
-        block
-        busy={busy}
-        disabled={waiting}
-        icon={<Icon name="mail" size={20} />}
-      >
-        초대하기
+      <Button type="submit" variant="secondary" block busy={busy} icon={<Icon name="mail" size={20} />}>
+        관리자로 초대하기
       </Button>
     </form>
   );
@@ -573,18 +483,15 @@ function NewInvite({
 
 function InviteEdit({
   invite,
-  classes,
   onDone,
 }: {
   invite: WithId<Invite>;
-  classes: Cls[];
   onDone(): Promise<void>;
 }) {
   const { show } = useToast();
   const [name, setName] = useState(invite.name);
   const [title, setTitle] = useState(invite.title ?? '');
   const [role, setRole] = useState<Role>(invite.role);
-  const [classIds, setClassIds] = useState<string[]>(invite.classIds);
   const [nameError, setNameError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -596,7 +503,7 @@ function InviteEdit({
     }
     setBusy(true);
     try {
-      await saveInvite(db, invite.id, { name: name.trim(), title, role, classIds });
+      await saveInvite(db, invite.id, { name: name.trim(), title, role, classIds: invite.classIds });
       show('초대를 고쳤어요');
       await onDone();
     } catch (err) {
@@ -616,13 +523,7 @@ function InviteEdit({
         error={nameError}
       />
       <TitleField value={title} onChange={setTitle} />
-      <Assignment
-        role={role}
-        classIds={classIds}
-        classes={classes}
-        onRole={setRole}
-        onClassIds={setClassIds}
-      />
+      <RoleChoice role={role} onRole={setRole} />
       <div className={s.actions}>
         <Button type="submit" variant="secondary" busy={busy}>
           초대 고치기
@@ -647,18 +548,15 @@ function InviteEdit({
 
 function TeacherEdit({
   teacher,
-  classes,
   onDone,
 }: {
   teacher: WithId<Teacher>;
-  classes: Cls[];
   onDone(): Promise<void>;
 }) {
   const { show } = useToast();
   const [name, setName] = useState(teacher.name);
   const [title, setTitle] = useState(teacher.title ?? '');
   const [role, setRole] = useState<Role>(teacher.role);
-  const [classIds, setClassIds] = useState<string[]>(teacher.classIds);
   const [nameError, setNameError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const label = withTitle(teacher.name, teacher.title);
@@ -676,7 +574,7 @@ function TeacherEdit({
         name: name.trim(),
         title,
         role,
-        classIds,
+        classIds: teacher.classIds,
       });
       show('저장했어요');
       await onDone();
@@ -697,19 +595,13 @@ function TeacherEdit({
         error={nameError}
       />
       <TitleField value={title} onChange={setTitle} />
-      <Assignment
-        role={role}
-        classIds={classIds}
-        classes={classes}
-        onRole={setRole}
-        onClassIds={setClassIds}
-      />
+      <RoleChoice role={role} onRole={setRole} />
       <div className={s.actions}>
         <Button type="submit" variant="secondary" busy={busy}>
           저장
         </Button>
         <ConfirmAction
-          label="교사 내보내기"
+          label="계정 내보내기"
           icon="userOff"
           confirmLabel="내보내기"
           message={
@@ -726,7 +618,7 @@ function TeacherEdit({
   );
 }
 
-/** 내 줄: 이름·호칭만(역할·담당 반과 내보내기는 다른 관리자가 한다 — 스스로 관리자 권한을 잃지 않게). */
+/** 내 줄: 이름·호칭만(권한과 내보내기는 다른 관리자가 한다 — 스스로 관리자 권한을 잃지 않게). */
 function SelfEdit({ teacher, onDone }: { teacher: WithId<Teacher>; onDone(): Promise<void> }) {
   const { show } = useToast();
   const [name, setName] = useState(teacher.name);
@@ -767,7 +659,7 @@ function SelfEdit({ teacher, onDone }: { teacher: WithId<Teacher>; onDone(): Pro
         error={nameError}
       />
       <TitleField value={title} onChange={setTitle} />
-      <p className={s.muted}>내 역할과 담당 반은 다른 관리자가 바꿀 수 있어요.</p>
+      <p className={s.muted}>내 권한은 다른 관리자가 바꿀 수 있어요.</p>
       <Button type="submit" variant="secondary" busy={busy}>
         저장
       </Button>

@@ -144,7 +144,7 @@ export function InfoAdmin({ thisSunday }: { thisSunday: string }) {
           <div id="info-preview" className={preview === 'paper' ? s.paper : s.preview} tabIndex={-1}>
             <ChoiceChips<'student' | 'paper'>
               legend="미리보기"
-              options={[{ value: 'student', label: '학생 화면' }, { value: 'paper', label: '종이 주보' }]}
+              options={[{ value: 'student', label: '휴대폰 화면' }, { value: 'paper', label: '종이 주보' }]}
               value={preview}
               onChange={setPreview}
               hint={preview === 'student' && previewHint}
@@ -164,7 +164,7 @@ export function InfoAdmin({ thisSunday }: { thisSunday: string }) {
               </>
             ) : (
               <div>
-                <h2 className={s.previewTitle}>학생에게 보일 안내</h2>
+                <h2 className={s.previewTitle}>휴대폰에서 보일 안내</h2>
                 <InfoCard info={church} members={members} />
               </div>
             )}
@@ -263,7 +263,7 @@ export function InfoAdmin({ thisSunday }: { thisSunday: string }) {
           description="주보 앞표지의 위쪽 표예요. 한 분씩 적은 줄은 세 분씩 나란히, 여러 분을 가운뎃점(·)이나 쉼표로 이어 적은 줄(예: 찬양팀)은 한 줄 전체로 나와요."
           tone="community"
         >
-          <p className={s.hint}>학생 링크를 받은 사람과 선생님만 볼 수 있어요</p>
+          <p className={s.hint}>주보를 여는 누구나 볼 수 있어요</p>
           <InfoPairRows
             legend="섬기는 분들"
             labelA="직책"
@@ -284,7 +284,7 @@ export function InfoAdmin({ thisSunday }: { thisSunday: string }) {
           description="주보 앞표지의 아래쪽 표예요. 팀마다 한 줄, 이름은 가운뎃점(·)이나 쉼표로 이어 적어요."
           tone="community"
         >
-          <p className={s.hint}>학생 링크를 받은 사람과 선생님만 볼 수 있어요</p>
+          <p className={s.hint}>주보를 여는 누구나 볼 수 있어요</p>
           <InfoPairRows
             legend={teamTitle}
             labelA="팀·모임"
@@ -303,7 +303,7 @@ export function InfoAdmin({ thisSunday }: { thisSunday: string }) {
         <EditorSection
           id="info-contacts"
           title="연락처"
-          description="학생 링크를 받은 사람과 선생님만 볼 수 있어요"
+          description="주보를 여는 누구나 볼 수 있어요. 개인 번호는 본인께 여쭌 뒤에 실어 주세요"
         >
           <p className={s.hint}>종이 주보의 예배안내 면에 나와요</p>
           <InfoPairRows

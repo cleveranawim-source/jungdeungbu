@@ -3,7 +3,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { doc, setDoc } from 'firebase/firestore';
 import { addDays, nearestSunday, toDateId } from '../../src/lib/dates';
-import { storyPage, closeStudents, expectToast, loginAsEmu, openStudent } from './helpers';
+import { storyPage, closeVisitors, expectToast, loginAsEmu, openVisitor } from './helpers';
 import { clear, readRaw, seed, seedAdmin } from './seed';
 
 const ADMIN = 'admin@example.com';
@@ -20,7 +20,7 @@ const BIRTHDAY = `${THIS_SUNDAY.slice(5, 7)}-20`; // 이번 주보 달의 20일
 
 const NUMBER_ERROR = '0 이상의 숫자로, 출석은 전체보다 많을 수 없어요';
 
-test.afterEach(closeStudents);
+test.afterEach(closeVisitors);
 
 test.beforeEach(async () => {
   await clear();
@@ -97,7 +97,7 @@ test('불러오기 → 고치기 → 게시하면 학생에게 보인다', async
   expect(saved).not.toContain(CLASS_ID);
   expect(saved).not.toContain('classId');
 
-  const { page: student } = await openStudent(browser, `#/s/${TOKEN_GA}/bulletin`);
+  const { page: student } = await openVisitor(browser, '#/');
   await storyPage(student, 'cover');
   await expect(student.getByRole('region', { name: '여는 말씀' })).toContainText('요 4:24');
   await storyPage(student, 'order');
@@ -194,7 +194,7 @@ test('다시 열어도 그대로이고, 출석 지우기로 뺄 수 있다', asy
   await page.getByRole('button', { name: '지금 게시하기', exact: true }).click();
   await expectToast(page, '게시했어요');
 
-  const { page: student } = await openStudent(browser, `#/s/${TOKEN_GA}/bulletin`);
+  const { page: student } = await openVisitor(browser, '#/');
   await storyPage(student, 'people');
   await expect(student.getByRole('region', { name: '새 친구' }).getByText('새봄')).toBeVisible();
   await expect(student.getByText('지난 주 함께한 인원')).toHaveCount(0);

@@ -1,4 +1,4 @@
-// 첫 화면: 학생도 선생님도 열자마자 이번 주 주보 한 장. 탭은 학생 셋(주보·기도·나), 선생님 둘(주보·우리 반)+관리.
+// 첫 화면: 누구나 열자마자 이번 주 주보 한 장. 탭은 누구나 둘(주보·기도), 관리자 셋(주보·출석·관리).
 import { expect, test, type Locator } from '@playwright/test';
 import { doc, setDoc, Timestamp } from 'firebase/firestore';
 import { addDays, formatMonthDay, nearestSunday, toDateId } from '../../src/lib/dates';
@@ -6,7 +6,7 @@ import { loginAsEmu, openRoster, storyPage } from './helpers';
 import { clear, seed } from './seed';
 
 const token = 'homeScreenStudent00001';
-const email = 'home-teacher@example.com';
+const email = 'home-admin@example.com';
 const sunday = toDateId(nearestSunday(new Date()));
 const lastSunday = toDateId(addDays(nearestSunday(new Date()), -7));
 const verse = '그의 안에서 건물마다 서로 연결하여 주 안에서 성전이 되어 가고 너희도 성령 안에서 하나님이 거하실 처소가 되기 위하여 그리스도 예수 안에서 함께 지어져 가느니라';
@@ -25,7 +25,7 @@ test.beforeEach(async () => {
   });
 });
 
-test('360px 학생 첫 화면은 탭 셋이고 누르지 않아도 예배 순서부터 안내까지 내려 읽는다', async ({ page }) => {
+test('360px 첫 화면은 탭 둘이고 누르지 않아도 예배 순서부터 안내까지 내려 읽는다', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await seed(async db => {
     await setDoc(doc(db, 'bulletins', sunday), bulletin(sunday, '함께 짓는 집'));
@@ -34,10 +34,10 @@ test('360px 학생 첫 화면은 탭 셋이고 누르지 않아도 예배 순서
       startDate: toDateId(addDays(nearestSunday(new Date()), -3)), endDate: toDateId(addDays(nearestSunday(new Date()), 3)),
     });
   });
-  await page.goto(`#/s/${token}`);
-  await expect(page.getByRole('tab')).toHaveText(['주보', '기도', '나']);
+  await page.goto('#/');
+  await expect(page.getByRole('tab')).toHaveText(['주보', '기도']);
   await expect(page.getByRole('tab', { name: '주보' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByText('은물결, 반가워요')).toBeVisible();
+  await expect(page.getByText('어서 와요, 반가워요')).toBeVisible();
 
   // 첫 화면 안에 오늘의 제목이 들어오고, 화면 제목은 주보 하나다
   const cover = await storyPage(page, 'cover');
@@ -59,14 +59,14 @@ test('360px 학생 첫 화면은 탭 셋이고 누르지 않아도 예배 순서
   await expect(page.getByText(verse)).toBeHidden();
   await page.getByRole('button', { name: /올해 표어 말씀/ }).click();
   await expect(page.getByText(verse)).toBeVisible();
-  await expect(page.getByRole('link', { name: '지난 말씀 다시 읽기' })).toHaveAttribute('href', `#/s/${token}/sermon`);
+  await expect(page.getByRole('link', { name: '지난 말씀 다시 읽기' })).toHaveAttribute('href', '#/sermon');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
 
 test('주보가 없는 주에는 안내와 표어·말씀을 보여 주고 빈 구절은 인용 자리도 생략한다', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
-  await page.goto(`#/s/${token}`);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('은물결, 반가워요');
+  await page.goto('#/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('어서 와요, 반가워요');
   await expect(page.getByRole('heading', { name: '이번 주 주보가 아직 없어요' })).toBeVisible();
   await expect(page.getByRole('heading', { name: '이번 주 소식' })).toHaveCount(0);
   await expect(page.locator('[data-bulletin]')).toHaveCount(0);
@@ -87,10 +87,10 @@ test('이번 주 주보가 아직이면 지난 주보를 먼저 보여 주고 �
   await seed(async db => {
     await setDoc(doc(db, 'bulletins', lastSunday), bulletin(lastSunday, '지난 주의 말씀'));
     await setDoc(doc(db, 'bulletins', toDateId(addDays(nearestSunday(new Date()), -14))), bulletin(toDateId(addDays(nearestSunday(new Date()), -14)), '두 주 전의 말씀'));
-    await setDoc(doc(db, 'invites', email), { name: '한이솔', role: 'teacher', classIds: ['classA'] });
+    await setDoc(doc(db, 'invites', email), { name: '한이솔', role: 'admin', classIds: [] });
   });
-  for (const role of ['학생', '선생님']) {
-    if (role === '학생') await page.goto(`#/s/${token}`);
+  for (const role of ['누구나', '관리자']) {
+    if (role === '누구나') await page.goto('#/');
     else await loginAsEmu(page, email, '한이솔');
     const note = page.getByRole('note');
     await expect(note).toContainText('이번 주 주보는 아직 준비 중이에요');
@@ -104,43 +104,40 @@ test('이번 주 주보가 아직이면 지난 주보를 먼저 보여 주고 �
   }
 });
 
-test('선생님 첫 화면도 주보이고 「우리 반」 한 번으로 출석·학생·기도 제목이 한 화면에 있다', async ({ page }) => {
+test('관리자 첫 화면도 주보이고 「출석」 한 번으로 출석과 학생이 한 화면에 있다', async ({ page }) => {
   await seed(async db => {
-    await setDoc(doc(db, 'invites', email), { name: '한이솔', role: 'teacher', classIds: ['classA'] });
+    await setDoc(doc(db, 'invites', email), { name: '한이솔', role: 'admin', classIds: [] });
     await setDoc(doc(db, 'bulletins', sunday), bulletin(sunday, '함께 짓는 집'));
     const prayer = { createdAt: Timestamp.now(), text: '예시 기도', studentName: '은물결', authorUid: 'seed' };
     await setDoc(doc(db, 'classes/classA/prayers/new'), prayer);
-    await setDoc(doc(db, 'prayers/private'), { ...prayer, text: '선생님께만 드리는 기도', classId: 'classA' });
   });
   await loginAsEmu(page, email, '한이솔');
-  await expect(page.getByRole('tab')).toHaveText(['주보', '우리 반']);
+  await expect(page.getByRole('tab')).toHaveText(['주보', '출석', '관리']);
   await expect(page.getByRole('tab', { name: '주보' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByText('한이솔 선생님, 반가워요')).toBeVisible();
   await expect(page.getByRole('table', { name: '예배 순서' })).toContainText('함께 짓는 집');
+  // 관리자 화면의 주보에는 「관리자 로그인」 줄이 없다
+  await expect(page.getByRole('link', { name: '관리자 로그인' })).toHaveCount(0);
 
   // 탭 한 번 → 바로 출석
-  await page.getByRole('tab', { name: '우리 반' }).click();
+  await page.getByRole('tab', { name: '출석' }).click();
   const pupil = page.getByRole('button', { name: /은물결/ });
   await expect(pupil).toHaveAttribute('aria-pressed', 'false');
   await pupil.click();
   await expect(page.getByText('출석 1 / 1')).toBeVisible();
   await expect(pupil).not.toHaveAttribute('aria-busy', 'true');
-  // 같은 화면 아래: 학생(접어 둠)과 기도 제목
+  // 같은 화면 아래: 학생(접어 둠). 기도 제목은 출석 화면에 없다(읽는 한 사람만, 관리 메뉴에서)
   await expect(page.getByRole('link', { name: /은물결/ })).toBeHidden();
   await openRoster(page);
   await expect(page.getByRole('link', { name: /은물결/ })).toBeVisible();
-  await expect(page.getByRole('heading', { name: '새싹반 기도 제목' })).toBeVisible();
-  await expect(page.getByText('예시 기도')).toBeVisible();
-  await page.getByRole('link', { name: '선생님께만 · 1건' }).click();
-  await expect(page.locator('#private-prayers')).toBeFocused();
-  await expect(page.getByText('선생님께만 드리는 기도')).toBeInViewport();
-  // 로그아웃은 「우리 반」 맨 아래에 있다
-  await expect(page.getByRole('button', { name: '로그아웃' })).toBeVisible();
-  await page.getByRole('tab', { name: '주보' }).click();
+  await expect(page.getByText(/기도/)).toHaveCount(0);
+  // 로그아웃은 관리 메뉴 맨 아래에만 있다
   await expect(page.getByRole('button', { name: '로그아웃' })).toHaveCount(0);
+  await page.getByRole('tab', { name: '관리' }).click();
+  await expect(page.getByRole('button', { name: '로그아웃' })).toBeVisible();
 });
 
-test('예전 주소와 QR은 그대로 새 화면으로 이어진다', async ({ page }) => {
+test('예전 주소(개인 링크·옛 탭)는 그대로 새 화면으로 이어진다', async ({ page }) => {
   await seed(async db => {
     await setDoc(doc(db, 'invites', email), { name: '관리자', role: 'admin', classIds: [] });
     await setDoc(doc(db, 'bulletins', sunday), bulletin(sunday, '함께 짓는 집'));
@@ -157,26 +154,27 @@ test('예전 주소와 QR은 그대로 새 화면으로 이어진다', async ({ 
     await selected('주보');
     await expect(page.locator('[data-bulletin]'), path).toHaveAttribute('data-bulletin', sunday);
   }
-  await open(`#/s/${token}/bulletin/${lastSunday}`);
+  await open(`#/bulletin/${lastSunday}`);
   await expect(page.locator('[data-bulletin]')).toHaveAttribute('data-bulletin', lastSunday);
   await expect(page.getByRole('link', { name: '이번 주 주보' })).toBeVisible();
-  await open(`#/s/${token}/sermon`);
+  await open('#/sermon');
   await selected('주보');
   await expect(page.getByRole('link', { name: /함께 짓는 집/ })).toBeVisible();
-  await open(`#/s/${token}/sermon/${sunday}`);
+  await open(`#/sermon/${sunday}`);
   await selected('주보');
   await expect(page.getByText('한 집으로 지어져 가요.')).toBeVisible();
   // 말씀을 보다가 주보 탭을 다시 누르면 주보로 돌아간다
   await page.getByRole('tab', { name: '주보' }).click();
-  await expect(page).toHaveURL(url => url.hash === `#/s/${token}`);
+  await expect(page).toHaveURL(url => url.hash === '#/');
   await expect(page.locator('[data-bulletin]')).toBeVisible();
   for (const tab of ['prayer', 'me']) {
     await open(`#/s/${token}/${tab}`);
-    await selected(tab === 'prayer' ? '기도' : '나');
+    await selected(tab === 'prayer' ? '기도' : '주보');
+    await expect(page).toHaveURL(url => url.hash === (tab === 'prayer' ? '#/prayer' : '#/'));
   }
 
   await loginAsEmu(page, email, '관리자');
-  await expect(page.getByRole('tab')).toHaveText(['주보', '우리 반', '관리']);
+  await expect(page.getByRole('tab')).toHaveText(['주보', '출석', '관리']);
   for (const tab of ['home', 'nope']) {
     await open(`#/t/${tab}`);
     await selected('주보');
@@ -186,20 +184,21 @@ test('예전 주소와 QR은 그대로 새 화면으로 이어진다', async ({ 
   await selected('주보');
   await expect(page.locator('[data-bulletin]')).toHaveAttribute('data-bulletin', lastSunday);
   await open('#/t/attendance');
-  await selected('우리 반');
+  await selected('출석');
   await expect(page.getByRole('button', { name: /은물결/ })).toBeVisible();
+  // 예전 기도 탭 주소는 관리 → 기도 제목으로
   await open('#/t/prayer');
-  await selected('우리 반');
-  await expect(page.locator('#class-prayers')).toBeFocused();
+  await selected('관리');
+  await expect(page.getByRole('heading', { level: 1, name: '기도 제목', exact: true })).toBeVisible();
   await open(`#/t/class/${token}`);
-  await selected('우리 반');
+  await selected('출석');
   await expect(page.getByRole('heading', { name: '은물결', exact: true })).toBeVisible();
-  // 학생 상세에서 「우리 반」을 다시 누르면 목록(출석)으로 돌아간다
-  await page.getByRole('tab', { name: '우리 반' }).click();
+  // 학생 상세에서 「출석」을 다시 누르면 목록(출석)으로 돌아간다
+  await page.getByRole('tab', { name: '출석' }).click();
   await expect(page.getByRole('button', { name: /은물결/ })).toBeVisible();
 });
 
-test('1280px 선생님 화면은 820px, 관리 메뉴는 960px 틀에 제목·본문·로그아웃을 맞춘다', async ({ page }) => {
+test('1280px 관리자 화면은 820px, 관리 메뉴는 960px 틀에 제목·본문·로그아웃을 맞춘다', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 844 });
   await seed(async db => {
     await setDoc(doc(db, 'invites', email), { name: '관리자', role: 'admin', classIds: [] });
@@ -227,8 +226,8 @@ test('1280px 선생님 화면은 820px, 관리 메뉴는 960px 틀에 제목·�
   await spansFrame(page.getByRole('navigation', { name: '지난 주보' }));
   const columns = await page.locator('[data-part="order"], [data-part="servers"], [data-part="attendance"]').count();
   expect(columns).toBeGreaterThan(0);
-  await page.getByRole('tab', { name: '우리 반', exact: true }).click();
-  await startsAtFrame(page.getByRole('heading', { level: 1, name: '우리 반', exact: true }));
+  await page.getByRole('tab', { name: '출석', exact: true }).click();
+  await startsAtFrame(page.getByRole('heading', { level: 1, name: '출석', exact: true }));
   await spansFrame(page.getByRole('group', { name: '출석 날짜' }).locator('..'));
   await spansFrame(page.getByRole('button', { name: /학생 자세히/ }));
   await page.getByRole('tab', { name: '관리', exact: true }).click();
@@ -243,7 +242,7 @@ test('1280px 선생님 화면은 820px, 관리 메뉴는 960px 틀에 제목·�
   await startsAtFrame(logout.locator('svg'), menu);
 });
 
-test('학생 첫 화면 HTML에 반 문서 ID와 같은 반 친구 이름이 없고 반별 출석은 숫자뿐이다', async ({ page }) => {
+test('누구나 보는 첫 화면 HTML에 반 문서 ID와 학생 이름이 없고 반별 출석은 숫자뿐이다', async ({ page }) => {
   const id = 'home-roster-scope-A52';
   const peer = '라온누리';
   await seed(async db => {
@@ -255,30 +254,34 @@ test('학생 첫 화면 HTML에 반 문서 ID와 같은 반 친구 이름이 없
       attendance: { sunday: lastSunday, classes: [{ name: '솔빛반', present: 1, total: 2 }], students: { present: 1, total: 2 }, teachers: null },
     });
   });
+  // 예전 개인 링크로 들어와도 같은 화면이다
   await page.goto(`#/s/${token}`);
-  await expect(page.getByText('은물결, 반가워요')).toBeVisible();
+  await expect(page.getByText('어서 와요, 반가워요')).toBeVisible();
   const counts = await storyPage(page, 'attendance');
   await expect(counts.getByRole('table', { name: '반별 출석' }).getByRole('row', { name: '솔빛반 1명 2명' })).toBeVisible();
-  // 익명 세션이 준비된 뒤(기도 올리기가 열림)의 화면에서 본다
-  await page.getByRole('tab', { name: '기도' }).click();
-  await expect(page.getByRole('button', { name: '우리 반에 올리기', exact: true })).toBeEnabled();
-  await page.getByRole('tab', { name: '주보' }).click();
-  await storyPage(page, 'attendance');
-  const html = await page.locator('html').innerHTML();
-  expect(html).not.toContain(id);
-  expect(html).not.toContain(peer);
+  for (const tab of ['기도', '주보']) {
+    await page.getByRole('tab', { name: tab }).click();
+    if (tab === '주보') await storyPage(page, 'attendance');
+    else await expect(page.getByRole('button', { name: '목사님께 보내기' })).toBeVisible();
+    const html = await page.locator('html').innerHTML();
+    expect(html).not.toContain(id);
+    expect(html).not.toContain(peer);
+    expect(html).not.toContain('은물결');
+    expect(html).not.toContain(token);
+  }
+  expect(await page.evaluate(() => location.href)).not.toContain(token);
 });
 
 test('두 첫 화면에서 지난 주일과 다가오는 주일을 구별해 알린다', async ({ page }) => {
   await seed(async db => {
-    await setDoc(doc(db, 'invites', email), { name: '한이솔', role: 'teacher', classIds: [] });
+    await setDoc(doc(db, 'invites', email), { name: '한이솔', role: 'admin', classIds: [] });
     await setDoc(doc(db, 'bulletins/2026-12-06'), bulletin('2026-12-06', '함께 짓는 집'));
   });
   const monday = new Date(2026, 11, 7, 12);
   const saturday = new Date(2026, 11, 12, 12);
-  for (const role of ['학생', '선생님']) {
+  for (const role of ['누구나', '관리자']) {
     await page.clock.setFixedTime(monday);
-    if (role === '학생') await page.goto(`#/s/${token}`);
+    if (role === '누구나') await page.goto('#/');
     else await loginAsEmu(page, email, '한이솔');
     await expect(page.getByText('지난 주일 12월 6일', { exact: true })).toBeVisible();
     await expect(page.locator('[data-bulletin]')).toHaveAttribute('data-bulletin', '2026-12-06');
@@ -300,12 +303,12 @@ test('다른 탭을 고르면 맨 위에서 시작하고 탭 초점과 뒤로 �
     await setDoc(doc(db, 'invites', email), { name: '관리자', role: 'admin', classIds: [] });
   });
   const y = () => page.evaluate(() => scrollY);
-  await page.goto(`#/s/${token}`);
+  await page.goto('#/');
   await expect(page.getByRole('table', { name: '예배 순서' })).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 180));
   expect(await y()).toBe(180);
   await page.getByRole('tab', { name: '주보' }).press('End');
-  const me = page.getByRole('tab', { name: '나' });
+  const me = page.getByRole('tab', { name: '기도' });
   await expect(me).toHaveAttribute('aria-selected', 'true');
   await expect(me).toBeFocused();
   await expect.poll(y).toBe(0);
@@ -324,14 +327,14 @@ test('다른 탭을 고르면 맨 위에서 시작하고 탭 초점과 뒤로 �
 for (const manual of [false, true]) {
   test(`뒤로 온 내용이 짧아도 ${manual ? '직접 스크롤한 뒤' : '1.5초 뒤'} 다시 끌려가지 않는다`, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 640 });
-    await page.goto(`#/s/${token}`);
+    await page.goto('#/');
     const ready = page.getByRole('heading', { name: '이번 주 주보가 아직 없어요' });
     await expect(ready).toBeVisible();
     // 긴 첫 화면을 떠난 사이 내용이 짧아졌다가 나중에 다시 늘어나는 상황.
     const spacer = await page.addStyleTag({ content: 'body::after { content: ""; display: block; height: 3500px; }' });
     await page.evaluate(() => window.scrollTo(0, 2800));
-    await page.getByRole('tab', { name: '나', exact: true }).click();
-    await expect(page.getByRole('tab', { name: '나', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await page.getByRole('tab', { name: '기도', exact: true }).click();
+    await expect(page.getByRole('tab', { name: '기도', exact: true })).toHaveAttribute('aria-selected', 'true');
     await spacer.evaluate(el => { el.parentNode?.removeChild(el); });
     await page.goBack();
     await expect(ready).toBeVisible();
@@ -366,7 +369,7 @@ test('넓은 종이는 예배 순서 옆에 소식을 두고, 좁은 화면에�
   const noSideways = () => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 
   await page.setViewportSize({ width: 1280, height: 844 });
-  await page.goto(`#/s/${token}`);
+  await page.goto('#/');
   await expect(page.locator('[data-part="news"]')).toContainText('겨울 수련회 신청');
   const wide = await boxes();
   expect(wide.news.x).toBeGreaterThanOrEqual(wide.order.x + wide.order.width - 2);
@@ -382,7 +385,7 @@ test('넓은 종이는 예배 순서 옆에 소식을 두고, 좁은 화면에�
 
 test('이번 주 주보를 기다리던 화면을 다시 보면 새로 올라온 주보로 바뀐다', async ({ page }) => {
   await seed(db => setDoc(doc(db, 'bulletins', lastSunday), bulletin(lastSunday, '지난 주의 말씀')));
-  await page.goto(`#/s/${token}`);
+  await page.goto('#/');
   await expect(page.getByRole('note')).toContainText('이번 주 주보는 아직 준비 중이에요');
   await seed(db => setDoc(doc(db, 'bulletins', sunday), bulletin(sunday, '새로 올라온 말씀')));
   // 화면을 껐다 다시 켠 것처럼(토요일에 열어 둔 화면을 주일 아침에 다시 볼 때)
@@ -400,7 +403,7 @@ test('지난 주보 목록을 펼쳐 한 호를 보고 돌아오면 목록이 �
     await setDoc(doc(db, 'bulletins', lastSunday), bulletin(lastSunday, '지난 주의 말씀'));
     await setDoc(doc(db, 'bulletins', twoWeeks), bulletin(twoWeeks, '두 주 전의 말씀'));
   });
-  await page.goto(`#/s/${token}`);
+  await page.goto('#/');
   const archive = page.getByRole('button', { name: /지난 주보/ });
   await archive.click();
   const link = page.getByRole('link', { name: /두 주 전의 말씀/ });
@@ -416,7 +419,7 @@ test('지난 주보 목록을 펼쳐 한 호를 보고 돌아오면 목록이 �
   await expect(link).toBeFocused();
   await expect.poll(y).toBe(before);
   // 새로 연 화면은 늘 접힌 채로 시작한다
-  await page.goto(`#/s/${token}/me`);
+  await page.goto('#/prayer');
   await page.getByRole('tab', { name: '주보' }).click();
   await expect(archive).toHaveAttribute('aria-expanded', 'false');
 });

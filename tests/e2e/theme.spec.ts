@@ -60,14 +60,16 @@ test('기기가 어두워도 밝게 시작하고 키보드로 고른 화면을 �
   await expectTheme(page, 'light');
 });
 
-test('넓은 입구에서 그림과 화면 버튼이 겹치지 않아요', async ({ page }) => {
-  await page.goto('#/');
+test('넓은 화면에서 그림과 화면 버튼이 겹치지 않아요', async ({ page }) => {
+  await page.goto('#/prayer');
   for (const width of [720, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     await expectOneButton(page);
-    const art = await page.locator('[data-ink="home"]').boundingBox();
-    const button = await toggle(page).boundingBox();
-    expect(art!.x + art!.width).toBeLessThan(button!.x);
+    const art = (await page.locator('main [data-ink="prayer"]').boundingBox())!;
+    const button = (await toggle(page).boundingBox())!;
+    const apart = art.x + art.width <= button.x || button.x + button.width <= art.x
+      || art.y + art.height <= button.y || button.y + button.height <= art.y;
+    expect(apart, `${width}px`).toBe(true);
   }
 });
 
@@ -97,14 +99,14 @@ test('저장소 접근이 막혀도 같은 탭에서 화면을 오가며 바꿀 
   await toggle(page).click();
   await expectTheme(page, 'dark');
   await page.goto('#/t');
-  await expect(page.getByRole('heading', { name: '선생님 로그인' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '관리자 로그인' })).toBeVisible();
   await expectTheme(page, 'dark');
   await toggle(page).click();
   await expectTheme(page, 'light');
   await expectAnnouncement(page, '밝은 화면으로 바뀌었어요');
 });
 
-test('390×844 학생 첫 화면에서 화면을 바꾸면 주보 종이도 함께 바뀌고 바로 이어 누를 수 있어요', async ({ page }) => {
+test('390×844 첫 화면에서 화면을 바꾸면 주보 종이도 함께 바뀌고 바로 이어 누를 수 있어요', async ({ page }) => {
   await clear();
   const sunday = toDateId(nearestSunday(new Date()));
   await seed(async db => {
@@ -118,7 +120,7 @@ test('390×844 학생 첫 화면에서 화면을 바꾸면 주보 종이도 함�
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto(`#/s/${token}/home`);
+  await page.goto('#/');
   const sheet = page.locator('[data-bulletin]');
   await expect(sheet).toContainText('함께 지어져 가는 우리');
   await page.evaluate(() => document.fonts.ready);
@@ -128,13 +130,13 @@ test('390×844 학생 첫 화면에서 화면을 바꾸면 주보 종이도 함�
   await expectTheme(page, 'dark');
   await expect.poll(paper).not.toBe(light);
   // 자동 스크롤이나 재시도 없이 지금 보이는 탭 한가운데를 누른다.
-  const me = page.getByRole('tab', { name: '나' });
-  const box = await me.boundingBox();
+  const prayer = page.getByRole('tab', { name: '기도' });
+  const box = await prayer.boundingBox();
   await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
-  await expect(page).toHaveURL(`#/s/${token}/me`);
+  await expect(page).toHaveURL('#/prayer');
 });
 
-test('학생 세 탭과 말씀 화면에 버튼이 하나씩 있고 주보를 읽다 바꿔도 읽던 자리가 유지돼요', async ({ page }) => {
+test('누구나 보는 두 탭과 말씀 화면에 버튼이 하나씩 있고 주보를 읽다 바꿔도 읽던 자리가 유지돼요', async ({ page }) => {
   await clear();
   const sunday = toDateId(nearestSunday(new Date()));
   await seed(async db => {
@@ -148,16 +150,16 @@ test('학생 세 탭과 말씀 화면에 버튼이 하나씩 있고 주보를 �
     });
   });
   await page.setViewportSize({ width: 360, height: 640 });
-  await page.goto(`#/s/${token}/home`);
-  await expect(page.getByRole('tab')).toHaveText(['주보', '기도', '나']);
-  for (const name of ['기도', '나', '주보']) {
+  await page.goto('#/');
+  await expect(page.getByRole('tab')).toHaveText(['주보', '기도']);
+  for (const name of ['기도', '주보']) {
     await page.getByRole('tab', { name, exact: true }).click();
     await expect(page.getByRole('tab', { name, exact: true })).toHaveAttribute('aria-selected', 'true');
     await expectOneButton(page);
   }
-  await page.goto(`#/s/${token}/sermon`);
+  await page.goto('#/sermon');
   await expectOneButton(page);
-  await page.goto(`#/s/${token}`);
+  await page.goto('#/');
   await storyPage(page, 'order');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(toggle(page)).toHaveCount(1);
@@ -178,13 +180,13 @@ test('학생 세 탭과 말씀 화면에 버튼이 하나씩 있고 주보를 �
   })).toBe(true);
 });
 
-test('선생님과 관리 메뉴, 넓은 편집기에서 화면 버튼이 한 번만 보여요', async ({ page }) => {
+test('관리자 화면과 관리 메뉴, 넓은 편집기에서 화면 버튼이 한 번만 보여요', async ({ page }) => {
   await clear();
   await seedAdmin('theme-admin@example.com');
   await page.setViewportSize({ width: 360, height: 740 });
   await loginAsEmu(page, 'theme-admin@example.com', '관리자');
-  await expect(page.getByRole('tab')).toHaveText(['주보', '우리 반', '관리']);
-  for (const name of ['우리 반', '주보', '관리']) {
+  await expect(page.getByRole('tab')).toHaveText(['주보', '출석', '관리']);
+  for (const name of ['출석', '주보', '관리']) {
     await page.getByRole('tab', { name, exact: true }).click();
     await expect(page.getByRole('tab', { name, exact: true })).toHaveAttribute('aria-selected', 'true');
     await expectOneButton(page);

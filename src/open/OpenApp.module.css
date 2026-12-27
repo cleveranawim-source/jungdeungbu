@@ -1,0 +1,16 @@
+/* 주보 맨 아래의 조용한 한 줄: 관리자만 쓰는 길이라 눈에 띄지 않게 둔다 */
+.foot {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-5) var(--space-4) var(--space-6);
+}
+.foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  padding-inline: var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

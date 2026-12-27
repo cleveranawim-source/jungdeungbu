@@ -3,7 +3,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { doc, setDoc } from 'firebase/firestore';
 import { nearestSunday, toDateId } from '../../src/lib/dates';
-import { storyPage, closeStudents, expectToast, loginAsEmu, openStudent } from './helpers';
+import { storyPage, closeVisitors, expectToast, loginAsEmu, openVisitor } from './helpers';
 import { clear, readRaw, seed, seedAdmin } from './seed';
 
 const ADMIN = 'admin@example.com';
@@ -11,7 +11,7 @@ const TOKEN = 'testStudentToken_00061'; // 22자
 const CLASS_ID = 'classA';
 const THIS_SUNDAY = toDateId(nearestSunday(new Date()));
 
-test.afterEach(closeStudents);
+test.afterEach(closeVisitors);
 
 test.beforeEach(async () => {
   await clear();
@@ -63,7 +63,7 @@ test('관리자가 안내를 저장하면 학생 주보 탭에 보인다', async
   await expectToast(page, '모든 주보에 반영했어요');
   await expect(save).toBeDisabled(); // 저장한 내용이 새 기준
 
-  const { page: student } = await openStudent(browser, `#/s/${TOKEN}/bulletin`);
+  const { page: student } = await openVisitor(browser, '#/');
   // 표어는 주보 맨 위 이름표에, 나머지 안내는 맨 아래에 있다
   const cover = await storyPage(student, 'cover');
   await expect(cover).toContainText('함께 지어져 가는 우리');
@@ -113,7 +113,7 @@ test('지도 링크가 https 주소가 아니면 저장하지 않는다', async 
   await expect(page.getByRole('status').filter({ hasText: '모든 주보에 반영했어요' })).toHaveCount(0);
 
   // 아무것도 저장되지 않았다
-  const before = await openStudent(browser, `#/s/${TOKEN}/bulletin`);
+  const before = await openVisitor(browser, '#/');
   await storyPage(before.page, 'order');
   await expect(before.page.getByRole('heading', { name: '예배 순서', exact: true })).toBeVisible();
   await expect(before.page.getByText('함께 지어져 가는 우리')).toHaveCount(0);
@@ -123,7 +123,7 @@ test('지도 링크가 https 주소가 아니면 저장하지 않는다', async 
   await expectToast(page, '모든 주보에 반영했어요');
   await expect(error).toHaveCount(0);
 
-  const { page: student } = await openStudent(browser, `#/s/${TOKEN}/bulletin`);
+  const { page: student } = await openVisitor(browser, '#/');
   await storyPage(student, 'info');
   await expect(student.getByRole('link', { name: '지도 보기' })).toHaveAttribute('href', 'https://example.com/map');
 });
@@ -301,8 +301,9 @@ test('안내 행 삭제는 저장 전 변경이며 저장·새로고침 뒤에�
   const save = page.getByRole('button', { name: '모든 주보에 반영', exact: true });
   await expect(save).toBeDisabled();
   const contactsSection = page.locator('#info-contacts');
-  await expect(contactsSection.getByText('학생 링크를 받은 사람과 선생님만 볼 수 있어요', { exact: true })).toBeVisible();
-  await expect(contactsSection.getByText(/학생 링크를 받은 사람과 선생님만 볼 수 있어요/)).toHaveCount(1);
+  // 개인 번호가 누구에게나 보인다는 것을 적는 자리에서 알린다
+  await expect(contactsSection.getByText('주보를 여는 누구나 볼 수 있어요. 개인 번호는 본인께 여쭌 뒤에 실어 주세요', { exact: true })).toBeVisible();
+  await expect(contactsSection.getByText(/누구나 볼 수 있어요/)).toHaveCount(1);
   const expected = {
     servants: [{ role: '담당', names: '고하람' }, { role: '교사', names: '문새봄' }],
     contacts: [{ label: '고하람', phone: '010-0000-0000' }],
@@ -352,7 +353,7 @@ test('주소는 두 줄에서 늘고 넓은 화면의 위 메뉴와 아래 저�
   await expect(menu.getByRole('tab', { name: '주보' })).toHaveAttribute('aria-selected', 'true');
   const home = menu.getByRole('tab', { name: '주보' });
   await expect(home).toBeFocused();
-  const nav = page.getByRole('navigation', { name: '교사 메뉴' });
+  const nav = page.getByRole('navigation', { name: '관리자 메뉴' });
   await page.setViewportSize({ width: 390, height: 800 });
   await expect(nav).toHaveCSS('position', 'fixed');
   expect((await menu.boundingBox())!.y).toBeGreaterThan(700);
@@ -368,7 +369,7 @@ test('큰 화면은 저장 알림 중에도 오프라인 띠에 윗자리를 내
   await page.getByLabel('표어', { exact: true }).fill('다시 만나는 주일');
   await page.getByRole('button', { name: '모든 주보에 반영', exact: true }).click();
   await expectToast(page, '모든 주보에 반영했어요');
-  const nav = page.getByRole('navigation', { name: '교사 메뉴' });
+  const nav = page.getByRole('navigation', { name: '관리자 메뉴' });
   await expect(nav).toHaveCSS('position', 'sticky');
   await context.setOffline(true);
   await expect(page.getByText('지금은 오프라인이에요', { exact: true })).toBeVisible();
@@ -410,7 +411,7 @@ test('미저장 안내의 전화·메일 링크는 이탈 확인 없이 열고 �
     dialogs.push(dialog.type());
     await dialog.dismiss();
   });
-  await page.getByRole('radio', { name: '학생 화면' }).check();
+  await page.getByRole('radio', { name: '휴대폰 화면' }).check();
   const link = page.locator('#church-info a[href^="tel:"]');
   await link.click();
   await expect(motto).toHaveValue('작성 중인 표어');
@@ -500,7 +501,7 @@ test('옛 안내를 두 표로 편집해 종이 주보와 학생 안내에 같�
   await page.getByRole('link', { name: /^주보 작성/ }).click();
   await page.getByRole('button', { name: '인쇄용 PDF 받기' }).click();
   await expect(page.getByRole('dialog').getByRole('region', { name: '앞표지', exact: true })).toContainText(table);
-  const { page: student } = await openStudent(browser, `#/s/${TOKEN}/bulletin`);
+  const { page: student } = await openVisitor(browser, '#/');
   await storyPage(student, 'info');
   await student.getByRole('button', { name: /섬기는 분들/ }).click();
   await expect(student.locator('#church-info dl').first()).toContainText(/홍솔빛.*정구름.*송가람.*최나래/);
@@ -533,7 +534,7 @@ test('종이 한 면을 가득 보여 주고 직접 고른 면은 다른 구역�
   expect(await paper.evaluate(el => el.scrollTop)).toBe(0);
   await page.getByLabel('예배 에티켓', { exact: true }).focus();
   await expect(guide).toBeChecked();
-  await preview.getByRole('radio', { name: '학생 화면' }).check();
+  await preview.getByRole('radio', { name: '휴대폰 화면' }).check();
   await expect(cover).toHaveCount(0);
   await expect(guide).toHaveCount(0);
 });

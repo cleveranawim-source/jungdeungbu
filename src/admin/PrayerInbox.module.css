@@ -1,18 +1,19 @@
-/* 두 묶음(우리 반 / 선생님께만). 줄은 학생 기도 탭(PrayerTab)과 같은 모양: 이름 ─ 날짜, 글, 오른쪽 아래 삭제 */
-.heading {
+/* 기도 제목 읽는 화면. 줄: 이름 ─ 날짜, (예전 글의 출처), 글, 오른쪽 아래 삭제 */
+/* 넓은 화면에서도 글을 읽는 폭으로: 이름과 날짜가 화면 양 끝으로 벌어지지 않게 */
+.stack { display: grid; gap: var(--space-5); min-width: 0; max-width: 760px; }
+.lead b { font-weight: var(--weight-bold); }
+.claim { margin-top: var(--space-4); }
+.only {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-2);
-}
-.count {
-  font-family: var(--font-body);
-  margin-left: auto;
   color: var(--muted);
   font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  font-variant-numeric: tabular-nums;
 }
+.only > svg { flex-shrink: 0; color: var(--accent-text); }
+.from { margin-top: 2px; color: var(--muted); font-size: var(--text-sm); }
 .hint {
+  margin-top: var(--space-2);
   color: var(--muted);
   font-size: var(--text-sm);
 }
@@ -76,21 +77,3 @@
 .actions:has([role='group']) {
   margin-right: 0;
 }
-
-.columns {
-  display: grid;
-  gap: var(--space-5);
-  align-items: start;
-}
-.heading .count {
-  color: inherit;
-}
-@media (min-width: 900px) {
-  .columns {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-6);
-  }
-}
-.columns { gap: 0; }
-.columns > section { border: 0; border-radius: 0; }
-.columns > section:nth-child(2) { background: var(--section-soft); color: var(--section-soft-ink); }

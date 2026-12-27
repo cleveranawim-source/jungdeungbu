@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { doc, writeBatch } from 'firebase/firestore';
 import { nearestSunday, shiftDateId, toDateId } from '../../src/lib/dates';
 import { clear, seed, seedAdmin } from './seed';
-import { closeStudents, loginAsEmu, openStudent } from './helpers';
+import { closeVisitors, loginAsEmu, openVisitor } from './helpers';
 
 const admin = 'print-admin@example.com';
 const date = toDateId(nearestSunday(new Date()));
@@ -13,7 +13,7 @@ const pupil = (i: number) => '가나다라마바사아자차'[i % 10] + '하늘�
 const phone = '010-0000-0000';
 
 test.beforeEach(clear);
-test.afterEach(closeStudents);
+test.afterEach(closeVisitors);
 
 async function seedPaper() {
   await seedAdmin(admin);
@@ -166,12 +166,12 @@ test('명단이 너무 길면 해당 면을 경고하고 인쇄할 수 있다', 
   await expect(page.getByRole('dialog').getByRole('alert')).toHaveCount(0);
 });
 
-test('학생과 일반 교사는 주보 인쇄 화면을 열 수 없다', async ({ browser, page }) => {
+test('로그인하지 않은 사람과 권한 없는 계정은 주보 인쇄 화면을 열 수 없다', async ({ browser, page }) => {
   await seedPaper();
-  await loginAsEmu(page, 'p0@example.com', '가나비');
+  await loginAsEmu(page, 'p0@example.com', '가나비', { expectTabBar: false });
   await page.goto('#/t/admin/bulletin');
-  await expect(page.getByRole('tab', { name: '주보' })).toBeVisible();
-  const { page: student } = await openStudent(browser, '#/s/' + token(0) + '/bulletin');
+  await expect(page.getByRole('heading', { name: '이제 로그인하지 않아도 돼요' })).toBeVisible();
+  const { page: student } = await openVisitor(browser, '#/');
   await expect(student.getByRole('tab', { name: '주보' })).toBeVisible();
   for (const p of [page, student]) {
     await expect(p.getByRole('button', { name: '인쇄용 PDF 받기' })).toHaveCount(0);

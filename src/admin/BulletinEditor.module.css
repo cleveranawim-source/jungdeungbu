@@ -53,16 +53,11 @@
 .error > svg { flex-shrink: 0; margin-top: 3px; }
 
 .previewSection { display:flex; flex-direction:column; gap:var(--space-3); scroll-margin-block:var(--space-6) 240px; }
-.previewChoice { border:0; margin:0 0 var(--space-4); padding:0; display:flex; flex-wrap:wrap; gap:var(--space-2); }
-.previewChoice legend { font-weight:var(--weight-bold); }
-.previewChoice label { min-height:var(--touch-min); display:flex; align-items:center; gap:var(--space-2); }
-.previewChoice input { accent-color:var(--accent); width:20px; height:20px; }
 .previewRead { max-width:640px; margin-inline:auto; display:flex; flex-direction:column; gap:var(--space-4); }
 .total { font-size:var(--text-xl); font-weight:var(--weight-bold); font-variant-numeric:tabular-nums; }
 .stack input, .stack textarea { scroll-margin-block:100px 260px; }
 
 .reviewPanel { padding: 0 12px; background: var(--paper); border: 1px solid var(--line); box-shadow: var(--shadow-card); }
-.previewChoice { padding: 6px 0; gap: 2px 14px; }
 @media (min-width: 1100px) {
   .previewSection { scroll-margin-top: calc(var(--tabbar-h) + 12px); }
   /* 주보 한 장은 길다. 편집 칸 옆에서는 이 칸 안에서만 내려 본다. */

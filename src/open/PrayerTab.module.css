@@ -1,0 +1,59 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.hint {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.hint > svg { flex-shrink: 0; margin-top: 2px; color: var(--accent-text); }
+.hint b { color: var(--ink); font-weight: var(--weight-bold); }
+.sent {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  padding: 22px max(20px, calc((100% - 660px) / 2)) 28px;
+}
+.sent > svg { color: var(--accent-text); }
+.sent h3 { font-size: var(--text-xl); }
+.sent p { color: var(--muted); margin-bottom: var(--space-2); }
+.fields {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+/* 보내는 동안: 글 칸만 흐리게 */
+.fields:disabled textarea {
+  opacity: 0.6;
+}
+
+.layout {
+  display: grid;
+  gap: var(--space-5);
+  align-items: start;
+}
+@media (min-width: 900px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+}
+.clearing { border-radius: var(--radius-cover); background: var(--card); overflow: hidden; }
+.grove { display: flex; align-items: center; background: var(--cover-bg); color: var(--cover-ink); justify-content: space-between; }
+.grove h2 { padding: var(--space-5); font-size: var(--text-xl); }
+.grove svg { flex: 0 1 95px; align-self: end; min-width: 60px; }
+.form { padding: var(--space-5); }
+.layout { display: block; background: var(--card); }
+.clearing { border-radius: 0; }
+.grove { display: grid; grid-template-columns: 1fr; }
+.grove h2 { padding: 4px max(20px, calc((100% - 660px) / 2)) 16px; }
+.groveArt { background: var(--sky); height: clamp(115px,18dvh,190px); }
+.form { padding: 22px max(20px, calc((100% - 660px) / 2)); }

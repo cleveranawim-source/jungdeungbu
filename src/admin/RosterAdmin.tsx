@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { teacherHref } from '../app/router';
 import { describeError, useToast } from '../app/Toast';
 import { useLoader } from '../app/useLoader';
@@ -8,7 +8,6 @@ import {
   createStudent,
   deactivateStudent,
   listStudents,
-  reissueToken,
   updateStudent,
 } from '../data/students';
 import { listStreak } from '../lib/streak';
@@ -25,7 +24,6 @@ import { List, ListRow } from '../ui/List';
 import { LoadError } from '../ui/LoadError';
 import { Loading } from '../ui/Loading';
 import { SectionJump } from '../ui/SectionJump';
-import { ShareLink } from '../ui/ShareLink';
 import s from './RosterAdmin.module.css';
 
 type Cls = WithId<ClassDoc>;
@@ -67,7 +65,6 @@ function NewcomerCheck({ checked, onChange }: { checked: boolean; onChange(v: bo
   );
 }
 
-const QrCards = lazy(() => import('../print/QrCards'));
 
 /** 학생 추가·고치기 공통: 이름은 꼭, 생일은 비우거나 월-일 */
 function validateStudent(name: string, birthday: string): { name?: string; birthday?: string } {
@@ -79,14 +76,13 @@ function validateStudent(name: string, birthday: string): { name?: string; birth
 }
 
 /**
- * 관리 → 학생 명단: 반 보기 → 학생 목록(이름·생일·연속 출석). 줄을 열면 링크 공유·이름·생일 고치기·반 옮기기·링크 재발급·비활성화.
+ * 관리 → 학생 명단: 반 보기 → 학생 목록(이름·생일·연속 출석). 줄을 열면 이름·생일 고치기·반 옮기기·명단에서 빼기.
  * 아래에 학생 추가 폼과 일괄 등록(붙여 넣기 → 미리보기 → n명 등록).
  */
 export function RosterAdmin({ thisSunday }: { thisSunday: string }) {
   const { show } = useToast();
   const { data, error, loading, reload } = useLoader(useCallback(loadAll, []));
   const [filter, setFilter] = useState<string>(ALL);
-  const [printing, setPrinting] = useState(false);
   const revealId = useId();
   const [open, setOpen] = useState<string | null>(null);
   const [reveal, setReveal] = useState<string | null>(null); // 방금 추가한 학생: 보이게 스크롤 + 초점
@@ -120,7 +116,7 @@ export function RosterAdmin({ thisSunday }: { thisSunday: string }) {
           </LinkButton>
         }
       >
-        학생은 반에 속해요. 반·교사에서 반을 먼저 만들어 주세요.
+        학생은 반에 속해요. 반·관리자에서 반을 먼저 만들어 주세요.
       </EmptyState>
     );
   }
@@ -160,13 +156,7 @@ export function RosterAdmin({ thisSunday }: { thisSunday: string }) {
             ))}
           </Select>
         </div>
-        <Button variant="secondary" aria-haspopup="dialog" onClick={() => setPrinting(true)}>QR 카드 인쇄</Button>
       </div>
-      {printing && (
-        <Suspense fallback={<Loading />}>
-          <QrCards classes={classes} students={students} onClose={() => setPrinting(false)} />
-        </Suspense>
-      )}
 
       <div className={s.columns}>
         <Card
@@ -184,7 +174,6 @@ export function RosterAdmin({ thisSunday }: { thisSunday: string }) {
                   key={st.id}
                   st={st}
                   revealId={st.id === reveal ? revealId : undefined}
-                  students={students}
                   streak={listStreak(st, thisSunday)}
                   classes={classes}
                   meta={
@@ -198,15 +187,10 @@ export function RosterAdmin({ thisSunday }: { thisSunday: string }) {
                   }
                   open={open === st.id}
                   onToggle={() => setOpen((o) => (o === st.id ? null : st.id))}
-                  onReissued={async (next) => {
-                    setOpen(next);
-                    show('새 링크를 만들었어요. 학생에게 다시 보내 주세요');
-                    await reload();
-                  }}
                   onChanged={reload}
                   onDeactivated={async () => {
                     setOpen(null);
-                    show(`${st.name} 학생을 비활성화했어요`);
+                    show(`${st.name} 학생을 명단에서 뺐어요`);
                     await reload();
                   }}
                 />
@@ -231,25 +215,21 @@ export function RosterAdmin({ thisSunday }: { thisSunday: string }) {
 function StudentRow({
   st,
   revealId,
-  students,
   streak,
   classes,
   meta,
   open,
   onToggle,
-  onReissued,
   onChanged,
   onDeactivated,
 }: {
   st: Stu;
   revealId?: string;
-  students: Stu[];
   streak: number;
   classes: Cls[];
   meta?: string;
   open: boolean;
   onToggle(): void;
-  onReissued(next: string): Promise<void>;
   onChanged(): Promise<void>;
   onDeactivated(): Promise<void>;
 }) {
@@ -309,8 +289,6 @@ function StudentRow({
       open={open}
       onToggle={onToggle}
     >
-      <ShareLink token={st.id} name={st.name} className={classes.find((c) => c.id === st.classId)?.name ?? '지워진 반'}
-        classmates={open ? students.filter((x) => x.classId === st.classId) : undefined} />
       <form ref={edit} className={s.edit} onSubmit={save} noValidate aria-label={`${st.name} 정보 고치기`}>
         <div className={s.pair}>
           <Field
@@ -356,20 +334,10 @@ function StudentRow({
       </div>
       <div className={s.danger}>
         <ConfirmAction
-          label="링크 재발급"
-          icon="refresh"
-          confirmLabel="재발급하기"
-          message="지금 링크는 바로 닫혀요. 출석 기록은 새 링크로 옮겨 가고, 새 링크를 학생에게 다시 보내야 해요."
-          onConfirm={async () => {
-            const next = await reissueToken(db, st.id);
-            await onReissued(next);
-          }}
-        />
-        <ConfirmAction
-          label="비활성화"
+          label="명단에서 빼기"
           icon="userOff"
-          confirmLabel="비활성화하기"
-          message="목록에서 빠지고 링크도 열리지 않아요. 출석 기록은 남아요."
+          confirmLabel="명단에서 빼기"
+          message="학생 목록과 출석 칸에서 빠져요. 지금까지의 출석 기록은 남아요."
           onConfirm={async () => {
             await deactivateStudent(db, st.id);
             await onDeactivated();

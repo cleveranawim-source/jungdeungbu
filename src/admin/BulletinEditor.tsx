@@ -346,7 +346,7 @@ export function BulletinEditor({
           <EditorSection
             id="editor-news"
             title="광고"
-            description="이 주일에 학생에게 보일 소식이에요."
+            description="이 주일 주보에 보일 소식이에요."
           >
             {news.data === undefined ? (
               news.error ? (
@@ -444,7 +444,7 @@ export function BulletinEditor({
           초안 저장
         </Button>
         <ConfirmAction key={date} tone="action" label="게시"
-          message="학생 화면에 바로 보여요. 게시할까요?" confirmLabel="지금 게시하기"
+          message="누구나 보는 주보에 바로 올라가요. 게시할까요?" confirmLabel="지금 게시하기"
           disabled={(busy !== null && busy !== 'publish') || (meta.status === 'published' && !draft.dirty)}
           describedBy={meta.status === 'published' && !draft.dirty ? statusId : undefined}
           successFocus={publishedLink}

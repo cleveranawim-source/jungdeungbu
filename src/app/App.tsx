@@ -1,15 +1,30 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
-import { StudentApp } from '../student/StudentApp';
+import { clearLegacyStudentLink } from '../lib/deviceData';
+import { OpenApp } from '../open/OpenApp';
 import { TeacherApp } from '../teacher/TeacherApp';
-import { InvalidLink } from './InvalidLink';
 import { interceptHistory } from './leaveGuard';
-import { Landing } from './Landing';
 import { storyRouteChanged } from './storyOrigin';
-import { parseHash, type Route } from './router';
+import { canonicalHash, parseHash, type Route } from './router';
 import { ToastProvider } from './Toast';
+
+/**
+ * 예전 개인 링크(`#/s/{토큰}/…`)나 모르는 주소로 들어오면 같은 화면의 바른 주소로 고쳐 쓴다.
+ * 토큰이 주소창·방문 기록·공유한 화면에 남지 않게 하려는 것이고, 화면은 바뀌지 않는다.
+ */
+function tidyAddress(route: Route): void {
+  const want = canonicalHash(route);
+  if (route.kind === 'open' && location.hash !== want && !(want === '#/' && location.hash === '')) {
+    history.replaceState(history.state, '', want);
+  }
+}
 
 function useRoute(): Route {
   const [route, setRoute] = useState(() => parseHash(location.hash));
+  useEffect(() => {
+    tidyAddress(route);
+  }, [route]);
+  // 예전 앱이 이 기기에 적어 둔 개인 링크는 더 쓰지 않는다
+  useEffect(() => clearLegacyStudentLink(), []);
   useEffect(() => {
     const onChange = (event: HashChangeEvent) => {
       if (interceptHistory(event.newURL)) return;
@@ -71,10 +86,8 @@ export default function App() {
   const route = useRoute();
   return (
     <ToastProvider>
-      {route.kind === 'landing' && <Landing />}
-      {route.kind === 'student' && <StudentApp key={route.token} token={route.token} tab={route.tab} sub={route.sub} />}
+      {route.kind === 'open' && <OpenApp tab={route.tab} sub={route.sub} />}
       {route.kind === 'teacher' && <TeacherApp tab={route.tab} sub={route.sub} />}
-      {route.kind === 'invalid' && <InvalidLink />}
     </ToastProvider>
   );
 }

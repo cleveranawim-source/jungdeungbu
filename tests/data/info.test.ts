@@ -2,7 +2,7 @@ import { doc, getDoc, setDoc } from 'firebase/firestore'
 import { expect, test } from 'vitest'
 import { getChurchInfo, getMemberInfo, saveInfo } from '../../src/data/info'
 import { EMPTY_CHURCH_INFO, type ChurchInfo, type MemberInfo } from '../../src/types'
-import { ADMIN, asAnon, asStudent, asUser, seed, STUDENT_A_UID, TEACHER_A, useRulesEnv } from '../rules/setup'
+import { ADMIN, asAnon, asUser, seed, TEACHER_A, useRulesEnv } from '../rules/setup'
 
 const env = useRulesEnv()
 
@@ -19,15 +19,14 @@ const members: MemberInfo = {
 
 test('안내가 없으면 빈 값', async () => {
   expect(await getChurchInfo(asAnon(env()))).toEqual(EMPTY_CHURCH_INFO)
-  expect(await getMemberInfo(asStudent(env(), STUDENT_A_UID))).toBeNull()
+  expect(await getMemberInfo(asAnon(env()))).toBeNull()
 })
 
-test('관리자가 저장한 것을 학생 세션은 읽고, 로그인 없는 사람은 공개 칸만', async () => {
+test('관리자가 저장한 안내(섬기는 분·연락처 포함)는 로그인 없이도 읽는다', async () => {
   const admin = asUser(env(), ADMIN)
   await saveInfo(admin, church, members)
   expect(await getChurchInfo(asAnon(env()))).toEqual(church)
-  expect(await getMemberInfo(asAnon(env()))).toBeNull()
-  expect(await getMemberInfo(asStudent(env(), STUDENT_A_UID))).toEqual(members)
+  expect(await getMemberInfo(asAnon(env()))).toEqual(members)
 })
 
 test('빠진 칸이 있는 안내 문서도 읽힌다', async () => {

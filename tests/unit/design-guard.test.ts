@@ -42,7 +42,6 @@ test('주보의 구역 제목(예배 순서·찬양 등)은 프리텐다드', ()
 
 test('제목 안의 숫자 세기는 프리텐다드(누를 때 폭이 흔들리지 않게)', () => {
   expect(rule('src/teacher/AttendanceTab.module.css', '.count')).toContain('var(--font-body)');
-  expect(rule('src/teacher/TeacherPrayerTab.module.css', '.count')).toContain('var(--font-body)');
 });
 
 test('순서표·출석 숫자는 프리텐다드, 중등부 안내 표어는 프리텐다드', () => {
@@ -61,7 +60,7 @@ test('표지·홈·입구는 장면별 원화를 쓰고 이전 그림·글꼴은
     expect(statSync(`src/assets/${scene}-small.webp`).size).toBeLessThan(65000);
     expect(statSync(`src/assets/${scene}.webp`).size).toBeLessThan(155000);
   }
-  expect(readFileSync('src/app/Landing.tsx','utf8')).toContain('<InkArt scene="home"');
+  expect(readFileSync('src/open/PrayerTab.tsx','utf8')).toContain('<InkArt scene="prayer"');
   expect(hits(src.filter(p => /\.(css|tsx?)$/.test(p)), /\bAtlas\b|--map-/)).toEqual([]);
   expect(readFileSync('src/ui/BulletinView.tsx', 'utf8')).toContain('<InkArt scene="cover"');
   expect(existsSync('src/ui/SundayPath.tsx')).toBe(false);

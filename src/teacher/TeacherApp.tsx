@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { withTitle } from '../lib/korean';
-import { isToken } from '../lib/token';
 import { AdminTab } from '../admin/AdminTab';
 import { findAdminSection } from '../admin/sections';
 import { EmuLogin } from '../app/EmuLogin';
 import { LeaveGuardProvider, useTabNavigate } from '../app/leaveGuard';
-import { teacherHref } from '../app/router';
+import { openHref, teacherHref } from '../app/router';
 import { TabBar, type TabItem } from '../app/TabBar';
 import { describeError, useToast } from '../app/Toast';
 import { useAuthRole, type AuthUser } from '../app/useAuthRole';
@@ -28,28 +27,28 @@ import s from './TeacherApp.module.css';
 export interface TeacherAppProps {
   /** 주소의 탭(검사 안 된 문자열). 모르는 값·권한 없는 탭이면 주보 */
   tab: string;
-  /** 탭 안의 화면: 관리 `#/t/admin/{화면}`, 우리 반 `#/t/class/{학생 토큰}`, 주보 `#/t/bulletin/{날짜}` */
+  /** 탭 안의 화면: 관리 `#/t/admin/{화면}`, 출석 `#/t/class/{학생 문서 ID}`, 주보 `#/t/bulletin/{날짜}` */
   sub?: string;
 }
 
 export type TeacherTab = 'bulletin' | 'class' | 'admin';
 
-// 첫 화면이 곧 주보다. 출석·학생·기도 제목은 「우리 반」 한 곳에 있다.
+// 로그인하는 사람은 관리자뿐이다. 첫 화면은 주보, 출석은 모든 반을 한 곳에서 찍는다.
 const BULLETIN: TabItem<TeacherTab> = { key: 'bulletin', label: '주보', icon: 'bulletin' };
 const TABS: readonly TabItem<TeacherTab>[] = [
   BULLETIN,
-  { key: 'class', label: '우리 반', icon: 'class' },
+  { key: 'class', label: '출석', icon: 'class' },
+  { key: 'admin', label: '관리', icon: 'admin' },
 ];
-const ADMIN_TAB: TabItem<TeacherTab> = { key: 'admin', label: '관리', icon: 'admin' };
-/** 예전 주소(홈·출석·기도)도 지금의 탭으로 이어 준다. */
-const OLD_TABS: Record<string, TeacherTab> = { home: 'bulletin', attendance: 'class', prayer: 'class' };
+/** 예전 주소(홈·출석·기도)도 지금의 탭으로 이어 준다. 기도 제목은 관리 → 기도 제목에 있다. */
+const OLD_TABS: Record<string, TeacherTab> = { home: 'bulletin', attendance: 'class', prayer: 'admin' };
 
 export function TeacherApp({ tab, sub }: TeacherAppProps) {
   const role = useAuthRole();
 
   if (role.status === 'loading') {
     return (
-      <Screen title="선생님">
+      <Screen title="관리자">
         <Loading>로그인을 확인하는 중이에요</Loading>
       </Screen>
     );
@@ -59,6 +58,8 @@ export function TeacherApp({ tab, sub }: TeacherAppProps) {
   if (role.status === 'notInvited' || !role.teacher || !role.user) {
     return <NotInvited email={role.user?.email ?? ''} onSignOut={role.signOut} />;
   }
+  // 예전에 초대받은 반 선생님 계정: 이제 로그인하지 않아도 주보를 본다
+  if (role.teacher.role !== 'admin') return <ViewOnly onSignOut={role.signOut} />;
   return (
     <LeaveGuardProvider>
       <Ready
@@ -192,7 +193,7 @@ function SignIn({
   // 카카오톡 등 앱 안 브라우저에서는 Google 이 로그인을 막는다 → 버튼 대신 바깥 브라우저로 여는 법
   const [inApp] = useState(() => inAppBrowser(navigator.userAgent));
   return (
-    <Screen title="선생님 로그인" sub="초대받은 Google 계정으로 들어와요" layout="reading">
+    <Screen title="관리자 로그인" sub="초대받은 Google 계정으로 들어와요" layout="reading">
       <div className={s.loginLayout}>
         <section className={s.loginPage}>
           <h2>함께 돌보는 중등부</h2>
@@ -208,7 +209,7 @@ function SignIn({
                 Google로 로그인
               </Button>
               <p className={s.note}>
-                학생은 로그인하지 않아요. 선생님이 보내 준 링크로 바로 들어와요.
+                주보를 쓰고 출석을 찍는 분만 로그인해요. 주보는 <a href={openHref()}>로그인 없이</a> 누구나 볼 수 있어요.
               </p>
             </div>
           )}
@@ -274,14 +275,43 @@ function InAppNotice({ kakao }: { kakao: boolean }) {
 
 function NotInvited({ email, onSignOut }: { email: string; onSignOut: SignOut }) {
   return (
-    <Screen title="선생님 로그인">
+    <Screen title="관리자 로그인">
       <EmptyState
         icon="mail"
-        title="아직 초대되지 않은 계정이에요"
-        action={<SignOutButton onSignOut={onSignOut} />}
+        title="관리자로 초대되지 않은 계정이에요"
+        action={
+          <div className={s.row}>
+            <LinkButton href={openHref()} size="sm" icon={<Icon name="bulletin" size={18} />}>
+              주보 보기
+            </LinkButton>
+            <SignOutButton onSignOut={onSignOut} variant="ghost" />
+          </div>
+        }
       >
-        관리자에게 이메일을 알려주세요.
+        주보는 로그인하지 않아도 볼 수 있어요. 주보를 쓰거나 출석을 찍어야 한다면 관리자에게 이메일을 알려 주세요.
         {email && <span className={s.email}>{email}</span>}
+      </EmptyState>
+    </Screen>
+  );
+}
+
+/** 예전에 초대받은 반 선생님 계정. 권한은 없고, 주보는 로그인 없이 본다. */
+function ViewOnly({ onSignOut }: { onSignOut: SignOut }) {
+  return (
+    <Screen title="관리자 로그인">
+      <EmptyState
+        icon="bulletin"
+        title="이제 로그인하지 않아도 돼요"
+        action={
+          <div className={s.row}>
+            <LinkButton href={openHref()} size="sm" icon={<Icon name="bulletin" size={18} />}>
+              주보 보기
+            </LinkButton>
+            <SignOutButton onSignOut={onSignOut} variant="ghost" />
+          </div>
+        }
+      >
+        주보와 중등부 소식은 누구나 바로 볼 수 있게 바뀌었어요. 출석과 주보 작성은 관리자 몇 분이 맡아요.
       </EmptyState>
     </Screen>
   );
@@ -289,7 +319,7 @@ function NotInvited({ email, onSignOut }: { email: string; onSignOut: SignOut })
 
 function AuthError({ message, onSignOut }: { message: string; onSignOut: SignOut }) {
   return (
-    <Screen title="선생님 로그인">
+    <Screen title="관리자 로그인">
       <EmptyState
         icon="alert"
         title="로그인을 확인하지 못했어요"
@@ -329,14 +359,13 @@ function Ready({
   onProfileChanged(): Promise<void>;
 }) {
   const [unsynced, setUnsynced] = useState(false);
-  const isAdmin = teacher.role === 'admin';
-  const items = isAdmin ? [...TABS, ADMIN_TAB] : TABS;
   const key = OLD_TABS[tab] ?? tab;
-  const current = items.find((t) => t.key === key) ?? BULLETIN;
+  const current = TABS.find((t) => t.key === key) ?? BULLETIN;
   const isBulletin = current.key === 'bulletin';
   const teacherName = withTitle(teacher.name, teacher.title);
-  const isStudentPage = current.key === 'class' && isToken(sub);
-  const section = current.key === 'admin' ? findAdminSection(sub) : undefined;
+  // 예전 기도 탭 주소(#/t/prayer)는 관리 → 기도 제목으로
+  const adminSub = tab === 'prayer' ? 'prayers' : sub;
+  const section = current.key === 'admin' ? findAdminSection(adminSub) : undefined;
   // "이번 주" = 가장 가까운 주일. 날이 바뀌거나 화면이 다시 보일 때만 다시 계산
   const { sunday: thisSunday, sundayLabel } = useChurchDay();
   const props: TeacherTabProps = { uid: user.uid, teacher, thisSunday, sub };
@@ -346,13 +375,14 @@ function Ready({
   if (current.key === 'admin')
     body = (
       <AdminTab
-        sub={sub}
+        sub={adminSub}
         myUid={user.uid}
+        myName={teacherName}
         thisSunday={thisSunday}
         onProfileChanged={onProfileChanged}
       />
     );
-  else if (current.key === 'class') body = <ClassTab key={user.uid} {...props} jump={tab === 'prayer' ? 'prayers' : undefined} />;
+  else if (current.key === 'class') body = <ClassTab key={user.uid} {...props} />;
   else body = <BulletinTab {...props} name={teacherName} sundayLabel={sundayLabel} />;
 
   return (
@@ -362,9 +392,9 @@ function Ready({
       title={isBulletin ? undefined : section?.label ?? current.label}
       tabBar={
         <TabBar
-          items={items}
+          items={TABS}
           current={current.key}
-          label="교사 메뉴"
+          label="관리자 메뉴"
           // 지난 주보·학생 상세에서만 탭을 다시 눌러 처음으로 돌아간다. 관리에서는 쓰던 내용을 잃지 않게 그대로 둔다.
           reselect={sub !== undefined && current.key !== 'admin'}
           onChange={(k) => navigate(teacherHref(k === 'bulletin' ? undefined : k))}
@@ -373,7 +403,7 @@ function Ready({
     >
       {unsynced && <UnsyncedNotice onSignOut={onSignOut} />}
       <div className={section ? s.workPage : current.key === 'class' ? s.classPage : s.fullPage}>{body}</div>
-      {(isAdmin ? current.key === 'admin' && !section : current.key === 'class' && !isStudentPage) && (
+      {current.key === 'admin' && !section && (
         <footer className={s.footer}>
           <SignOutButton variant="ghost" onSignOut={onSignOut} onUnsynced={() => setUnsynced(true)} />
         </footer>

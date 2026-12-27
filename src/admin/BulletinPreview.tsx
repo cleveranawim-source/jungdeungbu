@@ -22,7 +22,7 @@ export function BulletinPreview({
 }) {
   const [open, setOpen] = useState(() => window.matchMedia('(min-width: 1100px)').matches);
   const reader = useRef<HTMLDivElement>(null);
-  // 머리와 범위 선택의 실제 높이, 고정되기 전후 위치를 반영한다. 세로 스크롤은 주보 본문에만 둔다.
+  // 머리의 실제 높이, 고정되기 전후 위치를 반영한다. 세로 스크롤은 주보 본문에만 둔다.
   useLayoutEffect(() => {
     const el = reader.current;
     if (!el) return;
@@ -45,7 +45,6 @@ export function BulletinPreview({
       window.removeEventListener('resize', measure);
     };
   }, [open, read.errors]);
-  const [publicPreview, setPublicPreview] = useState(false);
   return (
     <div className={s.reviewPanel}>
       <Disclosure title="좁은 미리보기" level={2} open={open} onOpenChange={setOpen}>
@@ -53,36 +52,15 @@ export function BulletinPreview({
           <p>미리보기 전에 출석 인원과 생일을 확인해 주세요.</p>
         ) : (
           <>
-            <fieldset className={s.previewChoice}>
-              <legend>미리보기 범위</legend>
-              <label>
-                <input
-                  type="radio"
-                  name="preview"
-                  checked={!publicPreview}
-                  onChange={() => setPublicPreview(false)}
-                />
-                개인 링크 화면
-              </label>
-              <label>
-                <input
-                  type="radio"
-                  name="preview"
-                  checked={publicPreview}
-                  onChange={() => setPublicPreview(true)}
-                />
-                공개 안내만
-              </label>
-            </fieldset>
             <div className={s.previewRead} ref={reader}>
               <BulletinView
                 embedded
-                information={info && hasInfoContent(info.church, publicPreview ? null : info.members)
-                  ? <InfoCard info={info.church} members={publicPreview ? null : info.members} showMotto={false} /> : undefined}
+                information={info && hasInfoContent(info.church, info.members)
+                  ? <InfoCard info={info.church} members={info.members} showMotto={false} /> : undefined}
                 motto={info?.church.motto}
                 bulletin={{ date, ...read.doc }}
                 sermon={sermon}
-                members={publicPreview ? null : read.members}
+                members={read.members}
                 announcements={announcements}
                 coverLabel={BULLETIN_BRAND.label}
                 coverDescription={BULLETIN_BRAND.description}
