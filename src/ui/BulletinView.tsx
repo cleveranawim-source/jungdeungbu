@@ -1,13 +1,28 @@
-import { useId, type ReactNode } from 'react';
-import type { Announcement, BulletinContent, BulletinMembers, ChurchInfo, Sermon, WithId } from '../types';
+import { useId, type CSSProperties, type ReactNode } from 'react';
+import type {
+  Announcement, BulletinContent, BulletinMembers, ChurchInfo, MemberInfo, Sermon, WithId,
+} from '../types';
 import { classLabel, peopleLabel } from '../lib/bulletinDisplay';
-import { displayOrder } from '../lib/bulletin';
+import { displayOrder, hasOfferingNames, OFFERING_KINDS, safeHttpUrl } from '../lib/bulletin';
 import { formatBirthday, formatMonthDay } from '../lib/dates';
-import { InkArt } from './InkArt';
-import { Disclosure } from './Disclosure';
-import { Lettering } from './Lettering';
+import { groupServants } from '../lib/servants';
+import { SELF_CHECK, WORSHIP_TIME } from '../lib/worshipGuide';
 import { AnnouncementList } from './AnnouncementList';
+import { InkArt } from './InkArt';
+import { Icon } from './icons';
+import { Lettering } from './Lettering';
+import { LinkButton } from './Button';
+import { PhoneLink } from './PlaceInfo';
+import { useFacePager } from './useFacePager';
 import s from './BulletinView.module.css';
+
+/** 종이 주보의 네 면. 이름과 순서는 인쇄용 주보(src/print)의 면 이름과 같다. */
+export const BULLETIN_FACES = [
+  { key: 'cover', label: '앞표지' },
+  { key: 'worship', label: '주일예배' },
+  { key: 'people', label: '생일·반별명단' },
+  { key: 'guide', label: '예배안내' },
+] as const;
 
 // 장·절은 한 덩어리로 줄을 바꾸고 긴 자유 입력은 그대로 흐르게 둔다.
 function scriptureText(value?: string | null) {
@@ -29,40 +44,64 @@ export interface BulletinViewProps {
   bulletin: BulletinContent;
   sermon: Sermon | null;
   announcements: WithId<Announcement>[];
-  /** members가 null이면 새 친구·생일 구역을 그리지 않아요. */
+  /** 새 친구·생일·반별 명단·드린 예물. null 이면(아직 못 읽었거나 없는 주보) 3면에 출석 숫자만 남는다. */
   members: BulletinMembers | null;
-  /** 설교 문서와 주소가 모두 있을 때만 제목을 연결해요. 학생은 말씀 상세, 교사는 생략해요. */
+  /** 설교 문서와 주소가 모두 있을 때만 제목을 연결해요. */
   sermonHref?: string;
+  /** 표어·예배 에티켓·예배장소·교회 번호(누구나 읽는 안내) */
+  church?: ChurchInfo;
+  /** 섬기는 분들·연락처 */
+  memberInfo?: MemberInfo | null;
   coverLabel?: string;
   coverDescription?: string;
-  /** 올해 표어. 있으면 주보 머리에 작게 실어요. */
-  motto?: ChurchInfo['motto'];
-  information?: ReactNode;
-  /** 관리 화면의 미리보기: 제목 단계를 한 칸 내려요. */
+  /** 관리 화면의 미리보기: 넘기지 않고 네 면을 아래로 이어 보이고, 제목 단계를 한 칸 내려요. */
   embedded?: boolean;
+  /** 처음 펼칠 면(0~3). 다른 화면에 다녀왔을 때 읽던 면으로 돌아오게 부르는 쪽이 기억해 둔다. */
+  face?: number;
+  onFaceChange?(index: number): void;
 }
 
-/** 주보 한 장. 종이 주보 순서대로 위에서 아래로 이어져요(넘기지 않아요). */
+/**
+ * 주보 한 부. 종이 주보와 같은 네 면(앞표지 → 주일예배 → 생일·반별명단 → 예배안내)을 옆으로 넘겨 본다.
+ * 글자는 휴대폰 크기 그대로다(종이를 줄인 그림이 아니다).
+ */
 export function BulletinView({
   bulletin,
   sermon,
   announcements,
   members,
   sermonHref,
-  information,
+  church,
+  memberInfo,
   coverLabel,
   coverDescription,
-  motto,
   embedded,
+  face = 0,
+  onFaceChange,
 }: BulletinViewProps) {
   const Heading = embedded ? 'h2' : 'h1';
-  const Subheading = embedded ? 'h3' : 'h2';
-  const Minor = embedded ? 'h4' : 'h3';
+  const FaceTitle = embedded ? 'h3' : 'h2';
+  const Sub = embedded ? 'h4' : 'h3';
   const prefix = useId();
   const id = (name: string) => `${prefix}-${name}`;
+  const paged = !embedded;
+  const { pager, index, height, go } = useFacePager({
+    count: BULLETIN_FACES.length, enabled: paged, initial: face, onChange: onFaceChange,
+  });
+
+  // ---------- 1면 앞표지 ----------
+  const motto = church?.motto;
+  const mottoTitle = motto?.title?.trim();
+  const mottoVerse = motto?.verse?.trim();
+  const mottoRef = motto?.ref?.trim();
+  const lettered = mottoTitle?.replace(/\s/g, '') === '함께지어져가는우리';
+
+  // ---------- 2면 주일예배 ----------
   const sermonTitle = bulletin.sermonTitle || sermon?.title || '';
-  const scripture = bulletin.scripture || sermon?.scripture || '';
-  const { rows } = displayOrder(bulletin.order ?? [], bulletin.scripture ?? '', sermonTitle);
+  const { rows, showsScripture, showsSermon } = displayOrder(bulletin.order ?? [], bulletin.scripture ?? '', sermonTitle);
+  // 순서표에 빈 설교·성경봉독 줄이 없어 실리지 못한 제목·본문은 「오늘 말씀」에 적는다(주보 어디에도 없는 일이 없게)
+  const wordTitle = showsSermon ? '' : sermonTitle.trim();
+  const wordRef = showsScripture ? '' : (bulletin.scripture ?? '').trim();
   const hymns = (bulletin.hymns ?? []).filter(Boolean);
   const hasStanding = rows.some((r) => r.standing);
   const opening = bulletin.opening;
@@ -70,148 +109,168 @@ export function BulletinView({
   const servers = (bulletin.nextServers ?? []).filter((x) => x.role || x.name);
   const att = bulletin.attendance;
   const hasAttendance = Boolean(att && att.students.total > 0);
+  const hasWord = Boolean(sermon?.summary || (sermon && sermonHref) || wordTitle || wordRef);
+  const hasOrder = rows.length > 0 || Boolean(bulletin.leader) || hymns.length > 0;
+  const sermonText = (title: string) =>
+    sermon && sermonHref ? <a className={s.sermonLink} href={sermonHref}>{title}</a> : title;
+
+  // ---------- 3면 생일·반별명단 ----------
   const newFriends = (members?.newFriends ?? []).filter(Boolean);
   const birthdays = (members?.birthdays ?? []).filter(
     (b) => b && b.name && typeof b.date === 'string' && b.date,
   );
-  const mottoTitle = motto?.title?.trim();
-  const mottoVerse = motto?.verse?.trim();
-  const mottoRef = motto?.ref?.trim();
-  const lettered = mottoTitle?.replace(/\s/g, '') === '함께지어져가는우리';
-  const hasWord = Boolean(sermon?.summary || (sermon && sermonHref));
-  const hasOrder = rows.length > 0 || Boolean(bulletin.leader) || hymns.length > 0;
-  const hasSide = hasWord || announcements.length > 0;
-  const sermonText = (title: string) =>
-    sermon && sermonHref ? (
-      <a className={s.sermonLink} href={sermonHref}>
-        {title}
-      </a>
-    ) : (
-      title
-    );
+  const roster = (members?.roster?.classes ?? []).filter((c) => c && c.name);
+  const rosterSunday = members?.roster?.sunday;
+  const offerings = hasOfferingNames(members?.offerings) ? members!.offerings! : null;
+  const classCounts = roster.length === 0 && att && hasAttendance ? (att.classes ?? []) : [];
+  const hasRoster = roster.length > 0 || newFriends.length > 0;
+  const hasPeople = birthdays.length > 0 || roster.length > 0 || classCounts.length > 0
+    || newFriends.length > 0 || offerings !== null;
 
-  return (
-    <article className={s.sheet} data-bulletin={bulletin.date} data-embedded={embedded || undefined}
-      aria-labelledby={id('title')}>
-      <header className={s.mast} data-part="cover">
-        <div className={s.nameplate}>
-          {mottoTitle && (
-            <p className={s.motto}>
-              <span className={lettered ? 'sr-only' : s.mottoText}>{mottoTitle}</span>
-              {lettered && <Lettering />}
-              {mottoRef && <small>{mottoRef}</small>}
-            </p>
+  // ---------- 4면 예배안내 ----------
+  const etiquette = (church?.etiquette ?? []).filter(Boolean);
+  const contacts = [
+    ...(church?.churchPhone ? [{ label: '교회 대표', phone: church.churchPhone }] : []),
+    ...(memberInfo?.contacts ?? []).filter((c) => c && (c.label || c.phone)),
+  ];
+  const { people: servants, teams } = groupServants(memberInfo?.servants ?? []);
+  const [worshipOrg, worshipTime] = WORSHIP_TIME.split(' · ');
+  const mapUrl = church ? safeHttpUrl(church.place.mapUrl) : null;
+  const hasPlace = Boolean(church && (church.place.name || church.place.address || mapUrl));
+
+  const faces: ReactNode[] = [
+    // 1면
+    <>
+      <div className={s.coverMetaRow}>
+        <span>{coverLabel}</span>
+        {bulletin.issue && <span>{bulletin.issue}</span>}
+      </div>
+      <div className={s.coverFlow}>
+        <p id={id('cover')} className={s.coverDate}>{formatMonthDay(bulletin.date)} 주일예배</p>
+        {mottoTitle ? (
+          <p className={s.motto}>
+            <span className={lettered ? 'sr-only' : s.mottoText}>{mottoTitle}</span>
+            {lettered && <Lettering />}
+          </p>
+        ) : (
+          <p className={s.motto}><span className={s.mottoText}>{coverLabel}</span></p>
+        )}
+        <div className={s.art}>
+          <InkArt scene="cover" priority />
+          {/* 첫 화면에서 「넘기는 종이」라는 것을 알린다(옆으로 밀어도, 눌러도 넘어간다) */}
+          {paged && (
+            <button type="button" className={s.peek} onClick={() => go(1)}>
+              넘겨 보기 <Icon name="chevronRight" size={18} />
+            </button>
           )}
-          <Heading id={id('title')} className={s.issue}>
-            <span>{formatMonthDay(bulletin.date)} 주일예배</span>
-            {bulletin.issue && <small>{bulletin.issue}</small>}
-          </Heading>
         </div>
-        {(sermonTitle || scripture) && (
-          <div className={s.arrival}>
-            {sermonTitle && <strong>{sermonTitle}</strong>}
-            {scripture && <p>{scriptureText(scripture)}</p>}
+        {(mottoVerse || mottoRef) && (
+          <blockquote className={s.coverVerse}>
+            {mottoVerse && <p>{mottoVerse}</p>}
+            {mottoRef && <cite>{mottoRef}</cite>}
+          </blockquote>
+        )}
+      </div>
+    </>,
+
+    // 2면
+    <>
+      <header className={s.faceHead}>
+        <FaceTitle id={id('worship')} className={s.title}>주일예배</FaceTitle>
+        {(bulletin.leader || hasStanding) && (
+          <div className={s.legend}>
+            {hasStanding && (
+              <p>
+                <span aria-hidden="true">* 표는 일어서서</span>
+                <span className="sr-only">* 표가 있는 순서에는 함께 일어서요.</span>
+              </p>
+            )}
+            {bulletin.leader && <p>인도: {bulletin.leader}</p>}
           </div>
         )}
-        <div className={s.art}><InkArt scene="cover" priority /></div>
-        {hasOpening && (
-          <section aria-labelledby={id('opening')} className={s.opening}>
-            <Subheading id={id('opening')}>여는 말씀</Subheading>
-            <blockquote>
-              {opening.text && <p>{opening.text}</p>}
-              {opening.ref && <cite>{opening.ref}</cite>}
-            </blockquote>
-          </section>
-        )}
       </header>
-
-      {(hasOrder || hasSide || servers.length > 0 || hasAttendance) && (
-      <div className={s.spread} data-side={hasSide || undefined}>
-        {hasOrder && (
-          <section className={s.part} data-part="order" aria-labelledby={id('order')}>
-            <Subheading id={id('order')} className={s.title}>예배 순서</Subheading>
-            {(bulletin.leader || hasStanding) && (
-              <div className={s.legend}>
-                {bulletin.leader && <p>인도: {bulletin.leader}</p>}
-                {hasStanding && (
-                  <p>
-                    <span aria-hidden="true">* 일어서서</span>
-                    <span className="sr-only">* 표가 있는 순서에는 함께 일어서요.</span>
-                  </p>
-                )}
-              </div>
-            )}
-            {rows.length > 0 && (
-              <table role="table" className={s.order} aria-label="예배 순서">
-                <colgroup><col /><col className={s.middle} /><col /></colgroup>
-                <thead role="rowgroup" className="sr-only">
-                  <tr role="row">
-                    <th role="columnheader" scope="col">순서</th>
-                    <th role="columnheader" scope="col">내용</th>
-                    <th role="columnheader" scope="col">맡은 사람</th>
+      {hasOpening && (
+        <section aria-labelledby={id('opening')} className={s.opening} data-part="opening">
+          <Sub id={id('opening')}>여는 말씀</Sub>
+          <blockquote>
+            {opening.text && <p>{opening.text}</p>}
+            {opening.ref && <cite>{opening.ref}</cite>}
+          </blockquote>
+        </section>
+      )}
+      {hasOrder && (
+        <section className={s.part} data-part="order" aria-labelledby={id('order')}>
+          <Sub id={id('order')} className="sr-only">예배 순서</Sub>
+          {rows.length > 0 && (
+            <table role="table" className={s.order} aria-label="예배 순서">
+              <colgroup><col /><col className={s.middle} /><col /></colgroup>
+              <thead role="rowgroup" className="sr-only">
+                <tr role="row">
+                  <th role="columnheader" scope="col">순서</th>
+                  <th role="columnheader" scope="col">내용</th>
+                  <th role="columnheader" scope="col">맡은 사람</th>
+                </tr>
+              </thead>
+              <tbody role="rowgroup">
+                {rows.map((r, i) => (
+                  <tr key={i} role="row" data-source={r.from}>
+                    <th scope="row" role="rowheader">
+                      {r.standing && <span className="sr-only">일어서서 </span>}
+                      {r.type}
+                      {r.standing && <span className={s.star} data-standing-mark aria-hidden="true"> *</span>}
+                    </th>
+                    <td role="cell">
+                      {r.from === 'sermon'
+                        ? sermonText(r.title)
+                        : r.from === 'scripture' || r.type === '성경봉독'
+                          ? scriptureText(r.title)
+                          : r.title}
+                    </td>
+                    <td role="cell">{r.type === '봉헌' ? peopleLabel(r.detail) : r.detail}</td>
                   </tr>
-                </thead>
-                <tbody role="rowgroup">
-                  {rows.map((r, i) => (
-                    <tr key={i} role="row" data-source={r.from}>
-                      <th scope="row" role="rowheader">
-                        {r.standing && <span className="sr-only">일어서서 </span>}
-                        {r.type}
-                        {r.standing && <span className={s.star} data-standing-mark aria-hidden="true"> *</span>}
-                      </th>
-                      <td role="cell">
-                        {r.from === 'sermon'
-                          ? sermonText(r.title)
-                          : r.from === 'scripture' || r.type === '성경봉독'
-                            ? scriptureText(r.title)
-                            : r.title}
-                      </td>
-                      <td role="cell">
-                        {r.type === '봉헌' ? peopleLabel(r.detail) : r.detail}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-            {hymns.length > 0 && (
-              <section className={s.extra} aria-labelledby={id('hymns')}>
-                <Minor id={id('hymns')} className={s.minor}>찬양</Minor>
-                <ul className={s.hymns}>
-                  {hymns.map((h, i) => (
-                    <li key={i}>{h}</li>
-                  ))}
-                </ul>
-              </section>
-            )}
-          </section>
-        )}
-
-        {hasSide && (
-        <div className={s.side}>
-          {hasWord && (
-            <section className={s.part} data-part="word" aria-labelledby={id('word')}>
-              <Subheading id={id('word')} className={s.title}>오늘 말씀</Subheading>
-              <div className={s.wordReading}>
-                {sermon?.summary && <p>{sermon.summary}</p>}
-                {sermon && sermonHref && <a className={s.sermonLink} href={sermonHref}>말씀 자세히 보기</a>}
-              </div>
-              <div className={s.band}><InkArt scene="word" /></div>
-            </section>
+                ))}
+              </tbody>
+            </table>
           )}
-          {announcements.length > 0 && (
-            <section className={s.part} data-part="news" aria-labelledby={id('news')}>
-              <Subheading id={id('news')} className={s.title}>이번 주 소식</Subheading>
-              <div className={s.notice}>
-                <AnnouncementList items={announcements} level={embedded ? 4 : 3} />
-              </div>
-            </section>
+          {hymns.length > 0 && (
+            <div className={s.extra}>
+              <p className={s.minor}>찬양</p>
+              <ul className={s.hymns} aria-label="찬양">
+                {hymns.map((h, i) => <li key={i}>{h}</li>)}
+              </ul>
+            </div>
           )}
-        </div>
-        )}
+        </section>
+      )}
+      {hasWord && (
+        <section className={`${s.part} ${s.wordCard}`} data-part="word" aria-labelledby={id('word')}>
+          <div className={s.wordArt}><InkArt scene="word" /></div>
+          <Sub id={id('word')} className={s.subtitle}>오늘 말씀</Sub>
+          <div className={s.wordReading}>
+            {(wordTitle || wordRef) && (
+              <p className={s.wordHead}>
+                {wordTitle && <strong>{wordTitle}</strong>}
+                {wordRef && <span>{scriptureText(wordRef)}</span>}
+              </p>
+            )}
+            {sermon?.summary && <p>{sermon.summary}</p>}
+            {sermon && sermonHref && <a className={s.sermonLink} href={sermonHref}>말씀 자세히 보기</a>}
+          </div>
+        </section>
+      )}
+      {announcements.length > 0 && (
+        <section className={s.part} data-part="news" aria-labelledby={id('news')}>
+          <Sub id={id('news')} className={s.subtitle}>알려드려요 <small>이번 주 소식</small></Sub>
+          <div className={s.notice}>
+            <AnnouncementList items={announcements} level={embedded ? 4 : 3} />
+          </div>
+        </section>
+      )}
+      {(servers.length > 0 || hasAttendance) && (
+        <div className={s.summary}>
           {servers.length > 0 && (
-            <section className={s.part} data-part="servers" aria-labelledby={id('servers')}>
-              <Subheading id={id('servers')} className={s.title}>다음 주 예배위원</Subheading>
+            <section data-part="servers" aria-labelledby={id('servers')}>
+              <Sub id={id('servers')} className={s.minor}>다음 주 예배위원</Sub>
               <dl className={s.pairs}>
                 {servers.map((x, i) => (
                   <div key={i}>
@@ -223,95 +282,274 @@ export function BulletinView({
             </section>
           )}
           {att && hasAttendance && (
-            <section className={s.part} data-part="attendance" aria-labelledby={id('attendance')}>
-              <div>
-                <Subheading id={id('attendance')} className={s.title}>지난 주 함께한 인원</Subheading>
-                <p className={s.note}>{formatMonthDay(att.sunday)} 주일</p>
-                <div className={s.counts}>
-                  <p>
-                    학생 <strong>{att.students.present}</strong> / {att.students.total}명
-                  </p>
-                  {att.teachers && (
-                    <p>
-                      교사 <strong>{att.teachers.present}</strong> / {att.teachers.total}명
-                    </p>
-                  )}
+            <section data-part="attendance" aria-labelledby={id('attendance')}>
+              <Sub id={id('attendance')} className={s.minor}>
+                지난 주 출석 <small>{formatMonthDay(att.sunday)}</small>
+              </Sub>
+              <dl className={s.pairs}>
+                <div>
+                  <dt>학생</dt>
+                  <dd className={s.tally}><strong>{att.students.present}</strong> / {att.students.total}명</dd>
                 </div>
-              </div>
-              {(att.classes ?? []).length > 0 && (
-                <table className={s.classCounts} aria-label="반별 출석">
-                  <thead>
-                    <tr>
-                      <th scope="col">반</th>
-                      <th scope="col">함께한 인원</th>
-                      <th scope="col">전체 인원</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {att.classes.map((c, i) => (
-                      <tr key={i}>
-                        <th scope="row">{classLabel(c.name)}</th>
-                        <td>{c.present}명</td>
-                        <td>{c.total}명</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
+                {att.teachers && (
+                  <div>
+                    <dt>교사</dt>
+                    <dd className={s.tally}><strong>{att.teachers.present}</strong> / {att.teachers.total}명</dd>
+                  </div>
+                )}
+              </dl>
             </section>
           )}
-      </div>
+        </div>
       )}
+    </>,
 
-      {members && (newFriends.length > 0 || birthdays.length > 0) && (
-        <section className={s.community} data-part="people" aria-labelledby={id('people')}>
-          <div className={s.band}><InkArt scene="welcome" /></div>
-          <Subheading id={id('people')} className={s.title}>함께 나누는 소식</Subheading>
-          <div className={s.communityParts}>
-            {newFriends.length > 0 && (
-              <section aria-labelledby={id('friends')}>
-                <Minor id={id('friends')} className={s.minor}>새 친구</Minor>
-                <p>우리 중등부에 온 걸 환영해요!</p>
-                <ul className={s.names}>
-                  {newFriends.map((n, i) => (
-                    <li key={i}>{n}</li>
-                  ))}
-                </ul>
-              </section>
-            )}
-            {birthdays.length > 0 && (
-              <section aria-labelledby={id('birthdays')}>
-                <Minor id={id('birthdays')} className={s.minor}>이번 달 생일</Minor>
-                <ul className={s.birthdays}>
-                  {birthdays.map((b, i) => (
-                    <li key={i}>
-                      <span>{b.name}</span>
-                      <span>{formatBirthday(b.date)}</span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-          </div>
+    // 3면
+    <>
+      <header className={s.faceHead}>
+        <FaceTitle id={id('people')} className={s.title}>생일·반별명단</FaceTitle>
+      </header>
+      {!hasPeople && <p className={s.blank}>이 주보에는 생일과 명단이 실리지 않았어요.</p>}
+      {birthdays.length > 0 && (
+        <section className={s.part} data-part="birthdays" aria-labelledby={id('birthdays')}>
+          <Sub id={id('birthdays')} className={s.subtitle}>
+            생일을 축하해요! <small>{Number(bulletin.date.slice(5, 7))}월</small>
+          </Sub>
+          <ul className={s.birthdays}>
+            {birthdays.map((b, i) => (
+              <li key={i}>
+                <span className={s.bDay}>{formatBirthday(b.date)}</span>
+                <span>{b.name}</span>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
-
-      {(information || mottoVerse) && (
-        <div className={s.info} data-part="info">
-          {mottoVerse && (
-            <Disclosure title="올해 표어 말씀" level={embedded ? 3 : 2}>
-              <p className={s.verse}>
-                {mottoVerse}
-                {mottoRef && <cite> {mottoRef}</cite>}
-              </p>
-            </Disclosure>
+      {hasRoster && (
+        <section className={s.part} data-part="roster" aria-labelledby={id('roster')}>
+          <Sub id={id('roster')} className={s.subtitle}>
+            반별명단{roster.length > 0 && <small>진한 글씨: 지난주 출석자</small>}
+          </Sub>
+          {roster.length > 0 && rosterSunday && (
+            <p className="sr-only">{formatMonthDay(rosterSunday)} 주일에 출석한 학생은 이름 뒤에 「출석」이라고 읽어요.</p>
           )}
-          {information}
+          <ul className={s.roster}>
+            {roster.map((c, i) => (
+              <li key={i} className={s.klass}>
+                <div className={s.klassHead}>
+                  <strong>{classLabel(c.name)}</strong>
+                  {c.teachers.length > 0 && <span>{c.teachers.join(' · ')}</span>}
+                </div>
+                {c.students.length > 0 ? (
+                  <ul className={s.students} aria-label={`${classLabel(c.name)} 학생`}>
+                    {c.students.map((p, j) => (
+                      <li key={j} data-present={p.present || undefined}>
+                        {p.name}{p.present && <span className="sr-only"> 출석</span>}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className={s.none}>—</p>
+                )}
+              </li>
+            ))}
+            {newFriends.length > 0 && (
+              <li className={`${s.klass} ${s.newFriends}`}>
+                <div className={s.klassHead}><strong>푸른열매</strong><span>(새친구)</span></div>
+                <ul className={s.students} aria-label="새 친구">
+                  {newFriends.map((n, i) => <li key={i} data-present>{n}</li>)}
+                </ul>
+              </li>
+            )}
+          </ul>
+        </section>
+      )}
+      {/* 빈 의자 그림(새 친구에게 내주는 자리)은 명단 바로 아래에 둔다 */}
+      {hasRoster && <div className={s.band}><InkArt scene="welcome" /></div>}
+      {classCounts.length > 0 && att && (
+        <section className={s.part} data-part="counts" aria-labelledby={id('counts')}>
+          <Sub id={id('counts')} className={s.subtitle}>
+            반별 출석 <small>{formatMonthDay(att.sunday)}</small>
+          </Sub>
+          <table className={s.classCounts} aria-label="반별 출석">
+            <thead>
+              <tr>
+                <th scope="col">반</th>
+                <th scope="col">함께한 인원</th>
+                <th scope="col">전체 인원</th>
+              </tr>
+            </thead>
+            <tbody>
+              {classCounts.map((c, i) => (
+                <tr key={i}>
+                  <th scope="row">{classLabel(c.name)}</th>
+                  <td>{c.present}명</td>
+                  <td>{c.total}명</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+      {offerings && (
+        <section className={s.part} data-part="offerings" aria-labelledby={id('offerings')}>
+          <Sub id={id('offerings')} className={s.subtitle}>
+            하나님께 드린 예물 <small>{formatMonthDay(offerings.sunday)}</small>
+          </Sub>
+          <dl className={s.offerings}>
+            {OFFERING_KINDS.map(({ key, label }) => (
+              <div key={key}>
+                <dt>{label}</dt>
+                <dd>{offerings[key].length > 0 ? offerings[key].join(', ') : '—'}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+      {hasPeople && !hasRoster && <div className={s.band}><InkArt scene="welcome" /></div>}
+    </>,
+
+    // 4면
+    <>
+      <header className={s.guideHead}>
+        <div className={s.guideText}>
+          <FaceTitle id={id('guide')} className={s.title}>예배안내</FaceTitle>
+          <p className={s.when}>
+            <span>{worshipOrg}</span>
+            <strong>{worshipTime}</strong>
+          </p>
         </div>
+        <div className={s.guideArt}><InkArt scene="home" /></div>
+      </header>
+      {etiquette.length > 0 && (
+        <section className={s.part} data-part="etiquette" aria-labelledby={id('etiquette')}>
+          <Sub id={id('etiquette')} className={s.subtitle}>예배 에티켓</Sub>
+          <ul className={s.bullets}>
+            {etiquette.map((line, i) => <li key={i}>{line}</li>)}
+          </ul>
+        </section>
+      )}
+      {church && hasPlace && (
+        <section className={`${s.part} ${s.place}`} data-part="place" aria-labelledby={id('place')}>
+          <Sub id={id('place')} className={s.subtitle}>예배장소</Sub>
+          {church.place.name && <p className={s.placeName}>{church.place.name}</p>}
+          {church.place.address && <p className={s.placeAddress}>{church.place.address}</p>}
+          {mapUrl && (
+            <p className={s.placeMap}>
+              <LinkButton href={mapUrl} variant="secondary" size="sm" target="_blank" rel="noopener noreferrer">
+                지도 보기
+              </LinkButton>
+            </p>
+          )}
+        </section>
+      )}
+      <section className={`${s.part} ${s.selfcheck}`} data-part="selfcheck" aria-labelledby={id('selfcheck')}>
+        <Sub id={id('selfcheck')} className={s.subtitle}>예배 전 자기 점검</Sub>
+        <ul className={s.checks}>
+          {SELF_CHECK.map((line) => (
+            <li key={line}><span className={s.box} aria-hidden="true" />{line}</li>
+          ))}
+        </ul>
+      </section>
+      {contacts.length > 0 && (
+        <section className={s.part} data-part="contacts" aria-labelledby={id('contacts')}>
+          <Sub id={id('contacts')} className={s.subtitle}>연락처</Sub>
+          <dl className={s.pairs}>
+            {contacts.map((c, i) => (
+              <div key={i}>
+                <dt>{c.label}</dt>
+                <dd>{c.phone && <PhoneLink phone={c.phone} />}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+      {servants.length > 0 && (
+        <section className={s.part} data-part="servants" aria-labelledby={id('servants')}>
+          <Sub id={id('servants')} className={s.subtitle}>섬기는 분들</Sub>
+          <dl className={`${s.pairs} ${s.twoUp}`}>
+            {servants.map((x, i) => {
+              const names = x.role === '교사' ? peopleLabel(x.names) : x.names;
+              // 이름이 여럿인 줄(교사 등)은 두 칸을 모두 쓴다
+              // 여러 이름은 이름 단위로만 줄을 바꾼다(가운뎃점이 줄 끝이나 줄 머리에 혼자 남지 않게)
+              const run = names.split(' · ');
+              return (
+                <div key={i} data-wide={names.length > 9 || undefined}>
+                  <dt>{x.role}</dt>
+                  <dd className={run.length > 2 ? s.nameRun : undefined}>
+                    {run.length > 2 ? run.map((name, j) => <span key={j}>{name}{j < run.length - 1 && ', '}</span>) : names}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
+        </section>
+      )}
+      {teams.length > 0 && (
+        <section className={s.part} data-part="teams" aria-labelledby={id('teams')}>
+          <Sub id={id('teams')} className={s.subtitle}>학생임원 및 팀장</Sub>
+          <dl className={s.pairs}>
+            {teams.map((x, i) => (
+              <div key={i}>
+                <dt>{x.role}</dt>
+                <dd>{x.names}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
       )}
       {(coverLabel || coverDescription) && (
         <p className={s.coverMeta}>{coverLabel} {coverDescription}</p>
       )}
+    </>,
+  ];
+
+  const labelled = [id('cover'), id('worship'), id('people'), id('guide')];
+
+  return (
+    <article className={s.sheet} data-bulletin={bulletin.date} data-embedded={embedded || undefined}
+      data-paged={paged || undefined} aria-labelledby={id('title')}>
+      {/* 화면 제목은 어느 면을 펼쳐도 읽히게 넘기는 종이 밖에 둔다(다른 면은 inert 라 읽히지 않는다) */}
+      <Heading id={id('title')} className="sr-only">{formatMonthDay(bulletin.date)} 주일예배 주보</Heading>
+      {paged && (
+        <nav className={s.faces} aria-label="주보 면">
+          <ol>
+            {BULLETIN_FACES.map((f, i) => (
+              <li key={f.key}>
+                <button type="button" aria-current={i === index ? 'true' : undefined} onClick={() => go(i)}>
+                  <span className={s.faceNo}>{i + 1}<span className="sr-only">면 </span></span>
+                  <span className={s.faceName}>{f.label}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )}
+      <div className={s.pager} ref={pager}
+        style={height ? ({ height, '--face-h': `${height}px` } as CSSProperties) : undefined}>
+        {BULLETIN_FACES.map((f, i) => (
+          <section key={f.key} className={s.face} data-face={f.key} aria-labelledby={labelled[i]}
+            inert={paged && i !== index}>
+            {faces[i]}
+            {paged && (
+              <div className={s.turn}>
+                {i > 0 ? (
+                  <button type="button" onClick={() => go(i - 1)}>
+                    <Icon name="chevronLeft" size={20} />
+                    <span><small>앞 면</small>{BULLETIN_FACES[i - 1].label}</span>
+                  </button>
+                ) : <span />}
+                {i < BULLETIN_FACES.length - 1 && (
+                  <button type="button" data-next onClick={() => go(i + 1)}>
+                    <span><small>다음 면</small>{BULLETIN_FACES[i + 1].label}</span>
+                    <Icon name="chevronRight" size={20} />
+                  </button>
+                )}
+              </div>
+            )}
+          </section>
+        ))}
+      </div>
     </article>
   );
 }

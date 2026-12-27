@@ -7,6 +7,7 @@ import {
   unpublishBulletin,
   discardBulletinDraft,
 } from '../data/bulletinDrafts';
+import { loadRoster } from '../data/bulletinExtras';
 import { saveTemplate } from '../data/content';
 import { db } from '../lib/firebase';
 import type { BulletinEditStatus, BulletinForEdit } from '../types';
@@ -57,9 +58,14 @@ export function useBulletinActions({
     setBusy(published ? 'publish' : 'draft');
     try {
       const content = { date, ...sent.doc };
-      if (published) await publishBulletin(db, myUid, content, sent.members);
-      else await saveBulletinDraft(db, myUid, content, sent.members);
-      draft.saved(fromSaved(sent.doc, sent.members));
+      let members = sent.members;
+      // 명단을 불러온 적 없는 주보(옛 주보·옛 초안)도 출석을 싣는다면 반별 명단을 함께 싣는다.
+      if (published && sent.doc.attendance && !members.roster) {
+        members = { ...members, roster: await loadRoster(db, sent.doc.attendance.sunday) };
+      }
+      if (published) await publishBulletin(db, myUid, content, members);
+      else await saveBulletinDraft(db, myUid, content, members);
+      draft.saved(fromSaved(sent.doc, members));
       setSavedMeta({
         date,
         meta: {

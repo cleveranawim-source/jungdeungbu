@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { attToForm, extrasFromSaved, readExtras } from '../../src/admin/bulletinExtrasForm';
+import { attToForm, extrasFromSaved, isRosterForm, readExtras } from '../../src/admin/bulletinExtrasForm';
 
 const summary = {
   sunday: '2026-11-08',
@@ -37,5 +37,33 @@ test('readExtras: 틀린 반 칸은 그 줄의 폼 key 로 알려 준다', () =>
 test('extrasFromSaved → readExtras 가 저장값을 그대로 돌려준다', () => {
   const r = readExtras(extrasFromSaved({ ...summary, teachers: { present: 13, total: 15 } }, { newFriends: ['새봄'], birthdays: [] }));
   expect(r.attendance).toEqual({ ...summary, teachers: { present: 13, total: 15 } });
-  expect(r.members).toEqual({ newFriends: ['새봄'], birthdays: [] });
+  expect(r.members).toEqual({ newFriends: ['새봄'], birthdays: [], roster: null });
+});
+
+const roster = {
+  sunday: '2026-11-08',
+  classes: [{ name: '1-1', teachers: ['한담임'], students: [{ name: '김하늘', present: true }, { name: '이바다', present: false }] }],
+};
+
+test('반별 명단은 출석과 함께 저장값으로 오가고, 손댄 것으로 비교된다', () => {
+  const form = extrasFromSaved(summary, { newFriends: [], birthdays: [], roster });
+  expect(readExtras(form).members.roster).toEqual(roster);
+  // 명단이 달라지면 저장 안 한 내용으로 잡힌다(불러오기로 명단만 바뀐 경우)
+  expect(JSON.stringify(readExtras(form).compare)).not.toBe(JSON.stringify(readExtras({ ...form, roster: null }).compare));
+});
+
+test('출석을 싣지 않으면 명단도 싣지 않는다', () => {
+  expect(extrasFromSaved(null, { newFriends: [], birthdays: [], roster }).roster).toBeNull();
+  const form = extrasFromSaved(summary, { newFriends: [], birthdays: [], roster });
+  expect(readExtras({ ...form, att: null }).members.roster).toBeNull();
+});
+
+test('명단 칸이 없는 옛 복구본도 읽는다', () => {
+  const { roster: _gone, ...old } = extrasFromSaved(summary, null);
+  expect(readExtras(old).members.roster).toBeNull();
+  expect(isRosterForm(undefined)).toBe(true);
+  expect(isRosterForm(null)).toBe(true);
+  expect(isRosterForm(roster)).toBe(true);
+  expect(isRosterForm({ sunday: '2026-11-08' })).toBe(false);
+  expect(isRosterForm({ sunday: '2026-11-08', classes: [{ name: '1-1' }] })).toBe(false);
 });

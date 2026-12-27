@@ -51,20 +51,20 @@ async function send(page: Page, text: string, name = ''): Promise<void> {
 /** 관리 → 기도 제목 화면의 한 글 */
 const row = (page: Page, text: string) => page.getByRole('listitem').filter({ hasText: text });
 
-test('처음 온 사람이 주소만 열면 누르지 않고 주보 한 장을 읽는다: 새 친구·생일·섬기는 분·연락처까지', async ({ browser }) => {
+test('처음 온 사람이 주소만 열면 로그인 없이 주보 네 면을 읽는다: 새 친구·생일·섬기는 분·연락처까지', async ({ browser }) => {
   const { page } = await openVisitor(browser, '');
   await expect(page.getByRole('tablist', { name: '메뉴' }).getByRole('tab')).toHaveText(['주보', '기도']);
   await expect(page.getByRole('tab', { name: '주보' })).toHaveAttribute('aria-selected', 'true');
-  await expect((await storyPage(page, 'cover')).getByText('함께 걷는 길', { exact: true })).toBeVisible();
-  const people = await storyPage(page, 'people');
-  await expect(people).toContainText('서다온');
-  await expect(people).toContainText('윤가온');
-  const info = await storyPage(page, 'info');
+  await expect(await storyPage(page, 'cover')).toContainText('제 1 호');
+  await expect(page.getByRole('table', { name: '예배 순서' })).toContainText('함께 걷는 길');
+  await expect((await storyPage(page, 'roster')).getByRole('list', { name: '새 친구' })).toContainText('서다온');
+  await expect(await storyPage(page, 'birthdays')).toContainText('윤가온');
   // 접어 두지 않는다: 누르지 않아도 이름과 번호가 보인다
-  await expect(info.getByText('고하늘').first()).toBeVisible();
-  await expect(info.getByText('010-0000-0000').first()).toBeVisible();
-  // 반별 출석은 숫자뿐이고, 반 학생 명단·반 문서 ID·예전 토큰은 어디에도 없다
-  await expect(await storyPage(page, 'attendance')).toContainText('1반');
+  await expect((await storyPage(page, 'servants')).getByText('고하늘')).toBeVisible();
+  await expect((await storyPage(page, 'contacts')).getByText('010-0000-0000')).toBeVisible();
+  // 이 주보는 명단 없이 게시한 것이라 반별 출석은 숫자뿐이고, 반 문서 ID·예전 토큰은 어디에도 없다
+  await expect(await storyPage(page, 'counts')).toContainText('1반');
+  await expect(page.locator('[data-part="roster"]').getByRole('list', { name: /학생$/ })).toHaveCount(0);
   const html = await page.locator('html').innerHTML();
   expect(html).not.toContain('classA');
   expect(html).not.toContain(TOKEN);

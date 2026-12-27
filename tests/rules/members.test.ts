@@ -52,8 +52,8 @@ describe('주보에 실리는 이름: members · memberInfo', () => {
     const admin = asUser(env(), ADMIN)
     await assertSucceeds(setDoc(doc(admin, MEMBERS), { newFriends: [], birthdays: [] }))
     await assertFails(setDoc(doc(admin, `bulletins/${DATE}/members/other`), { newFriends: [], birthdays: [] }))
-    // 헌금 명단 같은 다른 칸은 관리자도 싣지 못한다
-    await assertFails(setDoc(doc(admin, MEMBERS), { newFriends: [], birthdays: [], offerings: ['x'] }))
+    // 정해진 칸 밖의 것은 관리자도 싣지 못한다
+    await assertFails(setDoc(doc(admin, MEMBERS), { newFriends: [], birthdays: [], amounts: ['x'] }))
     await assertSucceeds(setDoc(doc(admin, INFO), { servants: [], contacts: [] }))
     await assertFails(setDoc(doc(admin, INFO), { servants: [], contacts: [], x: 1 }))
     await assertFails(setDoc(doc(admin, 'memberInfo/other'), { servants: [], contacts: [] }))

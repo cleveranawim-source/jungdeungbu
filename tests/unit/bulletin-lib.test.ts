@@ -3,7 +3,9 @@ import { DEFAULT_ORDER } from '../../src/types';
 import {
   birthdaysInMonth, displayOrder, formatBirthdayLines, isFirstAttendance, nextIssue, parseBirthdayLines,
   parseLines, parseTally, safeHttpUrl, summarizeAttendance, telHref,
+  cleanNames, hasOfferingNames, pickOfferings, rosterClasses,
 } from '../../src/lib/bulletin';
+import { publicMembers, publicOfferings, publicRoster } from '../../src/data/content';
 
 const st = (id: string, classId: string, extra: object = {}) =>
   ({ id, name: id, classId, birthday: null, active: true, streak: 0, lastPresent: null, ...extra });
@@ -127,4 +129,76 @@ test('telHref: 숫자와 맨 앞 +만 남긴다', () => {
   expect(telHref('02-303-2501')).toBe('tel:023032501');
   expect(telHref('+82 10-1234-5678')).toBe('tel:+821012345678');
   expect(telHref('문의')).toBeNull();
+});
+
+// ---------- 반별 명단 · 드린 예물 (docs/intent/four-faces-and-records.md) ----------
+
+test('rosterClasses: 반 순서대로, 온 학생을 먼저, 이름과 출석 표시만 남긴다', () => {
+  const classes = [
+    { ...cls('cB', '1-2', 2), homeroom: '', assistant: '' },
+    { ...cls('cA', '1-1', 1), homeroom: '한담임', assistant: '두부담 · 세부담' },
+    { ...cls('cC', '2-1', 3) },
+  ];
+  const students = [
+    st('다온', 'cA'), st('가람', 'cA'), st('나래', 'cA'), st('떠난', 'cA', { active: false }),
+    st('라온', 'cB'),
+  ];
+  const staff = [{ name: '계정교사', classIds: ['cB'] }, { name: '다른교사', classIds: ['cA'] }];
+  const present = new Map([['나래', true], ['가람', false], ['떠난', true]]);
+  const rows = rosterClasses(classes, students, staff, present);
+  expect(rows).toEqual([
+    {
+      name: '1-1',
+      // 반에 적어 둔 담임·부담임이 있으면 그 이름만 쓴다
+      teachers: ['한담임', '두부담', '세부담'],
+      students: [{ name: '나래', present: true }, { name: '가람', present: false }, { name: '다온', present: false }],
+    },
+    // 적어 둔 이름이 없으면 그 반을 맡은 계정의 이름
+    { name: '1-2', teachers: ['계정교사'], students: [{ name: '라온', present: false }] },
+    { name: '2-1', teachers: [], students: [] },
+  ]);
+  // 공개 주보로 가는 값: 반 문서 ID·학생 문서 ID(여기서는 이름과 같게 둔 id 칸)·생일 칸이 없다
+  for (const row of rows) {
+    expect(Object.keys(row).sort()).toEqual(['name', 'students', 'teachers']);
+    for (const p of row.students) expect(Object.keys(p).sort()).toEqual(['name', 'present']);
+  }
+  expect(JSON.stringify(rows)).not.toMatch(/cA|cB|cC|떠난/);
+});
+
+test('cleanNames · pickOfferings: 공백·빈 이름·같은 이름·다른 칸을 버린다', () => {
+  expect(cleanNames(['  김 하늘 ', '', '김 하늘', '무명', 3, null])).toEqual(['김 하늘', '무명']);
+  expect(cleanNames(['가'.repeat(40)])[0]).toHaveLength(30);
+  const dirty = { tithe: [' 김하늘 '], thanks: undefined, weekly: ['무명', '무명'], amounts: { 김하늘: 10000 }, total: 3 };
+  expect(pickOfferings(dirty as never)).toEqual({ tithe: ['김하늘'], thanks: [], weekly: ['무명'] });
+  expect(pickOfferings(null)).toEqual({ tithe: [], thanks: [], weekly: [] });
+  expect(hasOfferingNames({ tithe: [], thanks: [], weekly: [] })).toBe(false);
+  expect(hasOfferingNames({ tithe: [], thanks: ['무명'], weekly: [] })).toBe(true);
+  expect(hasOfferingNames(null)).toBe(false);
+});
+
+test('publicRoster · publicOfferings · publicMembers: 정해진 칸만 공개 문서로 간다', () => {
+  const roster = {
+    sunday: '2026-12-06',
+    classes: [{
+      name: '1-1', teachers: ['한담임'], id: 'classA',
+      students: [{ name: '김하늘', present: true, id: 'tokenA', birthday: '03-15' }, { name: '이바다' }],
+    }],
+    secret: 1,
+  };
+  const out = publicRoster(roster as never)!;
+  expect(out).toEqual({
+    sunday: '2026-12-06',
+    classes: [{ name: '1-1', teachers: ['한담임'], students: [{ name: '김하늘', present: true }, { name: '이바다', present: false }] }],
+  });
+  expect(JSON.stringify(out)).not.toMatch(/classA|tokenA|03-15|secret/);
+  expect(publicRoster(null)).toBeNull();
+  expect(publicRoster({ sunday: '2026-12-06', classes: [] })).toBeNull();
+
+  const gifts = { sunday: '2026-12-06', tithe: ['김하늘'], thanks: [], weekly: [], amounts: [1] };
+  expect(publicOfferings(gifts as never)).toEqual({ sunday: '2026-12-06', tithe: ['김하늘'], thanks: [], weekly: [] });
+  expect(publicOfferings({ sunday: '2026-12-06', tithe: [], thanks: [], weekly: [] })).toBeNull();
+
+  const members = publicMembers({ newFriends: ['윤새봄'], birthdays: [], roster: roster as never, offerings: gifts as never, extra: 1 } as never);
+  expect(Object.keys(members).sort()).toEqual(['birthdays', 'newFriends', 'offerings', 'roster']);
+  expect(publicMembers({ newFriends: [], birthdays: [] })).toEqual({ newFriends: [], birthdays: [], roster: null, offerings: null });
 });

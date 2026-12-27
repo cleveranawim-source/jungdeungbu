@@ -1,7 +1,7 @@
 import type { InkScene } from '../ui/InkArt';
 import type { IconName } from '../ui/icons';
 
-export type AdminSectionKey = 'bulletin' | 'sermon' | 'announcements' | 'info' | 'roster' | 'classes' | 'attendance' | 'prayers';
+export type AdminSectionKey = 'bulletin' | 'sermon' | 'announcements' | 'info' | 'roster' | 'classes' | 'attendance' | 'offerings' | 'prayers';
 
 export interface AdminSection {
   key: AdminSectionKey;
@@ -21,6 +21,7 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
   { key: 'roster', scene: 'teacher', label: '학생 명단', desc: '학생을 등록하고 반을 옮겨요', icon: 'list' },
   { key: 'classes', scene: 'teacher', label: '반·관리자', desc: '반을 만들고 관리자를 초대해요', icon: 'class' },
   { key: 'attendance', scene: 'home', label: '출석 현황', desc: '주일마다 반별 출석을 봐요', icon: 'chart' },
+  { key: 'offerings', scene: 'home', label: '드린 예물', desc: '주일마다 헌금하신 분 이름을 적어요', icon: 'sprout' },
   { key: 'prayers', scene: 'prayer', label: '기도 제목', desc: '보내온 기도 제목을 읽어요', icon: 'prayer' },
 ];
 
@@ -43,7 +44,7 @@ export const ADMIN_MENU_GROUPS: readonly AdminMenuGroup[] = [
   {
     title: '학생과 반',
     description: '학생을 맞이하고, 함께한 시간을 살펴요.',
-    keys: ['roster', 'classes', 'attendance', 'prayers'],
+    keys: ['roster', 'classes', 'attendance', 'offerings', 'prayers'],
   },
   { title: '상시 안내', description: '모든 주보에 함께 실리는 안내를 가꿔요.', keys: ['info'] },
 ];

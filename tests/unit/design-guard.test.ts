@@ -45,7 +45,7 @@ test('제목 안의 숫자 세기는 프리텐다드(누를 때 폭이 흔들리
 });
 
 test('순서표·출석 숫자는 프리텐다드, 중등부 안내 표어는 프리텐다드', () => {
-  expect(rule('src/ui/BulletinView.module.css', '.counts')).toContain('var(--font-body)');
+  expect(rule('src/ui/BulletinView.module.css', '.tally')).toContain('var(--font-body)');
   expect(rule('src/ui/InfoCard.module.css', '.motto')).toContain('var(--font-display)');
 });
 
@@ -72,7 +72,7 @@ test('표지·홈·입구는 장면별 원화를 쓰고 이전 그림·글꼴은
 test('표지·소식·축하의 글자와 면은 지정한 색 쌍으로 쓴다', () => {
   expect(rule('src/ui/NewsSection.module.css', '.heading')).toContain('var(--section-ink)');
   expect(rule('src/ui/NewsSection.module.css', '.heading')).toContain('var(--section-bg)');
-  expect(rule('src/ui/BulletinView.module.css', '.community')).toContain('var(--community-ink)');
+  expect(rule('src/ui/BulletinView.module.css', '.newFriends')).toContain('var(--community-ink)');
 });
 
 test('모든 모듈 CSS가 선언된 토큰만 참조한다', () => {

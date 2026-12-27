@@ -4,10 +4,12 @@ import type { Firestore } from 'firebase/firestore';
 import type { Announcement, BulletinContent, ChurchInfo, MemberInfo } from '../types';
 import { useLoader, type Loaded } from '../app/useLoader';
 import { listAttendanceByDate } from '../data/attendance';
+import { getOfferings } from '../data/offerings';
 import { listClasses } from '../data/classes';
 import { listStudents } from '../data/students';
 import { listInvites, listTeachers } from '../data/teachers';
-import { shiftDateId } from '../lib/dates';
+import { OFFERING_KINDS } from '../lib/bulletin';
+import { isDateId, shiftDateId } from '../lib/dates';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Field, TextArea } from '../ui/Field';
@@ -38,9 +40,18 @@ export default function PrintBulletin({ db, bulletin, newFriends, news, info, on
     return community(date, classes, students, teachers, invites, present);
   }, [db, date, sunday]));
 
-  // 편집기 폼이나 초안으로 넘기지 않는다. 인쇄 준비를 닫으면 이 상태도 함께 사라진다.
-  const [offeringDate, setOfferingDate] = useState(sunday);
+  // 「드린 예물」에 적어 둔 그 주일 명단이 저절로 들어온다. 여기서 고친 것은 인쇄물에만 들어가고
+  // 편집기 폼이나 초안, 저장된 명단으로 넘기지 않는다. 인쇄 준비를 닫으면 이 상태도 함께 사라진다.
+  const [offeringDate, setOfferingDate] = useState(() => shiftDateId(date, -7));
   const [inputs, setInputs] = useState(() => OFFERINGS.map(() => ''));
+  const saved = useLoader(useCallback(async () => ({
+    date: offeringDate, names: isDateId(offeringDate) ? await getOfferings(db, offeringDate) : null,
+  }), [db, offeringDate]));
+  const savedNames = saved.data?.date === offeringDate ? saved.data.names : undefined;
+  useEffect(() => {
+    if (savedNames === undefined) return;
+    setInputs(OFFERING_KINDS.map(({ key }) => (savedNames?.[key] ?? []).join(', ')));
+  }, [savedNames]);
   const [warning, setWarning] = useState('');
   const [ready, setReady] = useState(false);
   const preview = useRef<HTMLDivElement>(null);
@@ -80,7 +91,11 @@ export default function PrintBulletin({ db, bulletin, newFriends, news, info, on
     <PrintLayer onClose={onClose}>
       <div className={s.controls}>
         <Card title="하나님께 드린 예물" tone="work">
-          <p className={s.hint}>여기에 적은 이름은 인쇄물에만 들어가고 저장되지 않아요.</p>
+          <p className={s.hint}>
+            {savedNames
+              ? '「드린 예물」에 적어 둔 이름을 가져왔어요. 여기서 고친 것은 인쇄물에만 들어가고 저장되지 않아요.'
+              : '「드린 예물」에 적어 둔 이름이 있으면 저절로 들어와요. 여기에 적은 이름은 인쇄물에만 들어가고 저장되지 않아요.'}
+          </p>
           <Field label="예물 날짜" type="date" value={offeringDate} onChange={(e) => setOfferingDate(e.target.value)} />
           <p className={s.hint}>쉼표나 줄바꿈으로 이름을 구분해 붙여 넣으세요.</p>
           {OFFERINGS.map((label, i) => (

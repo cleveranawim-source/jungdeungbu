@@ -1,5 +1,6 @@
 import { deleteDoc, doc, getDoc, serverTimestamp, setDoc, updateDoc, writeBatch, type Firestore } from 'firebase/firestore';
-import { normalizeBulletin, publicAttendance } from './content';
+import { normalizeBulletin, publicAttendance, publicMembers, publicRoster } from './content';
+import { offeringsForBulletin } from './offerings';
 import type {
   Bulletin,
   BulletinContent,
@@ -11,7 +12,7 @@ import type {
 // 저장 약속: "초안 저장"은 학생이 보는 주보(bulletins)를 건드리지 않고, "게시"가 게시본을 바꾸며,
 // "게시 내리기"는 따로 있다. 초안은 관리자만 읽는 bulletinDrafts/{날짜}.
 
-const EMPTY_MEMBERS = (): BulletinMembers => ({ newFriends: [], birthdays: [] });
+const EMPTY_MEMBERS = (): BulletinMembers => ({ newFriends: [], birthdays: [], roster: null });
 
 /**
  * 정해진 칸만 골라 BulletinContent 를 만든다. 넓은 객체(Bulletin 전체, 폼 상태의 덤)가 와도 낯선 칸이
@@ -35,9 +36,10 @@ function pickContent(c: BulletinContent): BulletinContent {
 /** 저장된 문서(옛 모양 포함)를 빈 칸 채워 편집용 내용으로. */
 const toContent = (b: Partial<Bulletin> & Pick<Bulletin, 'date'>): BulletinContent => pickContent(normalizeBulletin(b));
 
+// 헌금 명단(offerings)은 편집 폼에 두지 않는다: 게시할 때 「드린 예물」의 원본에서 새로 읽어 싣는다.
 const readMembers = (data: unknown): BulletinMembers => {
   const m = (data ?? {}) as Partial<BulletinMembers>;
-  return { newFriends: m.newFriends ?? [], birthdays: m.birthdays ?? [] };
+  return { newFriends: m.newFriends ?? [], birthdays: m.birthdays ?? [], roster: publicRoster(m.roster) };
 };
 
 const estimate = { serverTimestamps: 'estimate' } as const;
@@ -85,19 +87,23 @@ export async function saveBulletinDraft(
   await setDoc(doc(db, 'bulletinDrafts', content.date), {
     date: content.date,
     bulletin: pickContent(content),
-    members,
+    members: { ...publicMembers(members), offerings: null },
     updatedBy: uid,
     updatedAt: serverTimestamp(),
   });
 }
 
-/** 관리자. 한 배치: 게시본 교체 + members 교체 + 초안 삭제 — 일부만 반영되는 일이 없게. */
+/**
+ * 관리자. 한 배치: 게시본 교체 + members 교체 + 초안 삭제 — 일부만 반영되는 일이 없게.
+ * 「하나님께 드린 예물」은 넘겨받은 값이 아니라 지난주일에 적어 둔 원본(offerings/{날짜-7})을 지금 읽어 싣는다.
+ */
 export async function publishBulletin(
   db: Firestore,
   uid: string,
   content: BulletinContent,
   members: BulletinMembers,
 ): Promise<void> {
+  const offerings = await offeringsForBulletin(db, content.date);
   const batch = writeBatch(db);
   batch.set(doc(db, 'bulletins', content.date), {
     ...pickContent(content),
@@ -105,7 +111,7 @@ export async function publishBulletin(
     updatedBy: uid,
     updatedAt: serverTimestamp(),
   });
-  batch.set(doc(db, 'bulletins', content.date, 'members', 'main'), members);
+  batch.set(doc(db, 'bulletins', content.date, 'members', 'main'), publicMembers({ ...members, offerings }));
   batch.delete(doc(db, 'bulletinDrafts', content.date));
   await batch.commit();
 }

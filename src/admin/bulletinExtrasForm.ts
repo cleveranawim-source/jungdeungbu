@@ -1,6 +1,6 @@
 // 주보 작성의 [지난 주 출석·새 친구·생일] 폼 ↔ 저장값. 순수 함수라 React·Firebase 없이 시험한다.
 import { formatBirthdayLines, parseBirthdayLines, parseLines, parseTally } from '../lib/bulletin';
-import type { AttendanceSummary, BulletinMembers, Tally } from '../types';
+import type { AttendanceSummary, BulletinMembers, BulletinRoster, Tally } from '../types';
 import { hasStrings, isObj, newKey } from './formShape';
 
 // ---------- 폼 모양(숫자도 입력 그대로 글자로 둔다 — 틀린 값을 조용히 0으로 바꾸지 않게) ----------
@@ -17,6 +17,11 @@ export interface ExtrasForm {
   newFriends: string;
   /** 한 줄에 "mm-dd 이름" */
   birthdays: string;
+  /**
+   * 반별 명단(학생 이름과 지난주 출석 표시). 손으로 고치지 않는다 — 「불러오기」가 출석 숫자와 함께 채우고,
+   * 「출석 지우기」가 함께 비운다. 옛 초안·옛 복구본에는 없을 수 있다.
+   */
+  roster?: BulletinRoster | null;
 }
 /** 저장을 막는 칸: 틀린 반 줄(폼 key), 교사 칸, 생일 칸 */
 export interface ExtrasErrors { classes: string[]; teachers: boolean; birthdays: boolean }
@@ -39,6 +44,7 @@ export function extrasFromSaved(attendance: AttendanceSummary | null, members: B
     att: attendance ? attToForm(attendance) : null,
     newFriends: (members?.newFriends ?? []).join('\n'),
     birthdays: formatBirthdayLines(members?.birthdays ?? []),
+    roster: attendance ? (members?.roster ?? null) : null,
   };
 }
 
@@ -88,13 +94,25 @@ export function readExtras(f: ExtrasForm): ExtrasRead {
   errors.birthdays = birthdays === 'invalid';
   const newFriends = parseLines(f.newFriends);
   const bad = errors.classes.length > 0 || errors.teachers || errors.birthdays;
+  // 출석을 싣지 않으면 명단도 싣지 않는다(진한 글씨의 기준 주일이 없다).
+  const roster = attendance ? (f.roster ?? null) : null;
   return {
     attendance,
-    members: { newFriends, birthdays: birthdays === 'invalid' ? [] : birthdays },
+    members: { newFriends, birthdays: birthdays === 'invalid' ? [] : birthdays, roster },
     errors: bad ? errors : null,
-    compare: { att: attCompare, newFriends, birthdays: birthdays === 'invalid' ? parseLines(f.birthdays) : birthdays },
+    compare: {
+      att: attCompare, newFriends, roster,
+      birthdays: birthdays === 'invalid' ? parseLines(f.birthdays) : birthdays,
+    },
   };
 }
+
+/** sessionStorage 복구본의 명단 모양 검사: 없거나 null 이거나 { sunday, classes[] } */
+export const isRosterForm = (x: unknown): boolean =>
+  x === undefined || x === null
+  || (isObj(x) && typeof x.sunday === 'string' && Array.isArray(x.classes)
+    && x.classes.every((c) => isObj(c) && typeof c.name === 'string'
+      && Array.isArray(c.teachers) && Array.isArray(c.students)));
 
 /** sessionStorage 복구본의 출석 칸 모양 검사(반 줄에 폼 key 가 없는 옛 모양은 버린다) */
 export const isAttForm = (x: unknown): x is AttForm =>

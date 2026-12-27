@@ -1,17 +1,9 @@
 import type { ClassDoc, Invite, MemberInfo, Student, Teacher, WithId } from '../types';
-import { classStaff } from '../lib/classTeachers';
+import { rosterClasses } from '../lib/bulletin';
 import { groupServants } from '../lib/servants';
 
 export const CHURCH = '명지대학교교회 1416 중등부';
-export const WORSHIP_TIME = '명지대학교교회 · 주일 오전 9:30';
-export const SELF_CHECK = [
-  '나는 예배 시간보다 먼저 와서 마음을 준비했나요?',
-  '찬양할 때 입술과 마음을 함께 열었나요?',
-  '기도 시간에 눈을 감고 하나님께 집중했나요?',
-  '말씀을 듣고 이번 주에 해 볼 한 가지를 정했나요?',
-  '옆 친구에게 먼저 반갑게 인사했나요?',
-  '예배가 끝난 뒤 자리를 깨끗이 정리했나요?',
-];
+export { SELF_CHECK, WORSHIP_TIME } from '../lib/worshipGuide';
 
 export const OFFERINGS = ['십일조', '감사헌금', '주일헌금'] as const;
 
@@ -103,18 +95,6 @@ export function community(
       ? [{ day: Number(birthday.slice(3)), name, grade: labels.get(classId) ?? '' }]
       : [],
   );
-  const roster = [...classes].sort((a, b) => a.order - b.order).map((c) => {
-    const { homeroom, assistant } = classStaff(c);
-    const names = [...homeroom, ...assistant];
-    return {
-      name: c.name,
-      teachers: names.length ? names : staff.filter((t) => t.classIds.includes(c.id))
-        .map((t) => t.name).sort((a, b) => a.localeCompare(b, 'ko')),
-      // 지난주 출석한 학생(진한 글씨)을 먼저, 그다음 나머지를 가나다순으로 둔다.
-      students: active.filter((s) => s.classId === c.id)
-        .map((s) => ({ name: s.name, present: present.get(s.id) === true }))
-        .sort((a, b) => Number(b.present) - Number(a.present)),
-    };
-  });
+  const roster = rosterClasses(classes, students, staff, present);
   return { roster, calendar: birthdayCalendar(date, birthdays), count: active.length };
 }

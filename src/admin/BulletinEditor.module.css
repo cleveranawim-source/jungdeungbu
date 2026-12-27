@@ -69,3 +69,8 @@
     border: 1px solid var(--line-strong);
   }
 }
+
+/* 「하나님께 드린 예물」: 편집하는 칸이 아니라 따로 적어 둔 명단이 실린다는 안내 한 줄 */
+.giftNote { margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--line); font-size: var(--text-sm); color: var(--muted); }
+.giftNote strong { color: var(--ink); }
+.giftNote a { display: inline-flex; align-items: center; min-height: var(--touch-min); font-weight: var(--weight-bold); color: var(--accent-text); }

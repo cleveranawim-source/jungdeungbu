@@ -1,21 +1,22 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { BULLETIN_BRAND } from '../app/brand';
-import type { Announcement, ChurchInfo, MemberInfo, Sermon, WithId } from '../types';
+import type { Announcement, ChurchInfo, MemberInfo, PublicOfferings, Sermon, WithId } from '../types';
 import { BulletinView } from '../ui/BulletinView';
-import { hasInfoContent } from '../lib/bulletin';
-import { InfoCard } from '../ui/InfoCard';
 import { Disclosure } from '../ui/Disclosure';
 import type { readForm } from './bulletinEditorForm';
 import s from './BulletinEditor.module.css';
 export function BulletinPreview({
   date,
   read,
+  offerings,
   sermon,
   announcements,
   info,
 }: {
   date: string;
   read: ReturnType<typeof readForm>;
+  /** 게시할 때 함께 실릴 「하나님께 드린 예물」(지난주일에 적어 둔 명단) */
+  offerings: PublicOfferings | null;
   sermon: Sermon | null;
   announcements: WithId<Announcement>[];
   info?: { church: ChurchInfo; members: MemberInfo | null };
@@ -55,12 +56,11 @@ export function BulletinPreview({
             <div className={s.previewRead} ref={reader}>
               <BulletinView
                 embedded
-                information={info && hasInfoContent(info.church, info.members)
-                  ? <InfoCard info={info.church} members={info.members} showMotto={false} /> : undefined}
-                motto={info?.church.motto}
+                church={info?.church}
+                memberInfo={info?.members}
                 bulletin={{ date, ...read.doc }}
                 sermon={sermon}
-                members={read.members}
+                members={{ ...read.members, offerings }}
                 announcements={announcements}
                 coverLabel={BULLETIN_BRAND.label}
                 coverDescription={BULLETIN_BRAND.description}

@@ -144,7 +144,7 @@ test('saveBulletin 은 주보와 잠긴 문서를 함께 쓴다', async () => {
     members,
   )
   // 게시된 주보의 새 친구·생일은 로그인 없이도 읽는다
-  expect(await getBulletinMembers(asAnon(env()), '2026-11-15')).toEqual(members)
+  expect(await getBulletinMembers(asAnon(env()), '2026-11-15')).toEqual({ ...members, roster: null, offerings: null })
   const raw = await getDoc(doc(asUser(env(), ADMIN), 'bulletins/2026-11-15'))
   expect(raw.data()).not.toHaveProperty('newFriends')
   expect(raw.data()).not.toHaveProperty('birthdays')

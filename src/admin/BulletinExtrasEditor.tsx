@@ -61,6 +61,7 @@ export function BulletinExtrasEditor({
   const counts = parsed.attendance?.students;
   const names = value.newFriends.split('\n').filter((x) => x.trim());
   const birthdayCount = value.birthdays.split('\n').filter((x) => x.trim()).length;
+  const rosterCount = (value.roster?.classes ?? []).reduce((n, c) => n + c.students.length, 0);
 
   async function load() {
     setLoading(true);
@@ -73,6 +74,7 @@ export function BulletinExtrasEditor({
           att: attToForm(found, prev.att),
           newFriends: r.members.newFriends.join('\n'),
           birthdays,
+          roster: r.members.roster ?? null,
         }));
         show(`${formatMonthDay(found.sunday)} 주일 출석을 불러왔어요`);
       } else {
@@ -113,7 +115,7 @@ export function BulletinExtrasEditor({
           출석·새 친구·생일 불러오기
         </Button>
         <p className={s.hint}>
-          출석 기록과 학생 명단에서 채워요. 불러온 뒤 고친 그대로 주보에 실려요.
+          출석 기록과 학생 명단에서 채워요. 반별 명단(학생 이름과 지난주 출석 표시)도 함께 실려요.
         </p>
       </div>
 
@@ -130,7 +132,7 @@ export function BulletinExtrasEditor({
           </p>
           <Disclosure
             title="반별 인원 고치기"
-            sub={`${att.classes.length}개 반 · 학생 이름은 싣지 않아요`}
+            sub={`${att.classes.length}개 반 · 숫자만 고쳐요`}
             open={classesOpen}
             onOpenChange={setClassesOpen}
           >
@@ -161,12 +163,18 @@ export function BulletinExtrasEditor({
             />
           </ul>
           <p className={s.hint}>교사 칸은 비워 두면 주보에 싣지 않아요.</p>
+          <p className={s.hint} data-roster-note>
+            {rosterCount
+              ? `반별 명단: ${value.roster!.classes.length}개 반 · 학생 ${rosterCount}명의 이름이 실려요. 온 학생은 진한 글씨로 보여요.`
+              : '반별 명단이 아직 없어요. 「불러오기」를 누르면 학생 이름과 출석 표시가 함께 실려요.'}
+            {' '}이름과 진한 글씨를 바꾸려면 「출석」에서 고친 뒤 다시 불러와 주세요.
+          </p>
           <Button
             variant="ghost"
             size="sm"
             className={ed.add}
             icon={<Icon name="trash" size={18} />}
-            onClick={() => onChange(() => ({ att: null }))}
+            onClick={() => onChange(() => ({ att: null, roster: null }))}
           >
             출석 지우기
           </Button>

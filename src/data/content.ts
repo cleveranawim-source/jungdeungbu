@@ -14,6 +14,7 @@ import {
   writeBatch,
   type Firestore,
 } from 'firebase/firestore';
+import { hasOfferingNames, pickOfferings } from '../lib/bulletin';
 import { weekContains } from '../lib/dates';
 import { isPermissionDenied } from './errors';
 import {
@@ -23,7 +24,9 @@ import {
   type AttendanceSummary,
   type Bulletin,
   type BulletinMembers,
+  type BulletinRoster,
   type BulletinTemplate,
+  type PublicOfferings,
   type Sermon,
   type Tally,
   type WithId,
@@ -45,6 +48,40 @@ export function publicAttendance(a: AttendanceSummary | null | undefined): Atten
     classes: a.classes.map((c) => ({ name: c.name, present: c.present, total: c.total })),
     students: tally(a.students),
     teachers: a.teachers ? tally(a.teachers) : null,
+  };
+}
+
+/**
+ * 공개 주보에 실을 반별 명단. 반 이름·담임 이름·학생 이름과 출석 표시만 골라 담는다 —
+ * 반 문서 ID·학생 문서 ID나 다른 칸이 섞여 와도 버린다. 반이 하나도 없으면 싣지 않는다.
+ */
+export function publicRoster(r: BulletinRoster | null | undefined): BulletinRoster | null {
+  if (!r || typeof r.sunday !== 'string' || !Array.isArray(r.classes) || r.classes.length === 0) return null;
+  return {
+    sunday: r.sunday,
+    classes: r.classes.map((c) => ({
+      name: String(c.name ?? ''),
+      teachers: (c.teachers ?? []).filter((n): n is string => typeof n === 'string'),
+      students: (c.students ?? [])
+        .filter((p) => p && typeof p.name === 'string')
+        .map((p) => ({ name: p.name, present: p.present === true })),
+    })),
+  };
+}
+
+/** 공개 주보에 실을 헌금 명단. 이름이 하나도 없으면 싣지 않는다. */
+export function publicOfferings(o: Partial<PublicOfferings> | null | undefined): PublicOfferings | null {
+  if (!o || typeof o.sunday !== 'string' || !hasOfferingNames(o)) return null;
+  return { sunday: o.sunday, ...pickOfferings(o) };
+}
+
+/** 주보의 members/main 에 쓸 값: 정해진 칸만 골라 담는다(규칙의 hasOnly 와 같은 칸). */
+export function publicMembers(m: BulletinMembers): BulletinMembers {
+  return {
+    newFriends: m.newFriends ?? [],
+    birthdays: m.birthdays ?? [],
+    roster: publicRoster(m.roster),
+    offerings: publicOfferings(m.offerings),
   };
 }
 
@@ -103,7 +140,7 @@ export async function saveBulletin(
   batch.set(doc(db, 'bulletins', b.date), {
     ...b, attendance: publicAttendance(b.attendance), updatedBy: uid, updatedAt: serverTimestamp(),
   });
-  batch.set(doc(db, 'bulletins', b.date, 'members', 'main'), members);
+  batch.set(doc(db, 'bulletins', b.date, 'members', 'main'), publicMembers(members));
   await batch.commit();
 }
 

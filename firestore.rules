@@ -82,6 +82,28 @@ service cloud.firestore {
         || (a is map && a.keys().hasOnly(['sunday', 'classes', 'students', 'teachers']));
     }
 
+    // 공개 주보의 반별 명단: null 또는 { sunday, classes }. 반 줄에는 반 이름·담임 이름·학생 이름과 출석 표시만 둔다
+    // (반 문서 ID·학생 문서 ID·생일은 싣지 않는다). 규칙은 목록의 원소를 볼 수 없어 원소의 모양은 앱(publicRoster)이 지킨다.
+    function validRoster(r) {
+      return r == null
+        || (r is map && r.keys().hasOnly(['sunday', 'classes'])
+            && isDateId(r.sunday) && r.classes is list && r.classes.size() <= 60);
+    }
+
+    // 헌금하신 분 이름 세 칸. 이름 목록만 — 금액을 둘 칸은 없다.
+    function validOfferingLists(d) {
+      return d.tithe is list && d.tithe.size() <= 300
+        && d.thanks is list && d.thanks.size() <= 300
+        && d.weekly is list && d.weekly.size() <= 300;
+    }
+
+    // 공개 주보에 복사해 두는 헌금 명단: null 또는 { sunday, tithe, thanks, weekly }.
+    function validPublicOfferings(o) {
+      return o == null
+        || (o is map && o.keys().hasOnly(['sunday', 'tithe', 'thanks', 'weekly'])
+            && isDateId(o.sunday) && validOfferingLists(o));
+    }
+
     // ---------- teachers · invites ----------
 
     match /teachers/{uid} {
@@ -141,9 +163,9 @@ service cloud.firestore {
     match /bulletins/{date} {
       allow get: if resource == null || resource.data.published == true || isAdmin();
       allow list: if isAdmin() || resource.data.published == true;
-      // 허용 칸만 둔다. 새 친구·생일은 members/main 에 따로 둔다(초안을 게시 전에 가리기 쉽게).
+      // 허용 칸만 둔다. 새 친구·생일·반별 명단·헌금 명단은 members/main 에 따로 둔다(초안을 게시 전에 가리기 쉽게).
       // 출석(attendance)은 없거나 null 이거나 정해진 키만 든 맵. 반 줄(classes)에는 이름·인원만 둔다 —
-      // 반 학생 명단과 반 문서 ID는 공개 문서에 싣지 않는다.
+      // 반 문서 ID는 공개 문서에 싣지 않는다.
       // 규칙은 목록(classes)의 원소를 하나하나 볼 수 없어서, 원소의 모양은 앱(saveBulletin)이 지킨다.
       allow create, update: if isAdmin() && isDateId(date)
         && request.resource.data.keys().hasOnly(['date', 'order', 'hymns', 'scripture', 'sermonTitle',
@@ -151,13 +173,17 @@ service cloud.firestore {
         && validAttendanceSummary(request.resource.data.get('attendance', null));
       allow delete: if isAdmin() && isDateId(date);
 
-      // 새 친구·이번 달 생일. 게시된 주보의 것은 누구나 읽는다(P의 결정, docs/intent/open-access.md).
+      // 새 친구·이번 달 생일·반별 명단(이름과 지난주 출석 표시)·헌금하신 분 이름.
+      // 게시된 주보의 것은 누구나 읽고, 지난 주보에도 그대로 남는다
+      // (P의 결정, docs/intent/open-access.md · docs/intent/four-faces-and-records.md).
       // 게시 전 주보의 것은 관리자만. list 없음.
       match /members/{id} {
         allow get: if id == 'main' && (isAdmin()
           || get(/databases/$(database)/documents/bulletins/$(date)).data.published == true);
         allow create, update: if isAdmin() && isDateId(date) && id == 'main'
-          && request.resource.data.keys().hasOnly(['newFriends', 'birthdays']);
+          && request.resource.data.keys().hasOnly(['newFriends', 'birthdays', 'roster', 'offerings'])
+          && validRoster(request.resource.data.get('roster', null))
+          && validPublicOfferings(request.resource.data.get('offerings', null));
         allow delete: if isAdmin() && isDateId(date) && id == 'main';
       }
     }
@@ -171,6 +197,20 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['date', 'bulletin', 'members', 'updatedBy', 'updatedAt'])
         && request.resource.data.date == date;
       allow delete: if isAdmin();
+    }
+
+    // 헌금하신 분 이름의 원본: 담당자(관리자)가 주일마다 적는다. 관리자만 읽고 쓴다.
+    // { date, tithe, thanks, weekly, updatedBy, updatedAt } — 이름 목록뿐이고 금액 칸은 없다.
+    // 누구나 보는 것은 게시된 주보의 members/main 에 복사된 이름이다.
+    match /offerings/{date} {
+      allow read: if isAdmin();
+      allow create, update: if isAdmin() && isDateId(date)
+        && request.resource.data.keys().hasOnly(['date', 'tithe', 'thanks', 'weekly', 'updatedBy', 'updatedAt'])
+        && request.resource.data.date == date
+        && validOfferingLists(request.resource.data)
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin() && isDateId(date);
     }
 
     // 섬기는 사람·연락처(개인 번호): 누구나 get(P의 결정, docs/intent/open-access.md). list 없음.

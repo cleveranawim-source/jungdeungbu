@@ -57,20 +57,45 @@ export async function openRoster(page: Page): Promise<void> {
   if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
 }
 
+const FACE_KEYS = ['cover', 'worship', 'people', 'guide'];
+
 /**
- * 주보는 한 장으로 이어져 있다. 보려는 구역(cover·order·word·news·servers·attendance·people·info)이
- * 화면에 들어오게 내려가 그 구역을 돌려준다.
+ * 넘기는 움직임이 끝나 그 면이 종이에 딱 맞을 때까지 기다린다. 움직이는 도중에 면 안의 것을 누르면
+ * Playwright 가 그 요소를 화면에 들이려고 종이를 옆으로 밀어 다른 면으로 넘어가 버린다.
+ */
+export async function faceSettled(page: Page, face: string): Promise<void> {
+  const sheet = page.locator('[data-bulletin]:visible');
+  const target = sheet.locator(`[data-face="${face}"]`);
+  await expect(target).not.toHaveAttribute('inert');
+  await expect.poll(() => target.evaluate((el) =>
+    Math.abs(el.getBoundingClientRect().left - el.parentElement!.getBoundingClientRect().left))).toBeLessThan(1);
+}
+
+/**
+ * 주보는 네 면(cover·worship·people·guide)을 옆으로 넘겨 본다. 보려는 면, 또는 그 안의 구역
+ * (order·word·news·servers·attendance·birthdays·roster·offerings·contacts·servants 등)이 든 면으로 넘긴 뒤
+ * 그 면(구역)을 돌려준다. 다른 면의 내용은 넘기기 전에는 누를 수 없다(inert).
  */
 export async function storyPage(page: Page, target: string) {
   const sheet = page.locator('[data-bulletin]:visible');
   await expect(sheet).toBeVisible();
-  const part = sheet.locator(`[data-part="${target}"]`);
+  const key = target;
+  const isFace = FACE_KEYS.includes(key);
+  const part = isFace ? sheet.locator(`[data-face="${key}"]`) : sheet.locator(`[data-part="${key}"]`);
+  await expect(part).toHaveCount(1);
+  const face = isFace ? key : await part.evaluate((el) => el.closest<HTMLElement>('[data-face]')!.dataset.face!);
+  const tabs = sheet.getByRole('navigation', { name: '주보 면' });
+  // 미리보기(네 면을 아래로 이어 보이는 곳)에는 이름표가 없다
+  if (await tabs.count()) {
+    await tabs.getByRole('button').nth(FACE_KEYS.indexOf(face)).click();
+    await faceSettled(page, face);
+  }
   await expect(part).toBeVisible();
   await part.scrollIntoViewIfNeeded();
   return part;
 }
 
-/** 한 장 주보에는 닫을 것이 없다: 맨 위로 돌아간다. */
+/** 주보에는 닫을 것이 없다: 맨 위로 돌아간다. */
 export async function closeStory(page: Page) {
   await page.evaluate(() => window.scrollTo(0, 0));
 }

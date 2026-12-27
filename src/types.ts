@@ -27,7 +27,27 @@ export interface Bulletin {
 /** 편집기가 다루는 주보 내용: 게시 상태·저장자·저장 시각은 빼고 학생에게 보일 칸만. */
 export type BulletinContent = Omit<Bulletin, 'published' | 'updatedBy' | 'updatedAt'>;
 export interface Birthday { name: string; date: string /* mm-dd */ }
-export interface BulletinMembers { newFriends: string[]; birthdays: Birthday[] }
+/** 공개 주보에 실리는 반별 명단. 이름과 출석 표시만 — 반 문서 ID·학생 문서 ID·생일은 싣지 않는다. */
+export interface RosterStudent { name: string; present: boolean }
+export interface RosterClass { name: string; teachers: string[]; students: RosterStudent[] }
+/** sunday = 출석 표시의 기준 주일 */
+export interface BulletinRoster { sunday: string; classes: RosterClass[] }
+/** 헌금하신 분 이름. 금액 칸은 어디에도 없다(docs/intent/four-faces-and-records.md). */
+export interface OfferingNames { tithe: string[]; thanks: string[]; weekly: string[] }
+/** 관리자만 읽는 원본: offerings/{주일 날짜} */
+export interface OfferingDoc extends OfferingNames { date: string; updatedBy: string; updatedAt: Timestamp }
+/** 공개 주보에 복사해 두는 것. sunday = 예물을 드린 주일 */
+export interface PublicOfferings extends OfferingNames { sunday: string }
+/**
+ * 게시된 주보의 것은 누구나 읽는다. roster·offerings 는 새 주보부터 실린다(옛 주보에는 없다).
+ * roster 는 주보 작성 화면이 불러와 게시하고, offerings 는 게시할 때와 「드린 예물」을 저장할 때 복사된다.
+ */
+export interface BulletinMembers {
+  newFriends: string[];
+  birthdays: Birthday[];
+  roster?: BulletinRoster | null;
+  offerings?: PublicOfferings | null;
+}
 /** 관리자 전용 초안(bulletinDrafts/{날짜}). 새 친구·생일 이름이 들어 있어 학생·교사에게는 열지 않는다. */
 export interface BulletinDraft { date: string; bulletin: BulletinContent; members: BulletinMembers; updatedBy: string; updatedAt: Timestamp }
 export type BulletinEditStatus = 'new' | 'draft' | 'published' | 'published-with-draft';

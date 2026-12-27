@@ -42,6 +42,26 @@ const CLASSES = [
   ['shot-roster-g-01', '3학년 2반', '3-2', 6, 7],
 ];
 
+// 반별 명단 견본: 성과 이름을 엇갈려 지어낸 이름(실제 학생과 무관). 반마다 [출석, 전체] 숫자에 맞춘다.
+const FAMILY = ['강', '고', '권', '남', '노', '도', '류', '문', '배', '서', '오', '임', '장'];
+const GIVEN = ['가온', '나래', '다온', '라온', '마루', '바다', '새봄', '아름', '지율', '하람', '한결'];
+const invented = (n) => FAMILY[n % FAMILY.length] + GIVEN[(n * 7) % GIVEN.length];
+const HOMEROOMS = ['강다은', '권소율', '노태윤', '류하진', '오세린', '정한결', '장시온'];
+let serial = 0;
+const ROSTER = {
+  sunday: ago(1),
+  classes: CLASSES.map(([, , short, present, total], i) => ({
+    name: short,
+    teachers: i % 3 === 0 ? [HOMEROOMS[i], '허예준'] : [HOMEROOMS[i]],
+    students: Array.from({ length: total }, (_, k) => ({ name: invented(serial++), present: k < present })),
+  })),
+};
+const OFFERINGS = {
+  tithe: ['강가온', '문새봄', '서민아'],
+  thanks: ['고하람', '오세린', '정한결', '배서윤', '무명'],
+  weekly: ROSTER.classes.flatMap((c) => c.students.filter((p) => p.present).map((p) => p.name)).slice(0, 24),
+};
+
 async function seedAll() {
   const env = await initializeTestEnvironment({ projectId: 'demo-jungdeungbu', firestore: { host: '127.0.0.1', port: 8080 } });
   await env.clearFirestore();
@@ -92,8 +112,16 @@ async function seedAll() {
     }
     await put(`bulletins/${SUN}/members/main`, {
       newFriends: ['윤새봄', '문하람', '권도이'],
-      birthdays: [{ name: '서가온', date: `${MM}-${pad(sunday.getDate())}` }, { name: '정새벽', date: `${MM}-28` }],
+      birthdays: [
+        { name: '도하은', date: `${MM}-03` }, { name: '남지율', date: `${MM}-11` },
+        { name: '서가온', date: `${MM}-${pad(sunday.getDate())}` }, { name: '정새벽', date: `${MM}-28` },
+      ],
+      // 반별 명단과 헌금하신 분 이름: 게시된 주보에 복사된 것(누구나 읽는다). 반 ID·학생 문서 ID는 없다.
+      roster: ROSTER,
+      offerings: { sunday: ago(1), ...OFFERINGS },
     });
+    // 담당자가 적어 둔 원본(관리자만 읽는다). 이번 주일 것은 아직 없어 「드린 예물」이 지난주 명단으로 열린다.
+    await put(`offerings/${ago(1)}`, { date: ago(1), ...OFFERINGS, updatedBy: 'seed', updatedAt: Timestamp.now() });
     await put('settings/info', {
       motto: {
         title: '함께 지어져 가는 우리', subtitle: '하나님이 우리를 한 집으로 지어 가세요.',
@@ -105,12 +133,6 @@ async function seedAll() {
         '휴대폰은 소리를 끄고 가방에 넣어 주세요.',
         '예배 중에는 자리를 옮기지 않아요.',
         '말씀 시간에는 성경을 펴고 함께 읽어요.',
-        '나는 예배 시간보다 먼저 와서 마음을 준비했나요?',
-        '찬양할 때 입술과 마음을 함께 열었나요?',
-        '기도 시간에 눈을 감고 하나님께 집중했나요?',
-        '말씀을 듣고 이번 주에 해 볼 한 가지를 정했나요?',
-        '옆 친구에게 먼저 반갑게 인사했나요?',
-        '예배가 끝난 뒤 자리를 깨끗이 정리했나요?',
       ],
       place: { name: '견본 예배실', address: '견본시 견본로 1', mapUrl: 'https://example.com/map' },
       churchPhone: '010-0000-0000',
@@ -170,7 +192,7 @@ const teacherRoutes = [
  ['admin-class', '#/t/class'], ['admin-student-detail', `#/t/class/${STUDENT}`],
  ['admin-menu', '#/t/admin'], ['admin-prayers', '#/t/admin/prayers'],
  ['admin-bulletin-editor', '#/t/admin/bulletin'], ['admin-info', '#/t/admin/info'],
- ['admin-roster', '#/t/admin/roster'], ['admin-stats', '#/t/admin/attendance'],
+ ['admin-roster', '#/t/admin/roster'], ['admin-stats', '#/t/admin/attendance'], ['admin-offerings', '#/t/admin/offerings'],
  ['admin-classes-teachers', '#/t/admin/classes'], ['admin-announcements', '#/t/admin/announcements'],
  ['admin-sermon-editor', '#/t/admin/sermon'],
 ];
@@ -213,13 +235,18 @@ try {
      classIdsInDom: ids.some(id => document.documentElement.outerHTML.includes(id)),
     }), CLASSES.map(([id]) => id));
     if (name === 'open-bulletin' || name.startsWith('bulletin-height-')) {
-     // 열자마자: 오늘 말씀 제목이 누르지 않아도 첫 화면 안에 들어온다
-     check.titleVisible = await p.locator('[data-part="cover"]').getByText(SERMON_TITLE,{exact:true}).evaluate(title => {
-      const box = title.getBoundingClientRect();
+     // 열자마자: 네 면의 이름표와 앞표지의 표어가 누르지 않아도 첫 화면 안에 들어온다
+     check.facesVisible = await p.locator('[data-bulletin]').evaluate(sheet => {
       const menu = document.querySelector('[role=tablist]').getBoundingClientRect();
-      return box.left>=0 && box.right<=innerWidth && (innerWidth >= 900
-       ? box.top>=menu.bottom && box.bottom<=innerHeight
-       : box.top>=0 && box.bottom<=menu.top);
+      const inView = el => {
+       const box = el.getBoundingClientRect();
+       return box.width > 0 && box.left>=0 && box.right<=innerWidth && (innerWidth >= 900
+        ? box.top>=menu.bottom && box.bottom<=innerHeight
+        : box.top>=0 && box.bottom<=menu.top);
+      };
+      const tabs = [...sheet.querySelectorAll('nav button')];
+      // 앞표지의 날짜 줄(「○월 ○일 주일예배」)까지 첫 화면에 들어온다
+      return tabs.length === 4 && tabs.every(inView) && inView(sheet.querySelector('[data-face="cover"] p[id]'));
      });
     }
     if (name === 'part-order') {
@@ -268,11 +295,22 @@ try {
      }
      await a.setViewportSize(opts.viewport);
     }
-    // 한 장을 위에서 아래로: 구역마다 화면 위로 올려 찍는다
-    for (const key of await a.locator('[data-part]').evaluateAll(parts => parts.map(part => part.dataset.part))) {
-     await a.locator('[data-part="' + key + '"]').evaluate(part => part.scrollIntoView({block:'start'}));
-     await shot(a,'part-' + key);
+    // 네 면을 차례로 넘기며: 면의 머리, 그리고 구역마다 화면 위로 올려 찍는다
+    const faces = await a.locator('[data-face]').evaluateAll(list => list.map(face => face.dataset.face));
+    for (const [i, face] of faces.entries()) {
+     await a.getByRole('navigation',{name:'주보 면'}).getByRole('button').nth(i).click();
+     await a.locator(`[data-face="${face}"]:not([inert])`).waitFor();
+     await a.waitForTimeout(450);
+     await a.evaluate(() => window.scrollTo(0,0));
+     await shot(a,'face-' + face);
+     for (const key of await a.locator(`[data-face="${face}"] [data-part]`).evaluateAll(parts => parts.map(part => part.dataset.part))) {
+      await a.locator('[data-part="' + key + '"]').evaluate(part => part.scrollIntoView({block:'start'}));
+      await shot(a,'part-' + key);
+     }
     }
+    await a.getByRole('navigation',{name:'주보 면'}).getByRole('button').first().click();
+    await a.locator('[data-face="cover"]:not([inert])').waitFor();
+    await a.waitForTimeout(450);
     const archive = a.getByRole('button',{name:'지난 주보'});
     await archive.click();
     await archive.evaluate(button => button.scrollIntoView({block:'start'}));
@@ -317,6 +355,12 @@ try {
      await t.locator('button[aria-expanded]').filter({hasText:'예전 기도 제목'}).evaluate(el => el.scrollIntoView({block:'start'}));
      await shot(t,'admin-prayers-old');
      continue;
+    }
+    if (name === 'admin-offerings') {
+     await t.getByRole('heading',{name:/십일조/}).waitFor();
+     // 「명단에서 고르기」를 펼친 모습
+     await t.getByRole('button',{name:/명단에서 고르기/}).first().click();
+     await shot(t,'admin-offerings-pick');
     }
     if (name === 'admin-class') {
      const roll = t.locator('button[aria-pressed]').filter({has:t.locator('span')}).last();
@@ -379,5 +423,5 @@ try {
  writeFileSync(`${outDir}/layout-checks.json`,JSON.stringify(checks,null,2));
 }
 console.log(`찍었어요: ${outDir} (${checks.length}장)`);
-const failures=checks.filter(x=>x.scrollWidth>x.width || x.h1!==1 || x.classIdsInDom || x.titleVisible===false || ('stops' in x && (x.stops!==12 || !x.aligned)));
+const failures=checks.filter(x=>x.scrollWidth>x.width || x.h1!==1 || x.classIdsInDom || x.facesVisible===false || ('stops' in x && (x.stops!==12 || !x.aligned)));
 if(failures.length) { console.error('확인할 화면:',failures); process.exitCode=1; }
