@@ -466,7 +466,7 @@ export function BulletinView({
       {contacts.length > 0 && (
         <section className={s.part} data-part="contacts" aria-labelledby={id('contacts')}>
           <Sub id={id('contacts')} className={s.subtitle}>연락처</Sub>
-          <dl className={s.pairs}>
+          <dl className={`${s.pairs} ${s.contacts}`}>
             {contacts.map((c, i) => (
               <div key={i}>
                 <dt>{c.label}</dt>
