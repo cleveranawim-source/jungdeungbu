@@ -30,7 +30,7 @@ export function PublishManagement({
           {hasPublished && (
             <ConfirmAction
               label="게시 내리기"
-              message="학생 화면에서 이 주보가 내려가요. 내용은 남아 있어 다시 게시할 수 있어요."
+              message="누구나 보는 화면에서 이 주보가 내려가요. 내용은 남아 있어 다시 게시할 수 있어요."
               confirmLabel="게시를 내려요"
               disabled={busy}
               onConfirm={takeDown}

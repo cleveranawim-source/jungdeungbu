@@ -7,7 +7,6 @@ import { getStudent } from '../data/students';
 import { formatBirthday, isBirthdayWeek, semesterStart } from '../lib/dates';
 import { db } from '../lib/firebase';
 import { activeStreak } from '../lib/streak';
-import type { Student, Teacher, WithId } from '../types';
 import { AttendanceDoor } from '../ui/AttendanceDoor';
 import { AttendanceCalendar } from '../ui/AttendanceCalendar';
 import { LinkButton } from '../ui/Button';
@@ -16,13 +15,11 @@ import { EmptyState } from '../ui/EmptyState';
 import { Icon } from '../ui/icons';
 import { LoadError } from '../ui/LoadError';
 import { Loading } from '../ui/Loading';
-import { ShareLink } from '../ui/ShareLink';
 import s from './StudentDetail.module.css';
 
 export interface StudentDetailProps {
+  /** 학생 문서 ID */
   token: string;
-  teacher: Teacher;
-  classmates?: WithId<Student>[];
   thisSunday: string;
 }
 
@@ -33,10 +30,10 @@ async function load(token: string) {
   return { student, className: klass?.name ?? null };
 }
 
-/** 우리 반 → 학생 한 명: 이름·반·생일·연속 출석, 이번 학기 출석 달력, 학생 링크 보내기. */
-export function StudentDetail({ token, teacher, thisSunday, classmates }: StudentDetailProps) {
+/** 출석 → 학생 한 명: 이름·반·생일·연속 출석, 이번 학기 출석 달력. */
+export function StudentDetail({ token, thisSunday }: StudentDetailProps) {
   const one = useLoader(useCallback(() => load(token), [token]));
-  // 출석 기록은 따로: 실패해도 이름·링크는 보인다
+  // 출석 기록은 따로: 실패해도 이름은 보인다
   const att = useLoader(useCallback(() => listStudentAttendance(db, token), [token]));
   const from = semesterStart(thisSunday);
 
@@ -48,7 +45,7 @@ export function StudentDetail({ token, teacher, thisSunday, classmates }: Studen
         size="sm"
         icon={<Icon name="back" size={18} />}
       >
-        우리 반 목록
+        출석으로
       </LinkButton>
     </div>
   );
@@ -67,17 +64,7 @@ export function StudentDetail({ token, teacher, thisSunday, classmates }: Studen
       <>
         {back}
         <EmptyState icon="userOff" title="학생을 찾지 못했어요">
-          링크가 다시 만들어졌거나 비활성화된 학생이에요. 목록에서 다시 골라 주세요.
-        </EmptyState>
-      </>
-    );
-  }
-  if (teacher.role !== 'admin' && !teacher.classIds.includes(student.classId)) {
-    return (
-      <>
-        {back}
-        <EmptyState icon="class" title="담당 반 학생이 아니에요">
-          목록에서 우리 반 학생을 골라 주세요.
+          명단에서 빠진 학생이에요. 목록에서 다시 골라 주세요.
         </EmptyState>
       </>
     );
@@ -132,11 +119,6 @@ export function StudentDetail({ token, teacher, thisSunday, classmates }: Studen
             <AttendanceCalendar records={att.data} from={from} to={thisSunday} />
           </>
         )}
-      </Card>
-
-      <Card title="학생 링크" tone="community">
-        <ShareLink token={token} name={student.name} className={className ?? '지워진 반'}
-          classmates={classmates?.filter((st) => st.classId === student.classId)} />
       </Card>
     </div>
   );

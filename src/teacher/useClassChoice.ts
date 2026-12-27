@@ -1,9 +1,9 @@
-// 교사가 고를 수 있는 반(담당 반, 관리자는 전체)과 마지막으로 고른 반(기기마다 기억).
+// 출석에서 고를 수 있는 반(전체)과 마지막으로 고른 반(기기마다 기억).
 import { useCallback, useState } from 'react';
 import { useLoader, type Loaded } from '../app/useLoader';
 import { listClasses } from '../data/classes';
 import { db } from '../lib/firebase';
-import type { ClassDoc, Teacher, WithId } from '../types';
+import type { ClassDoc, WithId } from '../types';
 
 export type Cls = WithId<ClassDoc>;
 
@@ -16,15 +16,9 @@ function writeStored(id: string): void {
   try { localStorage.setItem(KEY, id); } catch { /* 저장 막힌 브라우저: 이번 화면에서만 기억 */ }
 }
 
-/** 반 목록(order 순). 관리자는 전체, 교사는 classIds 에 있는 반만(지워진 반 ID 는 빠진다). */
-export function useMyClasses(teacher: Teacher): Loaded<Cls[]> {
-  const isAdmin = teacher.role === 'admin';
-  const ids = teacher.classIds.join('\n');
-  return useLoader(useCallback(async () => {
-    const all = await listClasses(db);
-    const mine = new Set(ids.split('\n'));
-    return isAdmin ? all : all.filter((c) => mine.has(c.id));
-  }, [isAdmin, ids]));
+/** 반 목록(order 순). 출석은 관리자만 열고, 관리자는 모든 반을 찍는다. */
+export function useMyClasses(): Loaded<Cls[]> {
+  return useLoader(useCallback(() => listClasses(db), []));
 }
 
 /** 고른 반 ID. 기억한 반이 목록에 없으면 첫 반. 목록이 비면 null. */

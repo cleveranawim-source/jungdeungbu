@@ -72,7 +72,7 @@ export function AnnouncementsAdmin({ thisSunday }: { thisSunday: string }) {
           <>
             <p className={s.muted}>
               {live > 0
-                ? `이번 주일 학생 화면에 ${live}개가 보여요.`
+                ? `이번 주일 주보에 ${live}개가 보여요.`
                 : '이번 주일에 보이는 광고는 없어요.'}
             </p>
             <List label="광고 목록">
@@ -109,7 +109,7 @@ export function AnnouncementsAdmin({ thisSunday }: { thisSunday: string }) {
                         label="삭제"
                         icon="trash"
                         confirmLabel="삭제하기"
-                        message="학생 화면에서 바로 사라지고 되돌릴 수 없어요."
+                        message="주보에서 바로 사라지고 되돌릴 수 없어요."
                         onConfirm={async () => {
                           await deleteAnnouncement(db, a.id);
                           show('광고를 삭제했어요');

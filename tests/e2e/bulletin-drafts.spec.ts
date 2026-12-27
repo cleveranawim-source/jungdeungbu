@@ -1,13 +1,13 @@
 import { storyPage } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 import { doc, setDoc } from 'firebase/firestore';
-import { closeStudents, expectToast, loginAsEmu, openStudent } from './helpers';
+import { closeVisitors, expectToast, loginAsEmu, openVisitor } from './helpers';
 import { clear, readRaw, seed, seedAdmin } from './seed';
 const ADMIN = 'draft-admin@example.com';
 const TOKEN = 'testStudentToken_00081';
 const BEFORE = '서로를 잇는 돌';
 const AFTER = '서로를 세우는 집';
-test.afterEach(closeStudents);
+test.afterEach(closeVisitors);
 test.beforeEach(async () => {
   await clear();
   await seedAdmin(ADMIN);
@@ -49,7 +49,7 @@ test('게시본은 초안 저장 뒤에도 그대로이고, 다시 게시해야 
   browser,
 }) => {
   await published(page);
-  const { page: student } = await openStudent(browser, `#/s/${TOKEN}/bulletin`);
+  const { page: student } = await openVisitor(browser, '#/');
   await storyPage(student, 'order');
   await expect(student.getByRole('cell', { name: BEFORE, exact: true })).toBeVisible();
   await draft(page);
@@ -74,7 +74,7 @@ test('게시 내리기는 학생에게 숨기고 작성 내용은 남긴다', as
   await more(page);
   await page.getByRole('button', { name: '게시 내리기', exact: true }).click();
   await expect(
-    page.getByText('학생 화면에서 이 주보가 내려가요. 내용은 남아 있어 다시 게시할 수 있어요.'),
+    page.getByText('누구나 보는 화면에서 이 주보가 내려가요. 내용은 남아 있어 다시 게시할 수 있어요.'),
   ).toBeVisible();
   const confirmation = await page
     .getByRole('group', { name: '게시 내리기', exact: true })
@@ -89,7 +89,7 @@ test('게시 내리기는 학생에게 숨기고 작성 내용은 남긴다', as
   await page.reload();
   await expect(page.getByText('초안', { exact: true })).toBeVisible();
   await expect(page.getByLabel('설교 제목')).toHaveValue(BEFORE);
-  const { page: student } = await openStudent(browser, `#/s/${TOKEN}/bulletin`);
+  const { page: student } = await openVisitor(browser, '#/');
   await expect(student.getByText('이번 주 주보가 아직 없어요')).toBeVisible();
   await expect(student.getByText(BEFORE)).toHaveCount(0);
   await page.getByRole('tab', { name: '주보' }).click();
@@ -109,7 +109,7 @@ test('초안을 버리면 게시본으로 돌아가며 학생 화면은 유지�
   await expect(page.getByText('게시 중', { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByLabel('설교 제목')).toHaveValue(BEFORE);
-  const { page: student } = await openStudent(browser, `#/s/${TOKEN}/bulletin`);
+  const { page: student } = await openVisitor(browser, '#/');
   await storyPage(student, 'order');
   await expect(student.getByRole('cell', { name: BEFORE, exact: true })).toBeVisible();
 });
@@ -121,7 +121,7 @@ test('새 주보를 초안으로만 저장하면 학생에게 보이지 않는�
   await expect(page.getByText('초안', { exact: true })).toBeVisible();
   await expect(page.getByLabel('설교 제목')).toHaveValue(AFTER);
   await expect(page.getByRole('button', { name: '초안 버리기', exact: true })).toHaveCount(0);
-  const { page: student } = await openStudent(browser, `#/s/${TOKEN}/bulletin`);
+  const { page: student } = await openVisitor(browser, '#/');
   await expect(student.getByText('이번 주 주보가 아직 없어요')).toBeVisible();
   await expect(student.getByText(AFTER)).toHaveCount(0);
 });
@@ -180,7 +180,7 @@ test('게시 확인을 취소할 수 있고 저장 단축키는 초안만 바꾼
   await page.getByLabel('설교 제목').fill(AFTER);
   await publish.click();
   await expect(page.getByRole('button', { name: '초안 저장' })).toHaveCount(0);
-  await expect(page.getByText('학생 화면에 바로 보여요. 게시할까요?')).toBeVisible();
+  await expect(page.getByText('누구나 보는 주보에 바로 올라가요. 게시할까요?')).toBeVisible();
   await page.getByRole('group', { name: '게시', exact: true }).getByRole('button', { name: '취소' }).click();
   await page.keyboard.press('Control+s');
   await expectToast(page, '초안을 저장했어요');
@@ -190,7 +190,7 @@ test('게시 확인을 취소할 수 있고 저장 단축키는 초안만 바꾼
   await expect(page.getByRole('button', { name: '초안 저장' })).toBeDisabled();
   await page.reload();
   await expect(page.getByLabel('설교 제목')).toHaveValue('다시 고친 초안');
-  const { page: student } = await openStudent(browser, `#/s/${TOKEN}/bulletin`);
+  const { page: student } = await openVisitor(browser, '#/');
   await storyPage(student, 'order');
   await expect(student.getByRole('cell', { name: BEFORE, exact: true })).toBeVisible();
 });

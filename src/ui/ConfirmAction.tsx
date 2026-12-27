@@ -21,7 +21,7 @@ export interface ConfirmActionProps {
   /** 줄마다 되풀이되는 목록에서: 테두리 없는 글자 버튼(ghost)으로 조용하게. 기본은 보조 버튼 */
   quiet?: boolean;
   tone?: 'danger' | 'action';
-  /** 실패 문구를 누구 말로(학생 화면이면 'student') */
+  /** 실패 문구를 누구 말로(로그인 없이 보는 화면이면 'visitor') */
   errorAudience?: ErrorAudience;
 }
 

@@ -21,14 +21,12 @@ export function Roll({
   className,
   dateId,
   thisSunday,
-  isAdmin,
 }: {
   marks: AttendanceMarks;
   classId: string;
   className?: string;
   dateId: string;
   thisSunday: string;
-  isAdmin: boolean;
 }) {
   const students = useLoader(useCallback(() => listStudents(db, classId), [classId]));
   // useLoader 는 다시 불러오는 동안 앞 값을 그대로 두므로, 어느 날짜의 값인지 함께 들고 다닌다
@@ -49,16 +47,12 @@ export function Roll({
         icon="class"
         title="이 반에는 아직 학생이 없어요"
         action={
-          isAdmin && (
-            <LinkButton href={teacherHref('admin', 'roster')} variant="secondary" size="sm">
-              학생 명단
-            </LinkButton>
-          )
+          <LinkButton href={teacherHref('admin', 'roster')} variant="secondary" size="sm">
+            학생 명단
+          </LinkButton>
         }
       >
-        {isAdmin
-          ? '학생 명단에서 이 반 학생을 추가해 주세요.'
-          : '관리자에게 학생 등록을 부탁해 주세요.'}
+        학생 명단에서 이 반 학생을 추가해 주세요.
       </EmptyState>
     );
   }

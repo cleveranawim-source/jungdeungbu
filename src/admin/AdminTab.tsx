@@ -1,6 +1,9 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useGuardedLinkClick } from '../app/leaveGuard';
 import { teacherHref } from '../app/router';
+import { useLoader } from '../app/useLoader';
+import { getPrayerReader } from '../data/prayers';
+import { db } from '../lib/firebase';
 import { LinkButton } from '../ui/Button';
 import { InkArt } from '../ui/InkArt';
 import { Icon } from '../ui/icons';
@@ -8,6 +11,7 @@ import { AnnouncementsAdmin } from './AnnouncementsAdmin';
 import { BulletinEditor } from './BulletinEditor';
 import { ClassesTeachersAdmin } from './ClassesTeachersAdmin';
 import { InfoAdmin } from './InfoAdmin';
+import { PrayerInbox } from './PrayerInbox';
 import { RosterAdmin } from './RosterAdmin';
 import { SermonEditor } from './SermonEditor';
 import { StatsAdmin } from './StatsAdmin';
@@ -19,6 +23,8 @@ export interface AdminTabProps {
   sub?: string;
   /** 로그인한 관리자 uid(자기 자신은 내보내지 못하게) */
   myUid: string;
+  /** 호칭까지 붙인 내 이름(기도 제목 읽는 사람으로 적어 둘 이름) */
+  myName: string;
   /** 이번 주일(yyyy-mm-dd). 주보·설교·광고 편집의 기본 날짜 */
   thisSunday: string;
   /** 내 이름·호칭을 바꿨을 때(화면 위 이름 줄을 새로 그리게) */
@@ -26,11 +32,11 @@ export interface AdminTabProps {
 }
 
 /** 관리 탭: 메뉴 목록 → 각 화면. 제목(h1)은 TeacherApp 의 Screen 이 그린다. */
-export function AdminTab({ sub, myUid, thisSunday, onProfileChanged }: AdminTabProps) {
+export function AdminTab({ sub, myUid, myName, thisSunday, onProfileChanged }: AdminTabProps) {
   const [bulletinDate, setBulletinDate] = useState(thisSunday);
   const section = findAdminSection(sub);
   const guardedClick = useGuardedLinkClick();
-  if (!section) return <AdminMenu />;
+  if (!section) return <AdminMenu myUid={myUid} />;
   return (
     <div className={section.key === 'bulletin' || section.key === 'info' ? s.wide : s.standard}>
       <div className={s.back}>
@@ -57,6 +63,7 @@ export function AdminTab({ sub, myUid, thisSunday, onProfileChanged }: AdminTabP
       {section.key === 'info' && <InfoAdmin thisSunday={thisSunday} />}
       {section.key === 'roster' && <RosterAdmin thisSunday={thisSunday} />}
       {section.key === 'attendance' && <StatsAdmin thisSunday={thisSunday} />}
+      {section.key === 'prayers' && <PrayerInbox myUid={myUid} myName={myName} />}
       {section.key === 'classes' && (
         <ClassesTeachersAdmin myUid={myUid} onProfileChanged={onProfileChanged} />
       )}
@@ -64,9 +71,12 @@ export function AdminTab({ sub, myUid, thisSunday, onProfileChanged }: AdminTabP
   );
 }
 
-function AdminMenu() {
+function AdminMenu({ myUid }: { myUid: string }) {
+  // 「기도 제목」은 읽는 사람에게만, 그리고 아직 아무도 정해지지 않았을 때만 메뉴에 보인다.
+  const reader = useLoader(useCallback(() => getPrayerReader(db), []));
+  const showPrayers = reader.data !== undefined && (reader.data === null || reader.data.uid === myUid);
   return (
-    <nav aria-label="관리 메뉴" className={s.menu}>
+    <nav aria-label="관리 메뉴" className={s.menu} aria-busy={reader.data === undefined && !reader.error}>
       {ADMIN_MENU_GROUPS.map((group, i) => (
         <section key={group.title} className={`${s.group} ${i === 0 ? s.week : ''}`}>
           <header className={s.groupHead}>
@@ -76,6 +86,7 @@ function AdminMenu() {
           </header>
           <ul className={s.list}>
             {group.keys
+              .filter((key) => key !== 'prayers' || showPrayers)
               .flatMap((key) => ADMIN_SECTIONS.filter((x) => x.key === key))
               .map((x) => (
                 <li key={x.key}>

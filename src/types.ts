@@ -51,8 +51,12 @@ export interface MemberInfo {
 }
 export interface Sermon { date: string; title: string; scripture: string; summary: string; body: string; questions: string[] }
 export interface Announcement { title: string; body: string; startDate: string; endDate: string; pinned: boolean; createdAt: Timestamp }
+/** 예전 기도 글(개인 링크 시절의 「우리 반」·「선생님께만」). 새로 쓰지 않는다. */
 export interface Prayer { authorUid: string; studentName: string; text: string; createdAt: Timestamp; classId?: string }
-export interface StudentSession { token: string }
+/** 기도함(prayerInbox): 누구나 쓰고 기도 읽는 사람만 읽는다. 이름은 비어 있을 수 있다. */
+export interface InboxPrayer { name: string; text: string; createdAt: Timestamp }
+/** 기도 읽는 한 사람(roles/prayerReader). */
+export interface PrayerReader { uid: string; name: string }
 export interface BulletinTemplate { order: OrderItem[] }
 export type WithId<T> = T & { id: string };
 

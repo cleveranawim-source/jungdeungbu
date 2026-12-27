@@ -62,8 +62,8 @@ function useQueuedWrites(enabled: boolean) {
 export function OfflineBar({ saving }: { saving: boolean }) {
   const online = useOnline();
   const route = parseHash(location.hash);
-  // 학생 읽기 화면의 익명 세션 등록을 학생이 저장한 글로 오인하지 않는다.
-  const canWrite = route.kind === 'teacher' || (route.kind === 'student' && route.tab === 'prayer');
+  // 쓰는 화면은 관리자 쪽과 기도 보내기뿐이다.
+  const canWrite = route.kind === 'teacher' || route.tab === 'prayer';
   const queued = useQueuedWrites(!online && canWrite && !saving);
   // 알림 영역(role=status)은 늘 두고 안의 띠만 넣고 빼야 화면 읽기가 바뀜을 읽어 준다.
   return (

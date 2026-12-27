@@ -1,56 +1,69 @@
 import { expect, test } from 'vitest';
-import { parseHash, studentHref, teacherHref } from '../../src/app/router';
+import { canonicalHash, openHref, parseHash, teacherHref } from '../../src/app/router';
 
-const T = 'AbCdEfGhIjKlMnOpQrSt_-'; // 22자 base64url
+const T = 'AbCdEfGhIjKlMnOpQrSt_-'; // 예전 개인 링크의 토큰(22자 base64url)
 
-test('학생 경로', () => expect(parseHash('#/s/' + T + '/me')).toEqual({ kind: 'student', token: T, tab: 'me' }));
-test('탭 생략은 home', () => {
-  expect(parseHash('#/s/' + T)).toEqual({ kind: 'student', token: T, tab: 'home' });
-  expect(parseHash('#/s/' + T + '/')).toEqual({ kind: 'student', token: T, tab: 'home' });
+test('빈 주소는 누구나 보는 이번 주 주보', () => {
+  for (const hash of ['', '#', '#/']) expect(parseHash(hash)).toEqual({ kind: 'open', tab: 'bulletin' });
 });
-test('모르는 학생 탭은 home', () => expect(parseHash('#/s/' + T + '/nope')).toEqual({ kind: 'student', token: T, tab: 'home' }));
-test('토큰 형식 틀리면 invalid', () => {
-  expect(parseHash('#/s/abc').kind).toBe('invalid');
-  expect(parseHash('#/s').kind).toBe('invalid');
-  expect(parseHash('#/s/').kind).toBe('invalid');
-  expect(parseHash('#/s/' + T + '=').kind).toBe('invalid');
+test('모르는 주소도 주보', () => {
+  expect(parseHash('#/x/y')).toEqual({ kind: 'open', tab: 'bulletin' });
+  expect(parseHash('#/me')).toEqual({ kind: 'open', tab: 'bulletin' });
 });
-test('교사 경로 기본 탭은 주보', () => {
+test('공통 화면: 지난 주보·말씀·기도', () => {
+  expect(parseHash('#/bulletin/2026-11-01')).toEqual({ kind: 'open', tab: 'bulletin', sub: '2026-11-01' });
+  expect(parseHash('#/bulletin/')).toEqual({ kind: 'open', tab: 'bulletin' });
+  expect(parseHash('#/sermon')).toEqual({ kind: 'open', tab: 'sermon' });
+  expect(parseHash('#/sermon/2026-11-08')).toEqual({ kind: 'open', tab: 'sermon', sub: '2026-11-08' });
+  expect(parseHash('#/prayer')).toEqual({ kind: 'open', tab: 'prayer' });
+  // 기도에는 안쪽 화면이 없다
+  expect(parseHash('#/prayer/anything')).toEqual({ kind: 'open', tab: 'prayer' });
+});
+test('예전 개인 링크는 같은 공통 화면으로 열리고 토큰은 버린다', () => {
+  expect(parseHash('#/s/' + T)).toEqual({ kind: 'open', tab: 'bulletin' });
+  expect(parseHash('#/s/' + T + '/')).toEqual({ kind: 'open', tab: 'bulletin' });
+  // 예전 넘겨 보기 주소(/bulletin/read)는 주보 첫 화면으로
+  expect(parseHash('#/s/' + T + '/bulletin/read')).toEqual({ kind: 'open', tab: 'bulletin' });
+  expect(parseHash('#/s/' + T + '/home')).toEqual({ kind: 'open', tab: 'bulletin' });
+  expect(parseHash('#/s/' + T + '/me')).toEqual({ kind: 'open', tab: 'bulletin' });
+  expect(parseHash('#/s/' + T + '/prayer')).toEqual({ kind: 'open', tab: 'prayer' });
+  expect(parseHash('#/s/' + T + '/sermon/2026-11-08')).toEqual({ kind: 'open', tab: 'sermon', sub: '2026-11-08' });
+  expect(parseHash('#/s/' + T + '/bulletin/2026-11-01')).toEqual({ kind: 'open', tab: 'bulletin', sub: '2026-11-01' });
+  expect(parseHash('#/s/' + T + '/nope/2026-11-08')).toEqual({ kind: 'open', tab: 'bulletin' });
+  // 형식이 틀린 토큰·토큰 없는 주소도 막지 않는다(토큰은 더 이상 열쇠가 아니다)
+  expect(parseHash('#/s/abc')).toEqual({ kind: 'open', tab: 'bulletin' });
+  expect(parseHash('#/s')).toEqual({ kind: 'open', tab: 'bulletin' });
+});
+test('바른 주소에는 토큰이 남지 않는다', () => {
+  expect(canonicalHash(parseHash('#/s/' + T))).toBe('#/');
+  expect(canonicalHash(parseHash('#/s/' + T + '/prayer'))).toBe('#/prayer');
+  expect(canonicalHash(parseHash('#/s/' + T + '/sermon/2026-11-08'))).toBe('#/sermon/2026-11-08');
+  expect(canonicalHash(parseHash('#/x/y'))).toBe('#/');
+  expect(canonicalHash(parseHash('#/t'))).toBe('#/t');
+  expect(canonicalHash(parseHash('#/t/admin/roster'))).toBe('#/t/admin/roster');
+});
+test('openHref', () => {
+  expect(openHref()).toBe('#/');
+  expect(openHref('bulletin')).toBe('#/');
+  expect(openHref('bulletin', '2026-11-01')).toBe('#/bulletin/2026-11-01');
+  expect(openHref('sermon')).toBe('#/sermon');
+  expect(openHref('sermon', '2026-11-08')).toBe('#/sermon/2026-11-08');
+  expect(openHref('prayer')).toBe('#/prayer');
+  expect(parseHash(openHref('sermon', '2026-11-08'))).toEqual({ kind: 'open', tab: 'sermon', sub: '2026-11-08' });
+});
+test('관리자 경로 기본 탭은 주보', () => {
   expect(parseHash('#/t')).toEqual({ kind: 'teacher', tab: 'bulletin' });
   expect(parseHash('#/t/')).toEqual({ kind: 'teacher', tab: 'bulletin' });
 });
-test('교사 탭', () => expect(parseHash('#/t/admin')).toEqual({ kind: 'teacher', tab: 'admin' }));
-test('교사 탭 안의 화면', () => {
+test('관리자 탭과 탭 안의 화면', () => {
+  expect(parseHash('#/t/admin')).toEqual({ kind: 'teacher', tab: 'admin' });
   expect(parseHash('#/t/admin/roster')).toEqual({ kind: 'teacher', tab: 'admin', sub: 'roster' });
   expect(parseHash('#/t/admin/')).toEqual({ kind: 'teacher', tab: 'admin' });
   expect('sub' in parseHash('#/t/admin')).toBe(false);
 });
-test('빈 해시는 landing', () => {
-  expect(parseHash('')).toEqual({ kind: 'landing' });
-  expect(parseHash('#')).toEqual({ kind: 'landing' });
-  expect(parseHash('#/')).toEqual({ kind: 'landing' });
-});
-test('모르는 경로는 landing', () => expect(parseHash('#/x/y')).toEqual({ kind: 'landing' }));
-test('studentHref', () => {
-  expect(studentHref(T)).toBe('#/s/' + T);
-  expect(studentHref(T, 'home')).toBe('#/s/' + T);
-  expect(studentHref(T, 'prayer')).toBe('#/s/' + T + '/prayer');
-  expect(parseHash(studentHref(T, 'sermon'))).toEqual({ kind: 'student', token: T, tab: 'sermon' });
-});
 test('teacherHref', () => {
   expect(teacherHref()).toBe('#/t');
-  expect(teacherHref('prayer')).toBe('#/t/prayer');
+  expect(teacherHref('class')).toBe('#/t/class');
   expect(teacherHref('admin', 'classes')).toBe('#/t/admin/classes');
   expect(parseHash(teacherHref('admin', 'roster'))).toEqual({ kind: 'teacher', tab: 'admin', sub: 'roster' });
-});
-test('학생 탭 안의 화면(지난 주보·설교 날짜)', () => {
-  expect(parseHash('#/s/' + T + '/sermon/2026-11-08')).toEqual({ kind: 'student', token: T, tab: 'sermon', sub: '2026-11-08' });
-  expect(parseHash('#/s/' + T + '/bulletin/')).toEqual({ kind: 'student', token: T, tab: 'bulletin' });
-  expect('sub' in parseHash('#/s/' + T + '/me')).toBe(false);
-  // 모르는 탭이면 sub 도 버리고 home
-  expect(parseHash('#/s/' + T + '/nope/2026-11-08')).toEqual({ kind: 'student', token: T, tab: 'home' });
-});
-test('studentHref sub', () => {
-  expect(studentHref(T, 'sermon', '2026-11-08')).toBe('#/s/' + T + '/sermon/2026-11-08');
-  expect(parseHash(studentHref(T, 'bulletin', '2026-11-01'))).toEqual({ kind: 'student', token: T, tab: 'bulletin', sub: '2026-11-01' });
 });

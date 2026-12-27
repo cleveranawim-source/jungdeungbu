@@ -1,163 +1,115 @@
-import { collection, doc, getDocs, setDoc, Timestamp, writeBatch } from 'firebase/firestore'
+import { collection, doc, getDocs, setDoc, Timestamp } from 'firebase/firestore'
 import { expect, test } from 'vitest'
 import {
-  addPrayer,
-  bindStudentSession,
+  claimPrayerReader,
   deleteClassPrayer,
-  deleteTeacherPrayer,
-  getStudentSession,
+  deleteInboxPrayer,
+  deletePrivatePrayer,
+  getPrayerReader,
   listClassPrayers,
-  listTeacherPrayers,
+  listInboxPrayers,
+  listPrivatePrayers,
+  PRAYER_NAME_MAX,
+  PRAYER_TEXT_MAX,
+  sendPrayer,
 } from '../../src/data/prayers'
-import {
-  ADMIN,
-  asAnon,
-  asStudent,
-  asUser,
-  seed,
-  STUDENT_A,
-  STUDENT_A_UID,
-  STUDENT_B,
-  STUDENT_B_UID,
-  TEACHER_A,
-  TEACHER_B,
-  TOKEN_A,
-  TOKEN_B,
-  useRulesEnv,
-} from '../rules/setup'
+import { ADMIN, asAnon, asUser, seed, TEACHER_A, useRulesEnv, type TestUser } from '../rules/setup'
 
 const env = useRulesEnv()
 
-const asA = () => asStudent(env(), STUDENT_A_UID)
-const prayerA = (text: string, visibility: 'class' | 'teachers') => ({
-  studentName: STUDENT_A.name,
-  classId: 'classA',
-  text,
-  visibility,
-})
+/** 기도 읽는 사람이 될 두 번째 관리자 */
+const READER: TestUser = { uid: 'reader1', email: 'reader@example.com' }
+const reader = () => asUser(env(), READER)
+const denied = { code: 'permission-denied' }
 
-test('bindStudentSession 뒤에야 기도 제목을 올릴 수 있다', async () => {
-  const db = asStudent(env(), 'stuNew')
-  await expect(addPrayer(db, 'stuNew', prayerA('먼저', 'class'))).rejects.toMatchObject({
-    code: 'permission-denied',
+async function seedReaderAccount() {
+  await seed(env(), async (db) => {
+    await setDoc(doc(db, 'invites/reader@example.com'), { name: '읽는 사람', role: 'admin', classIds: [] })
+    await setDoc(doc(db, 'teachers/reader1'), { email: READER.email, name: '읽는 사람', role: 'admin', classIds: [] })
   })
-  await bindStudentSession(db, 'stuNew', TOKEN_A)
-  await addPrayer(db, 'stuNew', prayerA('묶은 뒤', 'class'))
-  expect((await listClassPrayers(asAnon(env()), 'classA')).map((p) => p.text)).toEqual(['묶은 뒤'])
+}
+
+test('읽는 사람 정하기: 처음 한 번만, 그 뒤에는 다른 관리자가 바꾸지 못한다', async () => {
+  await seedReaderAccount()
+  expect(await getPrayerReader(asUser(env(), ADMIN))).toBeNull()
+  await claimPrayerReader(reader(), READER.uid, '읽는 사람')
+  expect(await getPrayerReader(asUser(env(), ADMIN))).toEqual({ uid: READER.uid, name: '읽는 사람' })
+  await expect(claimPrayerReader(asUser(env(), ADMIN), ADMIN.uid, '관리자')).rejects.toMatchObject(denied)
+  expect(await getPrayerReader(reader())).toEqual({ uid: READER.uid, name: '읽는 사람' })
 })
 
-test('addPrayer(class): 우리 반 목록에 보이고 토큰은 없다', async () => {
-  await addPrayer(asA(), STUDENT_A_UID, prayerA('시험 잘 보게', 'class'))
-  const list = await listClassPrayers(asAnon(env()), 'classA')
-  expect(list).toHaveLength(1)
-  expect(list[0]).toMatchObject({ authorUid: STUDENT_A_UID, studentName: STUDENT_A.name, text: '시험 잘 보게' })
-  expect(Object.keys(list[0]).sort()).toEqual(['authorUid', 'createdAt', 'id', 'studentName', 'text'])
+test('sendPrayer: 로그인 없이 보내고, 읽는 사람만 최신순으로 읽는다', async () => {
+  await seedReaderAccount()
+  await claimPrayerReader(reader(), READER.uid, '읽는 사람')
+  const anon = asAnon(env())
+  await sendPrayer(anon, { name: ' 가온 ', text: '  시험 잘 보게  ' })
+  await sendPrayer(anon, { name: '', text: '이름 없이 보낸 글' })
+  const list = await listInboxPrayers(reader())
+  expect(list.map((p) => [p.name, p.text])).toEqual(
+    expect.arrayContaining([['가온', '시험 잘 보게'], ['', '이름 없이 보낸 글']]),
+  )
+  expect(list).toHaveLength(2)
+  expect(Object.keys(list[0]).sort()).toEqual(['createdAt', 'id', 'name', 'text'])
   expect(list[0].createdAt).toBeInstanceOf(Timestamp)
-  expect(await listTeacherPrayers(asUser(env(), TEACHER_A), ['classA'])).toEqual([])
+  expect(list[0].createdAt.toMillis()).toBeGreaterThanOrEqual(list[1].createdAt.toMillis())
+  // 보낸 사람·다른 관리자·권한 없는 계정은 못 읽는다
+  for (const db of [anon, asUser(env(), ADMIN), asUser(env(), TEACHER_A)]) {
+    await expect(listInboxPrayers(db)).rejects.toMatchObject(denied)
+  }
 })
 
-test('addPrayer(teachers): 선생님 목록에만 보인다', async () => {
-  await addPrayer(asA(), STUDENT_A_UID, prayerA('비밀 기도', 'teachers'))
-  expect(await listClassPrayers(asAnon(env()), 'classA')).toEqual([])
-  const list = await listTeacherPrayers(asUser(env(), TEACHER_A), ['classA'])
-  expect(list).toHaveLength(1)
-  expect(list[0]).toMatchObject({
-    authorUid: STUDENT_A_UID,
-    studentName: STUDENT_A.name,
-    classId: 'classA',
-    text: '비밀 기도',
-  })
-  // 학생은 prayers를 읽을 수 없다
-  await expect(listTeacherPrayers(asA(), ['classA'])).rejects.toMatchObject({ code: 'permission-denied' })
+test('sendPrayer: 길이를 넘는 이름·글은 잘라 보낸다(규칙에 막혀 사라지지 않게)', async () => {
+  await seedReaderAccount()
+  await claimPrayerReader(reader(), READER.uid, '읽는 사람')
+  await sendPrayer(asAnon(env()), { name: '가'.repeat(PRAYER_NAME_MAX + 5), text: '나'.repeat(PRAYER_TEXT_MAX + 5) })
+  const [p] = await listInboxPrayers(reader())
+  expect(p.name).toHaveLength(PRAYER_NAME_MAX)
+  expect(p.text).toHaveLength(PRAYER_TEXT_MAX)
 })
 
-test('addPrayer: 다른 반으로는 올릴 수 없다', async () => {
-  await expect(
-    addPrayer(asA(), STUDENT_A_UID, { ...prayerA('x', 'class'), classId: 'classB' }),
-  ).rejects.toMatchObject({ code: 'permission-denied' })
-  await expect(
-    addPrayer(asA(), STUDENT_A_UID, { ...prayerA('x', 'teachers'), classId: 'classB' }),
-  ).rejects.toMatchObject({ code: 'permission-denied' })
+test('sendPrayer: 빈 글은 규칙이 거절한다', async () => {
+  await expect(sendPrayer(asAnon(env()), { name: '가온', text: '   ' })).rejects.toMatchObject(denied)
 })
 
-test('listTeacherPrayers([])는 질의 없이 []', async () => {
-  expect(await listTeacherPrayers(asUser(env(), TEACHER_A), [])).toEqual([])
-  expect(await listTeacherPrayers(asAnon(env()), [])).toEqual([])
+test('deleteInboxPrayer: 읽는 사람만 지운다', async () => {
+  await seedReaderAccount()
+  await claimPrayerReader(reader(), READER.uid, '읽는 사람')
+  await sendPrayer(asAnon(env()), { name: '', text: '지울 글' })
+  const [p] = await listInboxPrayers(reader())
+  await expect(deleteInboxPrayer(asUser(env(), ADMIN), p.id)).rejects.toMatchObject(denied)
+  await deleteInboxPrayer(reader(), p.id)
+  expect(await listInboxPrayers(reader())).toEqual([])
 })
 
-test('listTeacherPrayers: 반 30개 넘으면 나눠 묻고 최신순으로 합친다', async () => {
+test('예전 기도 글: 읽는 사람만 읽고 지운다', async () => {
+  await seedReaderAccount()
+  await claimPrayerReader(reader(), READER.uid, '읽는 사람')
+  const at = (iso: string) => Timestamp.fromDate(new Date(iso))
   await seed(env(), async (db) => {
-    await setDoc(doc(db, 'prayers/old'), {
-      authorUid: STUDENT_A_UID,
-      studentName: STUDENT_A.name,
-      classId: 'classA',
-      text: '먼저',
-      createdAt: Timestamp.fromDate(new Date('2026-11-01T00:00:00Z')),
-    })
-    await setDoc(doc(db, 'prayers/new'), {
-      authorUid: STUDENT_B_UID,
-      studentName: STUDENT_B.name,
-      classId: 'classB',
-      text: '나중',
-      createdAt: Timestamp.fromDate(new Date('2026-11-08T00:00:00Z')),
-    })
+    await setDoc(doc(db, 'classes/classA/prayers/p1'), { authorUid: 'stuA', studentName: '김하늘', text: '반 글 1', createdAt: at('2026-11-01T01:00:00Z') })
+    await setDoc(doc(db, 'classes/classA/prayers/p2'), { authorUid: 'stuA', studentName: '김하늘', text: '반 글 2', createdAt: at('2026-11-08T01:00:00Z') })
+    await setDoc(doc(db, 'prayers/t1'), { authorUid: 'stuA', studentName: '김하늘', classId: 'classA', text: '선생님께만 1', createdAt: at('2026-11-01T01:00:00Z') })
+    await setDoc(doc(db, 'prayers/t2'), { authorUid: 'stuB', studentName: '이바다', classId: 'classB', text: '선생님께만 2', createdAt: at('2026-11-08T01:00:00Z') })
   })
-  const filler = Array.from({ length: 30 }, (_, i) => `filler${i}`)
-  const list = await listTeacherPrayers(asUser(env(), ADMIN), ['classA', ...filler, 'classB'])
-  expect(list.map((p) => p.id)).toEqual(['new', 'old'])
+  expect((await listClassPrayers(reader(), 'classA')).map((p) => p.text)).toEqual(['반 글 2', '반 글 1'])
+  expect((await listPrivatePrayers(reader())).map((p) => p.text)).toEqual(['선생님께만 2', '선생님께만 1'])
+  for (const db of [asAnon(env()), asUser(env(), ADMIN), asUser(env(), TEACHER_A)]) {
+    await expect(listClassPrayers(db, 'classA')).rejects.toMatchObject(denied)
+    await expect(listPrivatePrayers(db)).rejects.toMatchObject(denied)
+    await expect(deleteClassPrayer(db, 'classA', 'p1')).rejects.toMatchObject(denied)
+    await expect(deletePrivatePrayer(db, 't1')).rejects.toMatchObject(denied)
+  }
+  await deleteClassPrayer(reader(), 'classA', 'p1')
+  await deletePrivatePrayer(reader(), 't1')
+  expect((await listClassPrayers(reader(), 'classA')).map((p) => p.id)).toEqual(['p2'])
+  expect((await listPrivatePrayers(reader())).map((p) => p.id)).toEqual(['t2'])
 })
 
-test('listClassPrayers: 최신순 최대 50개', async () => {
+test('기도함 문서에는 이름·글·시각만 남는다(보낸 기기를 알 수 있는 값이 없다)', async () => {
+  await sendPrayer(asUser(env(), ADMIN), { name: '가온', text: '로그인한 채 보낸 글' })
   await seed(env(), async (db) => {
-    const batch = writeBatch(db)
-    for (let i = 0; i < 55; i++) {
-      batch.set(doc(collection(db, 'classes/classA/prayers')), {
-        authorUid: STUDENT_A_UID,
-        studentName: STUDENT_A.name,
-        text: `기도 ${i}`,
-        createdAt: Timestamp.fromMillis(Date.UTC(2026, 10, 1) + i * 60_000),
-      })
-    }
-    await batch.commit()
+    const snap = await getDocs(collection(db, 'prayerInbox'))
+    expect(snap.docs).toHaveLength(1)
+    expect(Object.keys(snap.docs[0].data()).sort()).toEqual(['createdAt', 'name', 'text'])
   })
-  const list = await listClassPrayers(asAnon(env()), 'classA')
-  expect(list).toHaveLength(50)
-  expect(list[0].text).toBe('기도 54')
-  expect(list[49].text).toBe('기도 5')
-})
-
-test('deleteClassPrayer: 본인 글은 지우고 남의 글은 거부, 교사는 아무 글이나', async () => {
-  await addPrayer(asA(), STUDENT_A_UID, prayerA('지울 글', 'class'))
-  await addPrayer(asA(), STUDENT_A_UID, prayerA('교사가 지울 글', 'class'))
-  const [p2, p1] = await listClassPrayers(asAnon(env()), 'classA')
-  expect(p1.text).toBe('지울 글')
-
-  await expect(deleteClassPrayer(asStudent(env(), STUDENT_B_UID), 'classA', p1.id)).rejects.toMatchObject({
-    code: 'permission-denied',
-  })
-  await deleteClassPrayer(asA(), 'classA', p1.id)
-  await deleteClassPrayer(asUser(env(), TEACHER_B), 'classA', p2.id)
-  expect(await listClassPrayers(asAnon(env()), 'classA')).toEqual([])
-})
-
-test('deleteTeacherPrayer: 교사만', async () => {
-  await addPrayer(asA(), STUDENT_A_UID, prayerA('선생님께', 'teachers'))
-  const [p] = await listTeacherPrayers(asUser(env(), TEACHER_A), ['classA'])
-  await expect(deleteTeacherPrayer(asA(), p.id)).rejects.toMatchObject({ code: 'permission-denied' })
-  await deleteTeacherPrayer(asUser(env(), TEACHER_A), p.id)
-  await seed(env(), async (db) => {
-    expect((await getDocs(collection(db, 'prayers'))).size).toBe(0)
-  })
-})
-
-test('getStudentSession: 본인 세션만 읽고, 없으면 null', async () => {
-  expect(await getStudentSession(asA(), STUDENT_A_UID)).toEqual({ token: TOKEN_A })
-  expect(await getStudentSession(asStudent(env(), STUDENT_B_UID), STUDENT_B_UID)).toEqual({ token: TOKEN_B })
-  // 아직 묶지 않은 기기
-  expect(await getStudentSession(asStudent(env(), 'stuNew'), 'stuNew')).toBeNull()
-  // 남의 세션은 읽을 수 없다(토큰이 새지 않게)
-  await expect(getStudentSession(asStudent(env(), STUDENT_B_UID), STUDENT_A_UID)).rejects.toMatchObject({
-    code: 'permission-denied',
-  })
-  await expect(getStudentSession(asAnon(env()), STUDENT_A_UID)).rejects.toMatchObject({ code: 'permission-denied' })
 })

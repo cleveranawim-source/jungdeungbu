@@ -17,7 +17,7 @@ import {
   saveTemplate,
 } from '../../src/data/content'
 import { DEFAULT_ORDER, EMPTY_BULLETIN_EXTRAS } from '../../src/types'
-import { ADMIN, asAnon, asStudent, asUser, seed, STUDENT_A_UID, TEACHER_A, useRulesEnv } from '../rules/setup'
+import { ADMIN, asAnon, asUser, seed, TEACHER_A, useRulesEnv } from '../rules/setup'
 
 const env = useRulesEnv()
 
@@ -44,10 +44,10 @@ test('saveBulletin·getBulletin: updatedBy·updatedAt을 붙인다', async () =>
   ).rejects.toMatchObject({ code: 'permission-denied' })
 })
 
-test('getBulletin: 임시저장 주보는 학생·익명에게 null(permission-denied), 교사에게는 그대로', async () => {
+test('getBulletin: 임시저장 주보는 관리자가 아니면 null(permission-denied), 관리자에게는 그대로', async () => {
   await saveBulletin(asUser(env(), ADMIN), ADMIN.uid, bulletin('2026-11-22', false), NO_MEMBERS)
   expect(await getBulletin(asAnon(env()), '2026-11-22')).toBeNull()
-  expect(await getBulletin(asUser(env(), TEACHER_A), '2026-11-22')).toMatchObject({ published: false })
+  expect(await getBulletin(asUser(env(), TEACHER_A), '2026-11-22')).toBeNull()
   expect(await getBulletin(asUser(env(), ADMIN), '2026-11-22')).toMatchObject({ published: false })
 })
 
@@ -143,8 +143,8 @@ test('saveBulletin 은 주보와 잠긴 문서를 함께 쓴다', async () => {
     { ...bulletin('2026-11-15', true), issue: '제 12 호', leader: '교역자', opening: { text: '여호와는 나의 목자', ref: '시 23:1' } },
     members,
   )
-  expect(await getBulletinMembers(asStudent(env(), STUDENT_A_UID), '2026-11-15')).toEqual(members)
-  expect(await getBulletinMembers(asAnon(env()), '2026-11-15')).toBeNull()
+  // 게시된 주보의 새 친구·생일은 로그인 없이도 읽는다
+  expect(await getBulletinMembers(asAnon(env()), '2026-11-15')).toEqual(members)
   const raw = await getDoc(doc(asUser(env(), ADMIN), 'bulletins/2026-11-15'))
   expect(raw.data()).not.toHaveProperty('newFriends')
   expect(raw.data()).not.toHaveProperty('birthdays')

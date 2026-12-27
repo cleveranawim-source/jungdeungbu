@@ -185,7 +185,7 @@ export function BulletinExtrasEditor({
             label="새 친구"
             rows={3}
             value={value.newFriends}
-            hint="한 줄에 한 명. 학생 링크를 받은 사람과 선생님만 볼 수 있어요"
+            hint="한 줄에 한 명. 주보를 여는 누구나 볼 수 있어요"
             onChange={(e) => {
               const v = e.target.value;
               onChange(() => ({ newFriends: v }));
@@ -195,7 +195,7 @@ export function BulletinExtrasEditor({
             label="이번 달 생일"
             rows={4}
             value={value.birthdays}
-            hint='한 줄에 "11-20 이름". 학생 링크를 받은 사람과 선생님만 볼 수 있어요'
+            hint='한 줄에 "11-20 이름". 주보를 여는 누구나 볼 수 있어요'
             error={errors?.birthdays ? BIRTHDAY_ERROR : null}
             onChange={(e) => {
               const v = e.target.value;

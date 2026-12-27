@@ -91,13 +91,18 @@ describe('임시저장 주보 읽기', () => {
     expect(ok.docs.map((d) => d.id)).toEqual([DATE])
   })
 
-  test('교사는 임시저장 주보를 get·list 한다', async () => {
-    for (const u of [TEACHER_A, ADMIN]) {
-      const db = asUser(env(), u)
-      const snap = await assertSucceeds(getDoc(doc(db, `bulletins/${DRAFT}`)))
-      expect(snap.data()?.published).toBe(false)
-      expect((await assertSucceeds(getDocs(collection(db, 'bulletins')))).size).toBe(2)
-    }
+  test('관리자는 임시저장 주보를 get·list 한다', async () => {
+    const db = asUser(env(), ADMIN)
+    const snap = await assertSucceeds(getDoc(doc(db, `bulletins/${DRAFT}`)))
+    expect(snap.data()?.published).toBe(false)
+    expect((await assertSucceeds(getDocs(collection(db, 'bulletins')))).size).toBe(2)
+  })
+
+  test('예전에 초대받은 계정(권한 없음)은 임시저장 주보를 읽지 못한다', async () => {
+    const db = asUser(env(), TEACHER_A)
+    await assertFails(getDoc(doc(db, `bulletins/${DRAFT}`)))
+    await assertFails(getDocs(collection(db, 'bulletins')))
+    await assertSucceeds(getDoc(doc(db, `bulletins/${DATE}`)))
   })
 })
 

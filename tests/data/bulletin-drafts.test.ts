@@ -9,7 +9,7 @@ import {
   unpublishBulletin,
 } from '../../src/data/bulletinDrafts'
 import { EMPTY_BULLETIN_EXTRAS, type BulletinContent, type BulletinMembers } from '../../src/types'
-import { ADMIN, asAnon, asStudent, asUser, seed, STUDENT_A_UID, TEACHER_A, useRulesEnv } from '../rules/setup'
+import { ADMIN, asAnon, asUser, seed, TEACHER_A, useRulesEnv } from '../rules/setup'
 
 const env = useRulesEnv()
 
@@ -48,7 +48,7 @@ test('초안 저장은 게시된 주보를 건드리지 않는다', async () => 
   expect([await raw(`bulletins/${DATE}`), await raw(`bulletins/${DATE}/members/main`)]).toEqual(before)
   const b = await getBulletin(asAnon(env()), DATE)
   expect(b).toMatchObject({ sermonTitle: 'A', published: true })
-  expect((await getBulletinMembers(asStudent(env(), STUDENT_A_UID), DATE))?.newFriends).toEqual(['새봄'])
+  expect((await getBulletinMembers(asAnon(env()), DATE))?.newFriends).toEqual(['새봄'])
   const e = await loadBulletinForEdit(admin(), DATE)
   expect(e.status).toBe('published-with-draft')
   expect(e.content?.sermonTitle).toBe('B')
@@ -61,7 +61,7 @@ test('게시하면 초안이 사라지고 학생에게 새 내용이 보인다',
   await publishedV1WithDraftV2()
   await publishBulletin(admin(), ADMIN.uid, content('B'), members('다온'))
   expect((await getBulletin(asAnon(env()), DATE))?.sermonTitle).toBe('B')
-  expect((await getBulletinMembers(asStudent(env(), STUDENT_A_UID), DATE))?.newFriends).toEqual(['다온'])
+  expect((await getBulletinMembers(asAnon(env()), DATE))?.newFriends).toEqual(['다온'])
   expect(await raw(`bulletinDrafts/${DATE}`)).toBeNull()
   expect((await loadBulletinForEdit(admin(), DATE)).status).toBe('published')
 })
@@ -70,7 +70,7 @@ test('게시 내리기: 학생에게서 내려가고 내용은 남는다', async
   await publishBulletin(admin(), ADMIN.uid, content('A'), members('새봄'))
   await unpublishBulletin(admin(), ADMIN.uid, DATE)
   expect(await getBulletin(asAnon(env()), DATE)).toBeNull()
-  expect(await getBulletinMembers(asStudent(env(), STUDENT_A_UID), DATE)).toBeNull()
+  expect(await getBulletinMembers(asAnon(env()), DATE)).toBeNull()
   const e = await loadBulletinForEdit(admin(), DATE)
   expect(e.status).toBe('draft')
   expect(e.content).toMatchObject(content('A'))
@@ -141,7 +141,7 @@ test('관리자가 아니면 모두 거절되고 아무것도 쓰이지 않는�
   expect(await raw(`bulletins/${DATE}`)).toBeNull()
   expect(await raw(`bulletins/${DATE}/members/main`)).toBeNull()
 
-  // 이미 게시된 주보도 교사가 내리거나 지우지 못한다
+  // 이미 게시된 주보도 관리자가 아니면 내리거나 지우지 못한다
   await publishedV1WithDraftV2()
   await expect(unpublishBulletin(t, TEACHER_A.uid, DATE)).rejects.toMatchObject({ code: 'permission-denied' })
   await expect(discardBulletinDraft(t, DATE)).rejects.toMatchObject({ code: 'permission-denied' })

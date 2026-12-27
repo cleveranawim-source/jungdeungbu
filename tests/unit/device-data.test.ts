@@ -1,26 +1,34 @@
 import { expect, test } from 'vitest';
-import { clearDeviceData } from '../../src/lib/deviceData';
-import { getLastStudentToken, setLastStudentToken, type KeyValueStorage } from '../../src/lib/lastStudentToken';
+import { clearDeviceData, clearLegacyStudentLink, LEGACY_STUDENT_TOKEN_KEY, type KeyValueStorage } from '../../src/lib/deviceData';
 
 function fakeStorage(): KeyValueStorage {
   const map = new Map<string, string>();
   return { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => { map.set(k, v); }, removeItem: (k) => { map.delete(k); } };
 }
 
-test('로그아웃 정리: 마지막 학생 링크를 지우고 Firestore 캐시 지우기를 부른다', async () => {
+test('예전 앱이 남긴 학생 링크를 지운다. 저장소가 막혀 있어도 던지지 않는다', () => {
   const st = fakeStorage();
-  setLastStudentToken('abcdefghijklmnopqrstuv', st);
+  st.setItem(LEGACY_STUDENT_TOKEN_KEY, 'abcdefghijklmnopqrstuv');
+  clearLegacyStudentLink(st);
+  expect(st.getItem(LEGACY_STUDENT_TOKEN_KEY)).toBeNull();
+  expect(() => clearLegacyStudentLink(null)).not.toThrow();
+  expect(() => clearLegacyStudentLink({ getItem: () => null, setItem: () => {}, removeItem: () => { throw new Error('blocked'); } })).not.toThrow();
+});
+
+test('로그아웃 정리: 예전 학생 링크를 지우고 Firestore 캐시 지우기를 부른다', async () => {
+  const st = fakeStorage();
+  st.setItem(LEGACY_STUDENT_TOKEN_KEY, 'abcdefghijklmnopqrstuv');
   let cleared = 0;
   await clearDeviceData(async () => { cleared++; }, st);
-  expect(getLastStudentToken(st)).toBeNull();
+  expect(st.getItem(LEGACY_STUDENT_TOKEN_KEY)).toBeNull();
   expect(cleared).toBe(1);
 });
 
 test('Firestore 캐시를 못 지워도 던지지 않고, 학생 링크는 지워져 있다', async () => {
   const st = fakeStorage();
-  setLastStudentToken('abcdefghijklmnopqrstuv', st);
+  st.setItem(LEGACY_STUDENT_TOKEN_KEY, 'abcdefghijklmnopqrstuv');
   await expect(clearDeviceData(async () => { throw new Error('failed-precondition'); }, st)).resolves.toBeUndefined();
-  expect(getLastStudentToken(st)).toBeNull();
+  expect(st.getItem(LEGACY_STUDENT_TOKEN_KEY)).toBeNull();
 });
 
 function fakeSession(entries: Record<string, string>): Pick<Storage, 'key' | 'removeItem'> & { readonly length: number; keys(): string[] } {

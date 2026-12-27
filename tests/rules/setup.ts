@@ -10,15 +10,16 @@ export type TestDb = Firestore
 const modular = (db: unknown): Firestore => db as Firestore
 
 export const ADMIN: TestUser = { uid: 'admin1', email: 'admin@example.com' }
-export const TEACHER_A: TestUser = { uid: 'tA', email: 'a@example.com' } // 반 classA 담당
-export const TEACHER_B: TestUser = { uid: 'tB', email: 'b@example.com' } // 반 classB 담당
+export const TEACHER_A: TestUser = { uid: 'tA', email: 'a@example.com' } // 예전에 초대받은 반 선생님(role 'teacher'): 이제 권한 없음
+export const TEACHER_B: TestUser = { uid: 'tB', email: 'b@example.com' } // 위와 같음
 export const OUTSIDER: TestUser = { uid: 'xU', email: 'x@example.com' } // 로그인했지만 초대·교사 문서 없음
 
-// 학생 링크 토큰(22자 base64url, src/lib/token.ts TOKEN_RE와 같은 형식)
+// 학생 문서 ID(22자 base64url, src/lib/token.ts TOKEN_RE와 같은 형식). 예전에는 개인 링크의 토큰이었다.
 export const TOKEN_A = 'Tok3n_A-q8Zr2Lm5Nx7Pw1' // classA 학생
 export const TOKEN_B = 'Tok3n_B-k4Ys9Hv6Jd0Fc3' // classB 학생
 
-// 학생 기기의 익명 인증 UID. seedBase가 studentSessions/{uid} = { token }으로 묶어 둔다.
+// 예전 개인 링크 시절 학생 기기의 익명 인증 UID. seedBase가 studentSessions/{uid} = { token }을 남겨 둔다
+// — 이제는 아무 권한도 주지 않는다는 것을 시험한다.
 export const STUDENT_A_UID = 'stuA' // → TOKEN_A
 export const STUDENT_B_UID = 'stuB' // → TOKEN_B
 
@@ -50,7 +51,7 @@ export function asUser(env: RulesTestEnvironment, u: TestUser) {
   return modular(env.authenticatedContext(u.uid, { email: u.email, email_verified: true }).firestore())
 }
 
-/** Firebase 익명 로그인한 학생 기기. */
+/** Firebase 익명 로그인이 남아 있는 기기(예전 학생 기기). */
 export function asStudent(env: RulesTestEnvironment, uid: string) {
   return modular(env.authenticatedContext(uid, { firebase: { sign_in_provider: 'anonymous' } }).firestore())
 }

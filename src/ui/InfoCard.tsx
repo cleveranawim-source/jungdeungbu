@@ -51,7 +51,7 @@ export function InfoCard({ info, members, showMotto = true }: { info: ChurchInfo
           </Disclosure>
         )}
         {servants.length > 0 && (
-          <Disclosure title="섬기는 분들">
+          <Disclosure title="섬기는 분들" defaultOpen>
             <dl className={s.pairs}>
               {servants.map((x, i) => (
                 <div key={i}>
@@ -63,7 +63,7 @@ export function InfoCard({ info, members, showMotto = true }: { info: ChurchInfo
           </Disclosure>
         )}
         {contacts.length > 0 && (
-          <Disclosure title="선생님 연락처">
+          <Disclosure title="선생님 연락처" defaultOpen>
             <dl className={s.pairs}>
               {contacts.map((c, i) => (
                 <div key={i}>

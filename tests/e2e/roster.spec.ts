@@ -1,24 +1,24 @@
 import { expect, test } from '@playwright/test';
 import { collection, deleteDoc, doc, getDocs, setDoc } from 'firebase/firestore';
 import { addDays, nearestSunday, toDateId } from '../../src/lib/dates';
-import { closeStudents, expectToast, loginAsEmu, openStudent, readClipboard, studentHash } from './helpers';
+import { closeVisitors, expectToast, loginAsEmu, openVisitor } from './helpers';
 import { clear, seed, seedAdmin } from './seed';
 
 const ADMIN = 'admin@example.com';
 
-test.afterEach(closeStudents);
+test.afterEach(closeVisitors);
 
 test.beforeEach(async () => {
   await clear();
   await seedAdmin(ADMIN);
 });
 
-test('관리자가 반·학생을 만들고 학생 링크가 열린다', async ({ page, browser }) => {
+test('관리자가 반·학생을 만들고, 학생 줄에는 개인 링크·QR이 없다', async ({ page }) => {
   await loginAsEmu(page, ADMIN, '관리자');
 
-  // 관리 → 반·교사 → 반 추가 '1반'
+  // 관리 → 반·관리자 → 반 추가 '1반'
   await page.getByRole('tab', { name: '관리' }).click();
-  await page.getByRole('link', { name: /^반·교사/ }).click();
+  await page.getByRole('link', { name: /^반·관리자/ }).click();
   await page.getByLabel('반 이름').fill('1반');
   await page.getByRole('button', { name: '반 추가' }).click();
   await expectToast(page, '반을 추가했어요');
@@ -39,31 +39,26 @@ test('관리자가 반·학생을 만들고 학생 링크가 열린다', async (
   await page.getByRole('button', { name: '학생 추가' }).click();
   await expectToast(page, '김하늘 학생을 추가했어요');
 
-  // 방금 추가한 학생 행이 열려 있고, 링크 공유(헤드리스엔 share 가 없어 복사)
+  // 방금 추가한 학생 행이 열려 있다. 누구나 같은 주소로 들어오므로 개인 링크·QR은 없다
   const row = page.getByRole('button', { name: /^김하늘/ });
   await expect(row).toHaveAttribute('aria-expanded', 'true');
-  await page.getByRole('button', { name: '링크 공유' }).click();
-  await expectToast(page, '링크를 복사했어요');
-  const text = await readClipboard(page);
-  expect(text).toMatch(/^김하늘아, 중등부 앱이야 → http:\/\/localhost:5173\/#\/s\/[A-Za-z0-9_-]{22}$/);
-  const hash = studentHash(text);
-  await expect(page.getByLabel('학생 링크')).toHaveValue(text.split(' → ')[1]);
-
-  const { page: page2 } = await openStudent(browser, hash);
-  await expect(page2.getByText('김하늘')).toBeVisible();
-  await expect(page2.getByRole('tab', { name: '나' })).toBeVisible();
+  await expect(page.getByRole('form', { name: '김하늘 정보 고치기' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /링크|QR/ })).toHaveCount(0);
+  await expect(page.getByLabel('학생 링크')).toHaveCount(0);
+  await expect(page.getByText(/QR/)).toHaveCount(0);
 });
 
 test('초대 없는 계정은 안내 화면', async ({ page }) => {
   await loginAsEmu(page, 'nobody@example.com', '아무개', { expectTabBar: false });
-  await expect(page.getByText('아직 초대되지 않은 계정이에요')).toBeVisible();
+  await expect(page.getByText('관리자로 초대되지 않은 계정이에요')).toBeVisible();
+  await expect(page.getByRole('link', { name: '주보 보기' })).toHaveAttribute('href', '#/');
   await expect(page.getByText('nobody@example.com')).toBeVisible();
   await expect(page.getByRole('tablist')).toHaveCount(0);
   await page.getByRole('button', { name: '로그아웃' }).click();
   await expect(page.getByRole('button', { name: '에뮬레이터 로그인' })).toBeVisible();
 });
 
-test('일괄 등록 미리보기, 링크 재발급, 비활성화', async ({ page, browser }) => {
+test('일괄 등록 미리보기, 명단에서 빼기', async ({ page }) => {
   await seed((db) => setDoc(doc(db, 'classes/classA'), { name: '1반', grade: 1, order: 1 }));
   await loginAsEmu(page, ADMIN, '관리자');
   await page.goto('#/t/admin/roster');
@@ -75,59 +70,70 @@ test('일괄 등록 미리보기, 링크 재발급, 비활성화', async ({ page
   await expect(page.getByRole('button', { name: /^이바다/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /^최별/ })).toBeVisible();
 
-  // 링크 재발급: 확인 단계를 거치고, 옛 링크는 닫히고 새 링크가 열린다
-  await page.getByRole('button', { name: /^이바다/ }).click();
-  await page.getByRole('button', { name: '링크 공유' }).click();
-  const oldText = await readClipboard(page);
-  expect(oldText).toMatch(/^이바다야, 중등부 앱이야 → /); // 받침 없는 이름은 "야"
-  const oldHash = studentHash(oldText);
-  await page.getByRole('button', { name: '링크 재발급' }).click();
-  await page.getByRole('button', { name: '취소' }).click();
-  await page.getByRole('button', { name: '링크 재발급' }).click();
-  await page.getByRole('button', { name: '재발급하기' }).click();
-  await expectToast(page, '새 링크를 만들었어요');
-  await page.getByRole('button', { name: '링크 공유' }).click();
-  const newHash = studentHash(await readClipboard(page));
-  expect(newHash).not.toBe(oldHash);
-
-  const { page: oldPage } = await openStudent(browser, oldHash);
-  await expect(oldPage.getByText('선생님께 링크를 다시 받아주세요')).toBeVisible();
-  const { page: newPage } = await openStudent(browser, newHash);
-  await expect(newPage.getByText('이바다')).toBeVisible();
-
-  // 비활성화: 확인 뒤 목록에서 빠진다
+  // 명단에서 빼기: 확인 뒤 목록에서 빠진다
   await page.getByRole('button', { name: /^최별/ }).click();
-  await page.getByRole('button', { name: '비활성화', exact: true }).click();
-  await page.getByRole('button', { name: '비활성화하기' }).click();
-  await expectToast(page, '최별 학생을 비활성화했어요');
+  await page.getByRole('button', { name: '명단에서 빼기', exact: true }).click();
+  await page.getByRole('button', { name: '취소' }).click();
+  await expect(page.getByRole('button', { name: /^최별/ })).toBeVisible();
+  await page.getByRole('button', { name: '명단에서 빼기', exact: true }).click();
+  await page.getByRole('group').getByRole('button', { name: '명단에서 빼기' }).click();
+  await expectToast(page, '최별 학생을 명단에서 뺐어요');
   await expect(page.getByRole('button', { name: /^최별/ })).toHaveCount(0);
 });
 
-test('초대한 교사는 담당 반으로 들어오고 관리 탭이 없다', async ({ page }) => {
+test('초대는 관리자뿐이고, 초대받은 분은 로그인하면 출석과 관리까지 연다', async ({ page }) => {
   await seed((db) => setDoc(doc(db, 'classes/classA'), { name: '1반', grade: 1, order: 1 }));
   await loginAsEmu(page, ADMIN, '관리자');
   await page.goto('#/t/admin/classes');
 
-  await page.getByLabel('선생님 이메일').fill('Teacher@Example.com');
-  await page.getByLabel('선생님 이름').fill('김선생');
-  await page.getByRole('checkbox', { name: '1반' }).check();
-  await page.getByRole('button', { name: '초대하기' }).click();
+  const invite = page.getByRole('form', { name: '관리자 초대' });
+  // 역할·담당 반을 고르는 칸은 없다: 로그인하는 사람은 모두 관리자다
+  await expect(invite.getByRole('radio')).toHaveCount(0);
+  await expect(invite.getByRole('checkbox')).toHaveCount(0);
+  await invite.getByLabel('이메일').fill('Chongmu@Example.com');
+  await invite.getByLabel('이름', { exact: true }).fill('한총무');
+  await invite.getByRole('button', { name: '관리자로 초대하기' }).click();
   await expectToast(page, '초대했어요');
-  await expect(page.getByText('teacher@example.com')).toBeVisible();
+  await expect(page.getByText('chongmu@example.com')).toBeVisible();
+  // 같은 이메일을 또 초대하지 않는다
+  await invite.getByLabel('이메일').fill('chongmu@example.com');
+  await invite.getByLabel('이름', { exact: true }).fill('한총무');
+  await invite.getByRole('button', { name: '관리자로 초대하기' }).click();
+  await expect(invite.getByText('이미 초대한 이메일이에요. 아래 목록에서 고쳐 주세요')).toBeVisible();
 
   await page.getByRole('link', { name: '관리 메뉴', exact: true }).click();
   await page.getByRole('button', { name: '로그아웃' }).click();
   // 로그아웃은 캐시를 지우고 화면을 새로 불러온다: 로그인 화면이 다시 뜬 뒤 다른 계정으로
   await expect(page.getByRole('button', { name: '에뮬레이터 로그인' })).toBeVisible();
-  await loginAsEmu(page, 'teacher@example.com', '김선생');
-  await expect(page.getByRole('tab', { name: '우리 반' })).toBeVisible();
-  await expect(page.getByRole('tab', { name: '관리' })).toHaveCount(0);
-  // 관리 주소로 와도 출석 탭으로
+  await loginAsEmu(page, 'chongmu@example.com', '한총무');
+  await expect(page.getByRole('tablist', { name: '관리자 메뉴' }).getByRole('tab')).toHaveText(['주보', '출석', '관리']);
+  await page.getByRole('tab', { name: '출석' }).click();
+  await expect(page.getByRole('button', { name: /1반 학생 자세히/ })).toBeVisible();
   await page.goto('#/t/admin');
-  await expect(page.getByRole('tab', { name: '주보' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('link', { name: /^주보 작성/ })).toBeVisible();
 });
 
-test('학생 이름·생일을 고치면 학생 화면에도 새 이름', async ({ page, browser }) => {
+test('예전에 초대한 반 선생님 계정은 「권한 없음」으로 보이고, 관리자로 올리면 들어온다', async ({ page }) => {
+  await seed(async (db) => {
+    await setDoc(doc(db, 'invites', 'old@example.com'), { name: '고하늘', role: 'teacher', classIds: [] });
+    await setDoc(doc(db, 'teachers', 'oldUid'), { email: 'old@example.com', name: '고하늘', role: 'teacher', classIds: [] });
+  });
+  await loginAsEmu(page, ADMIN, '관리자');
+  await page.goto('#/t/admin/classes');
+  const row = page.getByRole('button', { name: /^고하늘/ });
+  await expect(row).toContainText('권한 없음');
+  await row.click();
+  const form = page.getByRole('form', { name: '고하늘 선생님 고치기' });
+  await expect(form.getByRole('radio', { name: '권한 없음' })).toBeChecked();
+  await expect(form.getByText('로그인해도 할 수 있는 일이 없어요')).toBeVisible();
+  await form.getByRole('radio', { name: '관리자' }).check();
+  await form.getByRole('button', { name: '저장' }).click();
+  await expectToast(page, '저장했어요');
+  await expect(page.getByRole('button', { name: /^고하늘/ })).toContainText('관리자');
+  await expect(page.getByRole('button', { name: /^고하늘/ })).not.toContainText('권한 없음');
+});
+
+test('학생 이름·생일을 고치면 명단에 바로 보이고, 로그인 없는 화면에는 학생 이름이 없다', async ({ page, browser }) => {
   const TOKEN = 'rosterRenameToken_0001'; // 22자
   await seed(async (db) => {
     await setDoc(doc(db, 'classes/classA'), { name: '1반', grade: 1, order: 1 });
@@ -155,11 +161,11 @@ test('학생 이름·생일을 고치면 학생 화면에도 새 이름', async 
   await expectToast(page, '저장했어요');
   await expect(page.getByRole('button', { name: /^김하람/ })).toContainText('생일 4월 12일');
 
-  const { page: student } = await openStudent(browser, `#/s/${TOKEN}`);
-  await expect(student.getByText('김하람')).toBeVisible();
-  await student.getByRole('tab', { name: '나' }).click();
-  await expect(student.getByRole('heading', { name: '김하람' })).toBeVisible();
-  await expect(student.getByText('4월 12일')).toBeVisible();
+  // 예전 개인 링크로 들어와도 공통 화면이 열리고, 학생 이름·생일은 어디에도 없다
+  const { page: visitor } = await openVisitor(browser, '#/');
+  await expect(visitor.getByRole('tablist', { name: '메뉴' })).toBeVisible();
+  await expect(visitor.getByText('어서 와요, 반가워요')).toBeVisible();
+  await expect(visitor.getByText(/김하람|김하늘|4월 12일/)).toHaveCount(0);
 });
 
 test('새 친구로 등록한 학생은 처음 출석한 주의 주보에 올라간다', async ({ page }) => {
@@ -323,8 +329,8 @@ test('작은 화면의 추가 바로가기와 마지막 학생을 펼쳤을 때 
   await page.goto('#/t/admin/classes');
   await page.getByRole('link', { name: '새 반으로 이동' }).click();
   await expect(page.getByRole('form', { name: '새 반' })).toBeFocused();
-  await page.getByRole('link', { name: '초대 양식으로 이동' }).click();
-  await expect(page.getByRole('form', { name: '선생님 초대' })).toBeFocused();
+  await page.getByRole('link', { name: '관리자 초대로 이동' }).click();
+  await expect(page.getByRole('form', { name: '관리자 초대' })).toBeFocused();
   await page.goto('#/t/admin/roster');
   const last = page.getByRole('list', { name: '학생 목록' }).locator('button[aria-expanded]').last();
   await last.evaluate(el => el.scrollIntoView({ block: 'end' }));

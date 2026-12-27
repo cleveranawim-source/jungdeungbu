@@ -33,11 +33,11 @@ test('초대 때 정한 호칭으로 들어오고, 등록 뒤에도 이름·호�
   await loginAsEmu(page, ADMIN, '관리자');
   await page.goto('#/t/admin/classes');
 
-  await page.getByLabel('선생님 이메일').fill('jeon@example.com');
-  await page.getByLabel('선생님 이름').fill('김전도');
-  await page.getByRole('form', { name: '선생님 초대' }).getByRole('button', { name: '전도사님', exact: true }).click();
-  await page.getByRole('checkbox', { name: '1반' }).check();
-  await page.getByRole('button', { name: '초대하기' }).click();
+  const invite = page.getByRole('form', { name: '관리자 초대' });
+  await invite.getByLabel('이메일').fill('jeon@example.com');
+  await invite.getByLabel('이름', { exact: true }).fill('김전도');
+  await invite.getByRole('button', { name: '전도사님', exact: true }).click();
+  await invite.getByRole('button', { name: '관리자로 초대하기' }).click();
   await expectToast(page, '초대했어요');
   await expect(page.getByRole('button', { name: /김전도 전도사님/ })).toBeVisible();
 
@@ -47,8 +47,8 @@ test('초대 때 정한 호칭으로 들어오고, 등록 뒤에도 이름·호�
   await loginAsEmu(page, 'jeon@example.com', '김전도');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('김전도 전도사님, 반가워요');
 
-  // 다시 관리자로: 직접 적은 호칭, 이름 바꾸기 (일반 선생님의 로그아웃은 「우리 반」 맨 아래)
-  await page.getByRole('tab', { name: '우리 반' }).click();
+  // 다시 처음 관리자로: 직접 적은 호칭, 이름 바꾸기 (로그아웃은 관리 메뉴 맨 아래)
+  await page.getByRole('tab', { name: '관리' }).click();
   await page.getByRole('button', { name: '로그아웃' }).click();
   await expect(page.getByRole('button', { name: '에뮬레이터 로그인' })).toBeVisible();
   await loginAsEmu(page, ADMIN, '관리자');

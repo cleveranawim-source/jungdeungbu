@@ -1,0 +1,86 @@
+/* 기도 제목 읽는 화면. 줄: 이름 ─ 날짜, (예전 글의 출처), 글, 오른쪽 아래 삭제 */
+/* 넓은 화면에서도 글을 읽는 폭으로: 이름과 날짜가 화면 양 끝으로 벌어지지 않게 */
+.stack { display: grid; gap: var(--space-5); min-width: 0; max-width: 760px; }
+.lead b { font-weight: var(--weight-bold); }
+.claim { margin-top: var(--space-4); }
+.only { color: var(--muted); font-size: var(--text-sm); }
+.from { margin-top: 2px; color: var(--muted); font-size: var(--text-sm); }
+.hint {
+  margin-top: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.empty {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) 0 var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+.empty > svg {
+  color: var(--accent-text);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.item {
+  padding-block: var(--space-4);
+}
+.item:first-child { padding-top: var(--space-2); }
+.item:last-child {
+  padding-bottom: 0;
+}
+.item + .item {
+  border-top: 1px solid var(--line);
+}
+/* 머리 줄: 이름 · 날짜 ─ 오른쪽 끝에 조용한 삭제. 확인 상자가 열리면 아래 줄로 내려 한 줄을 다 쓴다 */
+.who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--space-2);
+}
+.by {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  min-width: 0;
+  line-height: var(--leading-tight);
+}
+.name {
+  font-weight: var(--weight-bold);
+}
+.nameless { color: var(--muted); }
+.when {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+/* 글이 주인공: 형광펜으로 그은 세로줄 옆에 읽는 크기로 */
+.text {
+  margin-top: var(--space-1);
+  padding-left: var(--space-3);
+  border-left: 4px solid var(--marker);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--text-md, 1.0625rem);
+  line-height: 1.65;
+}
+/* 조용한 글자 버튼: 글자 끝을 카드 안쪽 선에 맞춘다(버튼 안 여백만큼 바깥으로) */
+.actions {
+  margin-right: calc(-1 * var(--space-4));
+  display: flex;
+  justify-content: flex-end;
+}
+/* 확인 상자가 열리면 여백 보정 없이 줄 폭 그대로 */
+.actions:has([role='group']) {
+  flex-basis: 100%;
+  margin-right: 0;
+}
