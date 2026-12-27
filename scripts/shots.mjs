@@ -361,6 +361,13 @@ try {
      // 「명단에서 고르기」를 펼친 모습
      await t.getByRole('button',{name:/명단에서 고르기/}).first().click();
      await shot(t,'admin-offerings-pick');
+     // 금액을 곁들여 적었을 때: 받지 않고 그 자리에서 알린다(입력칸이 줄어들지 않아야 한다)
+     const typed = t.getByLabel('명단에 없는 이름').first();
+     await t.getByRole('button',{name:/명단에서 고르기/}).first().click();
+     await typed.fill('손님 5만');
+     await typed.evaluate(el => el.scrollIntoView({ block: 'center' }));
+     await shot(t,'admin-offerings-amount');
+     await typed.fill('');
     }
     if (name === 'admin-class') {
      const roll = t.locator('button[aria-pressed]').filter({has:t.locator('span')}).last();
