@@ -249,7 +249,7 @@ function ClassFields({
         <Field label="부담임" autoComplete="off" maxLength={40} value={staff.assistant}
           onChange={(e) => onStaff({ ...staff, assistant: e.target.value })} />
       </div>
-      <p className={s.muted}>이름만 적어요. 두 분이면 가운뎃점(·)이나 쉼표로 이어요. 선생님을 초대할 때 이름이 같으면 이 반에 자동으로 연결돼요.</p>
+      <p className={s.muted}>이름만 적어요. 두 분이면 가운뎃점(·)이나 쉼표로 이어요. 인쇄용 주보의 반 담임 칸에 실려요.</p>
     </>
   );
 }

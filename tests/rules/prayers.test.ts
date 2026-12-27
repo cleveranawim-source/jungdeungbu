@@ -103,6 +103,31 @@ describe('기도 읽기·지우기: 읽는 사람 한 명만', () => {
     }
   })
 
+  test('읽는 사람이 정해지기 전에는 아무도 지우지 못한다', async () => {
+    for (const db of [...everyoneElse(), asUser(env(), READER)]) {
+      await assertFails(deleteDoc(doc(db, 'prayerInbox/i1')))
+      await assertFails(deleteDoc(doc(db, 'classes/classA/prayers/p1')))
+      await assertFails(deleteDoc(doc(db, 'prayers/t1')))
+    }
+  })
+
+  test('읽는 사람이 관리자에서 빠지면 더는 읽지도 지우지도 못한다', async () => {
+    await seedReader()
+    for (const change of [
+      (db: Parameters<Parameters<typeof seed>[1]>[0]) => setDoc(doc(db, 'teachers/reader1'), { email: READER.email, name: '읽는 사람', role: 'teacher', classIds: [] }),
+      (db: Parameters<Parameters<typeof seed>[1]>[0]) => deleteDoc(doc(db, 'teachers/reader1')),
+    ]) {
+      await seed(env(), async (db) => { await change(db) })
+      const db = asUser(env(), READER)
+      await assertFails(getDocs(collection(db, 'prayerInbox')))
+      await assertFails(getDoc(doc(db, 'prayerInbox/i1')))
+      await assertFails(getDocs(collection(db, 'classes/classA/prayers')))
+      await assertFails(getDocs(collection(db, 'prayers')))
+      await assertFails(deleteDoc(doc(db, 'prayerInbox/i1')))
+      await assertFails(deleteDoc(doc(db, 'prayers/t1')))
+    }
+  })
+
   test('읽는 사람은 기도함과 예전 글을 모두 읽는다', async () => {
     await seedReader()
     const db = asUser(env(), READER)

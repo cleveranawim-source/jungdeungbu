@@ -29,7 +29,10 @@ function useRoute(): Route {
     const onChange = (event: HashChangeEvent) => {
       if (interceptHistory(event.newURL)) return;
       storyRouteChanged(new URL(event.oldURL).hash, new URL(event.newURL).hash);
-      setRoute(parseHash(location.hash));
+      const next = parseHash(location.hash);
+      // 이미 같은 화면을 보고 있으면 다시 그리지 않으므로(같은 route), 주소는 여기서 바로 고쳐 쓴다
+      tidyAddress(next);
+      setRoute(next);
     };
     window.addEventListener('hashchange', onChange);
     return () => window.removeEventListener('hashchange', onChange);

@@ -1,6 +1,6 @@
 // 앱 전용 Firebase 초기화. data/* 함수는 이 파일을 import 하지 않고 db·auth 를 인자로 받는다
 // (tests/ 에서 import 하면 실제 프로젝트나 에뮬레이터에 붙으므로 금지).
-import { initializeApp } from 'firebase/app';
+import { initializeApp, type FirebaseApp } from 'firebase/app';
 import { connectAuthEmulator, getAuth } from 'firebase/auth';
 import {
   clearIndexedDbPersistence,
@@ -44,6 +44,7 @@ if (USING_EMULATOR) {
   connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
 }
 
+let postboxApp: FirebaseApp | undefined;
 let postbox: Firestore | undefined;
 
 /**
@@ -51,13 +52,23 @@ let postbox: Firestore | undefined;
  * 따로 연 Firestore 다. 기본 db 로 보내면 SDK 가 방금 쓴 문서(이름·글)를 오프라인 캐시에 넣어 두어서,
  * 같은 기기를 쓰는 다음 사람이 꺼내 볼 수 있다. 로그인 정보도 따라오지 않는다(누가 보냈는지 계정으로 남지 않음).
  * 기도 탭을 연 사람만 쓰므로 처음 보낼 때 만든다.
+ * **디스크에 대기열이 없으므로 화면을 닫으면 아직 닿지 않은 글은 사라진다** — 그래서 부르는 쪽(기도 탭)은
+ * 오프라인이면 보내지 않고, 오래 걸리면 discardPostbox 로 버린 뒤 다시 누르게 한다.
  */
 export function postboxDb(): Firestore {
   if (!postbox) {
-    postbox = initializeFirestore(initializeApp(app.options, 'postbox'), { localCache: memoryLocalCache() });
+    postboxApp ??= initializeApp(app.options, 'postbox');
+    postbox = initializeFirestore(postboxApp, { localCache: memoryLocalCache() });
     if (USING_EMULATOR) connectFirestoreEmulator(postbox, '127.0.0.1', 8080);
   }
   return postbox;
+}
+
+/** 닿지 못한 채 기다리는 기도 글을 버린다(뒤늦게 닿아 같은 글이 두 번 들어가지 않게). 다음에 보낼 때 통로를 새로 연다. */
+export async function discardPostbox(): Promise<void> {
+  const old = postbox;
+  postbox = undefined;
+  if (old) await terminate(old).catch(() => undefined);
 }
 
 /**

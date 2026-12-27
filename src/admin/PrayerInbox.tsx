@@ -105,7 +105,16 @@ export function PrayerInbox({ myUid, myName }: { myUid: string; myName: string }
             confirmLabel={`${myName} 계정으로 정하기`}
             message="앞으로 기도 제목은 이 계정으로만 읽을 수 있어요. 한 번 정하면 이 화면에서는 바꿀 수 없어요."
             onConfirm={async () => {
-              await claimPrayerReader(db, myUid, myName);
+              try {
+                await claimPrayerReader(db, myUid, myName);
+              } catch (e) {
+                // 그 사이 다른 분이 먼저 정했으면 규칙이 거절한다: 다시 읽어 누가 읽는지 보여 준다
+                const now = await getPrayerReader(db).catch(() => null);
+                if (!now) throw e;
+                show(now.uid === myUid ? '이제 기도 제목은 이 계정으로만 읽어요' : '다른 분이 먼저 정했어요');
+                await reader.reload();
+                return;
+              }
               show('이제 기도 제목은 이 계정으로만 읽어요');
               await reader.reload();
             }}

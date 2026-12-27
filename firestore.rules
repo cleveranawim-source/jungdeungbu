@@ -50,9 +50,10 @@ service cloud.firestore {
     }
 
     // 기도 제목을 읽는 한 사람. roles/prayerReader 가 없으면 평가 오류로 거절된다(닫힌 채로 실패).
-    // 관리자 권한과 따로다: 다른 관리자는 기도 글을 읽지 못한다.
+    // 관리자 가운데 한 명이다: 다른 관리자는 기도 글을 읽지 못하고, 읽는 사람도 관리자에서 빠지면 읽지 못한다
+    // (그때는 콘솔에서 roles/prayerReader 를 고치기 전까지 아무도 읽지 못한다).
     function isPrayerReader() {
-      return isSignedIn()
+      return isAdmin()
         && get(/databases/$(database)/documents/roles/prayerReader).data.uid == request.auth.uid;
     }
 
@@ -153,8 +154,8 @@ service cloud.firestore {
       // 새 친구·이번 달 생일. 게시된 주보의 것은 누구나 읽는다(P의 결정, docs/intent/open-access.md).
       // 게시 전 주보의 것은 관리자만. list 없음.
       match /members/{id} {
-        allow get: if isAdmin()
-          || get(/databases/$(database)/documents/bulletins/$(date)).data.published == true;
+        allow get: if id == 'main' && (isAdmin()
+          || get(/databases/$(database)/documents/bulletins/$(date)).data.published == true);
         allow create, update: if isAdmin() && isDateId(date) && id == 'main'
           && request.resource.data.keys().hasOnly(['newFriends', 'birthdays']);
         allow delete: if isAdmin() && isDateId(date) && id == 'main';
@@ -174,7 +175,7 @@ service cloud.firestore {
 
     // 섬기는 사람·연락처(개인 번호): 누구나 get(P의 결정, docs/intent/open-access.md). list 없음.
     match /memberInfo/{id} {
-      allow get: if true;
+      allow get: if id == 'main';
       allow create, update: if isAdmin() && id == 'main'
         && request.resource.data.keys().hasOnly(['servants', 'contacts']);
       allow delete: if isAdmin() && id == 'main';

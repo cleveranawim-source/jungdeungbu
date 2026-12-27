@@ -21,7 +21,7 @@ function openRoute(tab: string | undefined, sub: string | undefined): Route {
 export function parseHash(hash: string): Route {
   const [head, a, b, c] = hash.replace(/^#/, '').split('/').filter(Boolean);
   // 예전 개인 링크: 토큰 자리(a)는 버리고 탭(b)과 날짜(c)만 본다. 홈·나는 주보로.
-  if (head === 's') return openRoute(b, c);
+  if (head === 's') return openRoute(b, c === 'read' ? undefined : c);
   if (head === 't') {
     const tab = a ?? DEFAULT_TEACHER_TAB;
     return b ? { kind: 'teacher', tab, sub: b } : { kind: 'teacher', tab };

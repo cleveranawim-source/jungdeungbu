@@ -1,19 +1,23 @@
 import { useState, type FormEvent } from 'react';
 import { describeError, useToast } from '../app/Toast';
 import { PRAYER_NAME_MAX, PRAYER_TEXT_MAX, sendPrayer } from '../data/prayers';
-import { postboxDb } from '../lib/firebase';
+import { discardPostbox, postboxDb } from '../lib/firebase';
 import { Button } from '../ui/Button';
 import { Field, TextArea } from '../ui/Field';
 import { Icon } from '../ui/icons';
 import { InkArt } from '../ui/InkArt';
 import s from './PrayerTab.module.css';
 
+/** 이 시간 안에 닿지 않으면 보내기를 거두고 다시 누르게 한다 */
+const SEND_TIMEOUT_MS = 15_000;
+const NOT_SENT = '아직 보내지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요. 적은 글은 그대로 있어요.';
+
 /**
  * 기도: 누구나 적어 보내고, 읽는 사람은 목사님 한 분이다(규칙이 지킨다). 보낸 글은 이 화면에 다시 나오지 않는다.
  * 이름은 비워도 된다.
  */
 export function PrayerTab() {
-  const { show, trackWrite } = useToast();
+  const { show } = useToast();
   const [name, setName] = useState('');
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -27,15 +31,29 @@ export function PrayerTab() {
       setFieldError('기도 제목을 적어 주세요');
       return;
     }
+    // 기기에 남기지 않는 통로라 「연결되면 보내 둘게요」를 약속할 수 없다: 오프라인이면 받아 두지 않는다
+    if (!navigator.onLine) {
+      show(NOT_SENT, 'error');
+      return;
+    }
     setBusy(true);
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      // 기기에 남기지 않는 통로로 보낸다(오프라인이면 다시 이어질 때까지 이 화면에서 기다린다)
-      await trackWrite(sendPrayer(postboxDb(), { name, text: body }));
+      const timeout = new Promise<'timeout'>((resolve) => { timer = setTimeout(() => resolve('timeout'), SEND_TIMEOUT_MS); });
+      const result = await Promise.race([sendPrayer(postboxDb(), { name, text: body }), timeout]);
+      if (result === 'timeout') {
+        await discardPostbox();
+        show(NOT_SENT, 'error');
+        return;
+      }
+      // 같은 기기를 쓰는 다음 사람에게 앞사람의 이름이 보이지 않게 둘 다 비운다
       setText('');
+      setName('');
       setSent(true);
     } catch (err) {
       show(describeError(err, 'visitor'), 'error');
     } finally {
+      clearTimeout(timer);
       setBusy(false);
     }
   }

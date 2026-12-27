@@ -76,7 +76,7 @@ function AdminMenu({ myUid }: { myUid: string }) {
   const reader = useLoader(useCallback(() => getPrayerReader(db), []));
   const showPrayers = reader.data !== undefined && (reader.data === null || reader.data.uid === myUid);
   return (
-    <nav aria-label="관리 메뉴" className={s.menu}>
+    <nav aria-label="관리 메뉴" className={s.menu} aria-busy={reader.data === undefined && !reader.error}>
       {ADMIN_MENU_GROUPS.map((group, i) => (
         <section key={group.title} className={`${s.group} ${i === 0 ? s.week : ''}`}>
           <header className={s.groupHead}>

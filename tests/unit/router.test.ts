@@ -22,6 +22,8 @@ test('공통 화면: 지난 주보·말씀·기도', () => {
 test('예전 개인 링크는 같은 공통 화면으로 열리고 토큰은 버린다', () => {
   expect(parseHash('#/s/' + T)).toEqual({ kind: 'open', tab: 'bulletin' });
   expect(parseHash('#/s/' + T + '/')).toEqual({ kind: 'open', tab: 'bulletin' });
+  // 예전 넘겨 보기 주소(/bulletin/read)는 주보 첫 화면으로
+  expect(parseHash('#/s/' + T + '/bulletin/read')).toEqual({ kind: 'open', tab: 'bulletin' });
   expect(parseHash('#/s/' + T + '/home')).toEqual({ kind: 'open', tab: 'bulletin' });
   expect(parseHash('#/s/' + T + '/me')).toEqual({ kind: 'open', tab: 'bulletin' });
   expect(parseHash('#/s/' + T + '/prayer')).toEqual({ kind: 'open', tab: 'prayer' });

@@ -105,6 +105,14 @@ test('예전 개인 링크는 같은 화면으로 열리고, 토큰은 주소와
     expect(await page.evaluate(() => location.href)).not.toContain(TOKEN);
     expect(await page.evaluate(() => localStorage.getItem('jdb:lastStudentToken'))).toBeNull();
   }
+  // 이미 첫 화면을 보던 탭에서 예전 링크로 주소만 바뀌어도(같은 화면이라 다시 그리지 않는다) 토큰은 지워진다
+  for (const legacy of [`#/s/${TOKEN}`, `#/s/${TOKEN}/me`, `#/s/${TOKEN}/bulletin/read`]) {
+    await page.goto('#/');
+    await expect(page.getByText('어서 와요, 반가워요')).toBeVisible();
+    await page.evaluate((hash) => { location.hash = hash; }, legacy);
+    await expect.poll(() => new URL(page.url()).hash).toBe('#/');
+  }
+
   // 개인 화면(「나」)은 없고 이름으로 부르지 않는다
   await page.goto('about:blank');
   await page.goto(`#/s/${TOKEN}`);
@@ -169,6 +177,27 @@ test('누구나 기도 제목을 보내고, 보낸 글은 화면에 다시 나�
   });
 });
 
+test('오프라인에서는 기도 제목을 받아 두지 않는다: 알리고, 적은 글은 그대로 둔다', async ({ browser }) => {
+  const { page } = await openVisitor(browser, '#/prayer');
+  await page.getByLabel('기도 제목').fill('연결이 끊겼을 때 적은 글');
+  await page.getByLabel('이름').fill('가온');
+  await page.context().setOffline(true);
+  await page.getByRole('button', { name: '목사님께 보내기' }).click();
+  await expectToast(page, '아직 보내지 못했어요', 'error');
+  await expect(page.getByRole('heading', { name: '목사님께 전했어요' })).toHaveCount(0);
+  await expect(page.getByLabel('기도 제목')).toHaveValue('연결이 끊겼을 때 적은 글');
+  // 「연결되면 저장돼요」라고 약속하지 않는다(기기에 대기열을 남기지 않으므로)
+  await expect(page.getByText(/연결되면 저장돼요/)).toHaveCount(0);
+
+  // 다시 이어지면 같은 글을 그대로 보낸다. 보낸 뒤에는 이름 칸도 비운다
+  await page.context().setOffline(false);
+  await page.getByRole('button', { name: '목사님께 보내기' }).click();
+  await expect(page.getByRole('heading', { name: '목사님께 전했어요' })).toBeVisible();
+  await page.getByRole('button', { name: '하나 더 보내기' }).click();
+  await expect(page.getByLabel('이름')).toHaveValue('');
+  await expect(page.getByLabel('기도 제목')).toHaveValue('');
+});
+
 test('읽는 사람을 한 번 정하면 그 계정만 기도 제목을 읽고 지운다', async ({ page, browser }) => {
   const { page: visitor } = await openVisitor(browser, '#/prayer');
   await send(visitor, '시험을 차분하게 볼 수 있게', '가온');
@@ -195,7 +224,7 @@ test('읽는 사람을 한 번 정하면 그 계정만 기도 제목을 읽고 �
   await visitor.getByLabel('이름').fill('');
   await send(visitor, '이름 없이 보내는 글');
   await page.reload();
-  await expect(row(page, '이름 없이 보내는 글')).toContainText('이름 없이');
+  await expect(row(page, '이름 없이 보내는 글').getByText('이름 없이', { exact: true })).toBeVisible();
 
   // 지우기: 확인 뒤 사라진다
   await row(page, '시험을 차분하게 볼 수 있게').getByRole('button', { name: /글 삭제$/ }).click();
@@ -216,6 +245,8 @@ test('다른 관리자는 기도 제목을 볼 수 없다: 메뉴에 없고, 주
   await loginAsEmu(page, CHIEF, '고하늘');
   await page.goto('#/t/admin');
   await expect(page.getByRole('link', { name: /^출석 현황/ })).toBeVisible();
+  // 누가 읽는지 조회가 끝난 뒤에도 메뉴에 없다(조회 전에는 누구에게나 숨겨져 있다)
+  await expect(page.getByRole('navigation', { name: '관리 메뉴' })).toHaveAttribute('aria-busy', 'false');
   await expect(page.getByRole('link', { name: /^기도 제목/ })).toHaveCount(0);
   for (const hash of ['#/t/admin/prayers', '#/t/prayer']) {
     await page.goto(hash);
