@@ -1,7 +1,7 @@
 // 편집 폼 ↔ 깨끗한 주보 내용. Firebase·React 없이 시험해요.
 import { displayOrder } from '../lib/bulletin';
 import type { BulletinContent, BulletinMembers, OrderItem } from '../types';
-import { extrasFromSaved, isAttForm, readExtras, type ExtrasForm } from './bulletinExtrasForm';
+import { extrasFromSaved, isAttForm, isRosterForm, readExtras, type ExtrasForm } from './bulletinExtrasForm';
 import { hasStrings, isRows, newKey } from './formShape';
 import type { Pair } from './PairRows';
 export interface OrderRow extends OrderItem {
@@ -103,4 +103,5 @@ export const isForm = (x: unknown): x is BulletinForm =>
   (x as BulletinForm).order.every((r) => typeof r.standing === 'boolean') &&
   isRows((x as BulletinForm).hymns, ['text']) &&
   isRows((x as BulletinForm).servers, ['a', 'b']) &&
-  ((x as BulletinForm).att === null || isAttForm((x as BulletinForm).att));
+  ((x as BulletinForm).att === null || isAttForm((x as BulletinForm).att)) &&
+  isRosterForm((x as BulletinForm).roster);

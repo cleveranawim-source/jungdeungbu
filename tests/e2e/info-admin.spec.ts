@@ -64,20 +64,20 @@ test('관리자가 안내를 저장하면 학생 주보 탭에 보인다', async
   await expect(save).toBeDisabled(); // 저장한 내용이 새 기준
 
   const { page: student } = await openVisitor(browser, '#/');
-  // 표어는 주보 맨 위 이름표에, 나머지 안내는 맨 아래에 있다
+  // 표어는 앞표지(1면)에, 나머지 안내는 예배안내(4면)에 접지 않고 실린다
   const cover = await storyPage(student, 'cover');
   await expect(cover).toContainText('함께 지어져 가는 우리');
   await expect(cover).toContainText('에베소서 2:21-22');
-  await storyPage(student, 'info');
-  const card = student.locator('section').filter({ has: student.getByRole('heading', { name: '중등부 안내' }) });
-  await expect(card.getByText('함께 지어져 가는 우리')).toHaveCount(0);
-  await expect(card.getByText('담당', { exact: true })).toBeVisible();
-  await expect(card.getByText('고하람 목사', { exact: true })).toBeVisible();
-  await card.getByRole('button', { name: /예배 에티켓/ }).click();
-  await expect(card.getByText('예배시작은 9:30이며, 9:15부터 찬양이 시작됩니다.')).toBeVisible();
-  await expect(card.getByText('휴대폰은 무음으로 해요.')).toBeVisible();
-  await expect(card.getByRole('region', { name: '오시는 길' }).getByRole('link', { name: '010-0000-0000' })).toBeVisible();
-  await expect(card.locator('dl > div').filter({ hasText: '고하람 목사님' }).getByRole('link', { name: '010-0000-0000' })).toBeVisible();
+  const guide = await storyPage(student, 'guide');
+  await expect(guide.getByText('함께 지어져 가는 우리')).toHaveCount(0);
+  const servantsPart = guide.locator('[data-part="servants"]');
+  await expect(servantsPart.getByText('담당', { exact: true })).toBeVisible();
+  await expect(servantsPart.getByText('고하람 목사', { exact: true })).toBeVisible();
+  const etiquette = guide.locator('[data-part="etiquette"]').getByRole('listitem');
+  await expect(etiquette).toHaveText(['예배시작은 9:30이며, 9:15부터 찬양이 시작됩니다.', '휴대폰은 무음으로 해요.']);
+  const phones = guide.locator('[data-part="contacts"] dl > div');
+  await expect(phones.filter({ hasText: '교회 대표' }).getByRole('link', { name: '010-0000-0000' })).toBeVisible();
+  await expect(phones.filter({ hasText: '고하람 목사님' }).getByRole('link', { name: '010-0000-0000' })).toBeVisible();
 
   // 새로고침해도 값이 남는다
   await page.reload();
@@ -122,7 +122,7 @@ test('지도 링크가 https 주소가 아니면 저장하지 않는다', async 
   await expect(error).toHaveCount(0);
 
   const { page: student } = await openVisitor(browser, '#/');
-  await storyPage(student, 'info');
+  await storyPage(student, 'place');
   await expect(student.getByRole('link', { name: '지도 보기' })).toHaveAttribute('href', 'https://example.com/map');
 });
 
@@ -500,8 +500,11 @@ test('옛 안내를 두 표로 편집해 종이 주보와 학생 안내에 같�
   await page.getByRole('button', { name: '인쇄용 PDF 받기' }).click();
   await expect(page.getByRole('dialog').getByRole('region', { name: '앞표지', exact: true })).toContainText(table);
   const { page: student } = await openVisitor(browser, '#/');
-  await storyPage(student, 'info');
-  await expect(student.locator('#church-info dl').first()).toContainText(/홍솔빛.*정구름.*송가람.*최나래/);
+  const guide = await storyPage(student, 'guide');
+  await expect(guide.locator('[data-part="servants"]')).toContainText('홍솔빛');
+  await expect(guide.locator('[data-part="teams"]')).toContainText(/정구름.*송가람.*최나래/);
+  // 종이 주보와 같은 순서: 섬기는 분들 다음에 학생임원 및 팀장
+  await expect(guide).toContainText(/섬기는 분들.*홍솔빛.*학생임원 및 팀장.*정구름.*송가람.*최나래/);
 });
 
 test('종이 한 면을 가득 보여 주고 직접 고른 면은 다른 구역을 고칠 때까지 유지한다', async ({ page }) => {

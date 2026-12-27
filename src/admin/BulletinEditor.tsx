@@ -1,5 +1,6 @@
 import { focusReturningStoryLink, rememberStoryOrigin } from '../app/storyOrigin';
 import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useGuardedLinkClick } from '../app/leaveGuard';
 import { teacherHref } from '../app/router';
 import { useLoader } from '../app/useLoader';
 import {
@@ -9,6 +10,7 @@ import {
   listBulletins,
 } from '../data/content';
 import { loadBulletinForEdit } from '../data/bulletinDrafts';
+import { offeringsForBulletin } from '../data/offerings';
 import { getChurchInfo, getMemberInfo } from '../data/info';
 import { nextIssue } from '../lib/bulletin';
 import { formatAgo, formatMonthDay, shiftDateId } from '../lib/dates';
@@ -56,13 +58,17 @@ export function BulletinEditor({
   thisSunday,
   initialDate = thisSunday,
   onDateChange,
+  onOpenGifts,
 }: {
   myUid: string;
   thisSunday: string;
   initialDate?: string;
   onDateChange?(date: string): void;
+  /** 「드린 예물 적기」를 누를 때: 이 주보에 실릴 주일(주보 날짜의 한 주 전) */
+  onOpenGifts?(sunday: string): void;
 }) {
   const [date, setDate] = useState(initialDate);
+  const guardedClick = useGuardedLinkClick();
   const [printing, setPrinting] = useState(false);
   const draft = useEditorDraft<BulletinForm>('bulletin', date, setDate, comparable, isForm);
   const [copied, setCopied] = useState<{
@@ -103,6 +109,9 @@ export function BulletinEditor({
   );
   const past = useLoader(useCallback(() => listBulletins(db), []));
   const news = useLoader(useCallback(() => activeAnnouncements(db, date), [date]));
+  // 「하나님께 드린 예물」: 편집 폼에 두지 않고 지난주일에 적어 둔 명단을 그대로 보여 준다(게시할 때 새로 읽어 싣는다).
+  const gifts = useLoader(useCallback(async () => ({ date, names: await offeringsForBulletin(db, date) }), [date]));
+  const offerings = gifts.data?.date === date ? gifts.data.names : null;
   const info = useLoader(
     useCallback(
       async () => ({ church: await getChurchInfo(db), members: await getMemberInfo(db) }),
@@ -144,6 +153,9 @@ export function BulletinEditor({
     onSaved: (published) => { setCopied(null); setChecked(null); if(published) void past.reload(); },
     onDestructive: () => { refocusTitle.current = true; },
   });
+  // 게시하면 실리는 학생 이름을 누르기 전에 알린다. 명단은 「불러오기」로 가져온 것만 실린다.
+  const rosterNames = (draft.value?.roster?.classes ?? []).reduce((n, c) => n + c.students.length, 0);
+  const rosterNotice = rosterNames > 0 ? ` 반별 명단(학생 ${rosterNames}명의 이름과 출석 표시)도 함께 실려요.` : '';
   useEffect(() => {
     if (!busy && refocusTitle.current) {
       refocusTitle.current = false;
@@ -198,7 +210,7 @@ export function BulletinEditor({
           bulletinRoute
           preview={
             <section id="editor-preview" tabIndex={-1} className={s.previewSection}>
-              <BulletinPreview date={date} read={read} sermon={loaded.sermon} announcements={news.data ?? []} info={info.data} />
+              <BulletinPreview date={date} read={read} offerings={offerings} sermon={loaded.sermon} announcements={news.data ?? []} info={info.data} />
               <PublishManagement hasPublished={hasPublished} hasDraft={meta.status === 'published-with-draft'} busy={busy !== null} takeDown={takeDown} discard={discard} />
             </section>
           }
@@ -410,6 +422,15 @@ export function BulletinEditor({
               revealErrors={focusBad}
               onChange={(fn) => draft.set((f) => ({ ...f, ...fn(f) }))}
             />
+            <p className={s.giftNote} data-gift-note>
+              <strong>하나님께 드린 예물</strong>
+              {offerings
+                ? ` ${formatMonthDay(offerings.sunday)} 주일에 적어 둔 이름 ${offerings.tithe.length + offerings.thanks.length + offerings.weekly.length}명이 게시할 때 함께 실려요.`
+                : ` ${formatMonthDay(shiftDateId(date, -7))} 주일 명단이 아직 없어요. 적어 두면 게시할 때 함께 실려요.`}
+              {' '}
+              <a href={teacherHref('admin', 'offerings')}
+                onClick={(e) => { onOpenGifts?.(shiftDateId(date, -7)); guardedClick(e); }}>드린 예물 적기</a>
+            </p>
           </EditorSection>
         </EditorLayout>
       </div>
@@ -444,7 +465,7 @@ export function BulletinEditor({
           초안 저장
         </Button>
         <ConfirmAction key={date} tone="action" label="게시"
-          message="누구나 보는 주보에 바로 올라가요. 게시할까요?" confirmLabel="지금 게시하기"
+          message={`누구나 보는 주보에 바로 올라가요.${rosterNotice} 게시할까요?`} confirmLabel="지금 게시하기"
           disabled={(busy !== null && busy !== 'publish') || (meta.status === 'published' && !draft.dirty)}
           describedBy={meta.status === 'published' && !draft.dirty ? statusId : undefined}
           successFocus={publishedLink}

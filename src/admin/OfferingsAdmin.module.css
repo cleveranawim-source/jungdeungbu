@@ -1,0 +1,43 @@
+/* 드린 예물: 세 칸의 이름 명단. 예배 뒤 휴대폰으로 몇 분 안에 끝내는 화면이라 이름과 수가 먼저 읽히게 한다. */
+.page { display: grid; gap: var(--space-5); min-width: 0; }
+.head { display: grid; gap: var(--space-3); }
+.dateSet { margin: 0; padding: 0; border: 0; min-width: 0; }
+/* 세 칸을 한 묶음으로: 저장하는 동안 한꺼번에 잠근다 */
+.kinds { display: grid; gap: var(--space-5); margin: 0; padding: 0; border: 0; min-width: 0; }
+.lead { font-size: var(--text-sm); color: var(--muted); text-wrap: pretty; }
+.lead strong { color: var(--ink); background-image: var(--highlight); padding-inline: 2px; }
+.note b { font-weight: 800; color: var(--ink); }
+/* 칸으로 가기: 이름 수가 함께 보이는 세 갈래 */
+.jump { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 2px solid; background: var(--paper); }
+.jump button {
+  display: flex; align-items: baseline; justify-content: center; gap: 6px; min-height: var(--touch-min); padding: 4px 6px;
+  border: 0; background: none; color: var(--ink); font: inherit; font-size: var(--text-sm); font-weight: 800; cursor: pointer;
+}
+.jump button + button { border-left: 1px solid var(--line); }
+.jump b { font-variant-numeric: tabular-nums; color: var(--accent-text); }
+.jump button:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+
+/* 「칸으로 가기」로 옮겨 올 때만 초점을 받는다(테두리는 그리지 않는다) */
+.kind:focus { outline: none; }
+.kind { scroll-margin-top: calc(var(--sheet-top) + 12px); display: grid; gap: var(--space-3); padding: var(--space-4) var(--space-4) var(--space-3); background: var(--paper); border: 2px solid; }
+.kindTitle { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); font-family: var(--font-display); font-size: 22px; font-weight: 900; letter-spacing: -.035em; }
+.count { font-family: var(--font-body); font-size: var(--text-md); font-weight: 800; font-variant-numeric: tabular-nums; color: var(--accent-text); letter-spacing: 0; }
+.names { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.name {
+  display: inline-flex; align-items: center; gap: 6px; min-height: var(--touch-min); padding: 0 8px 0 14px;
+  border: 1.5px solid var(--accent-text); border-radius: var(--radius-md); background: var(--accent-soft); color: var(--ink);
+  font: inherit; font-weight: 800; cursor: pointer; touch-action: manipulation;
+}
+.name svg { color: var(--muted); }
+.name:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.empty { color: var(--muted); font-size: var(--text-sm); }
+.groups { display: grid; gap: var(--space-4); padding-top: var(--space-2); }
+.add { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2); }
+.addLabel { flex: 1 1 0; min-width: 0; display: grid; gap: 4px; font-size: var(--text-sm); font-weight: var(--weight-bold); }
+.input {
+  width: 100%; min-height: var(--touch-min); padding: 0 12px; border: 1.5px solid var(--line-strong); border-radius: var(--radius-sm);
+  background: var(--card); color: var(--ink); font: inherit; font-size: 16px; font-weight: 500;
+}
+.input:focus-visible { outline: 3px solid var(--focus-field); outline-offset: 1px; }
+
+.addError { flex: 0 0 100%; margin: 0; font-size: var(--text-sm); font-weight: 750; color: var(--danger); }

@@ -2,7 +2,7 @@ import { useCallback, useEffect } from 'react';
 import { BULLETIN_BRAND } from '../app/brand';
 import { rememberScrollOnLink } from '../app/leaveGuard';
 import { teacherHref } from '../app/router';
-import { useHistoryFlag } from '../app/useHistoryFlag';
+import { readHistoryNumber, useHistoryFlag, writeHistoryNumber } from '../app/useHistoryFlag';
 import { useLoader } from '../app/useLoader';
 import { useMemberData } from '../app/useMemberData';
 import { activeAnnouncements, getBulletin, getSermon, listBulletins } from '../data/content';
@@ -22,6 +22,9 @@ import { NewsSection } from '../ui/NewsSection';
 import { ScreenThemeButton } from '../ui/Screen';
 import s from '../ui/BulletinPage.module.css';
 import type { TeacherTabProps } from './types';
+
+// 다른 화면(말씀 등)에 다녀와도 읽던 면으로 돌아오게 방문 기록에 남긴다.
+const rememberFace = (index: number) => writeHistoryNumber('face', index);
 
 /**
  * 교사 첫 화면 = 학생과 같은 주보 한 장 + 지난 주보 목록(`#/t/bulletin/{날짜}`).
@@ -63,8 +66,9 @@ export function BulletinTab({ thisSunday, sub, name, sundayLabel }: TeacherTabPr
   const members = useMemberData(shown, true);
 
   const info = church.data;
-  const information = (showMotto: boolean) => info && hasInfoContent(info, members.info)
-    ? <InfoCard info={info} members={members.info} showMotto={showMotto} /> : undefined;
+  // 주보가 없을 때만 안내 카드를 따로 보인다(주보가 있으면 4면 「예배안내」에 실린다).
+  const information = info && hasInfoContent(info, members.info)
+    ? <InfoCard info={info} members={members.info} /> : undefined;
 
   let main;
   if (!loaded) {
@@ -87,7 +91,8 @@ export function BulletinTab({ thisSunday, sub, name, sundayLabel }: TeacherTabPr
         )}
         <BulletinView coverLabel={BULLETIN_BRAND.label} coverDescription={BULLETIN_BRAND.description}
           bulletin={loaded.bulletin} sermon={loaded.sermon} announcements={loaded.announcements}
-          members={members.bulletin} motto={info?.motto} information={information(false)} />
+          key={shown} members={members.bulletin} church={info} memberInfo={members.info}
+          face={readHistoryNumber('face')} onFaceChange={rememberFace} />
       </>
     );
   } else {
@@ -132,7 +137,7 @@ export function BulletinTab({ thisSunday, sub, name, sundayLabel }: TeacherTabPr
         <ScreenThemeButton />
       </header>
       {main}
-      {(one.error || (loaded && !loaded.bulletin)) && information(true)}
+      {(one.error || (loaded && !loaded.bulletin)) && information}
       {past.data === undefined ? (past.error ? <LoadError error={past.error} onRetry={past.reload} /> : null) : pastList.length > 0 && (
         <nav className={s.more} aria-label="지난 주보">
           <Disclosure title="지난 주보" level={2} open={archiveOpen} onOpenChange={setArchiveOpen}>

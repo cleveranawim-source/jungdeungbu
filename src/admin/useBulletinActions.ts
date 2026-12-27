@@ -57,9 +57,12 @@ export function useBulletinActions({
     setBusy(published ? 'publish' : 'draft');
     try {
       const content = { date, ...sent.doc };
-      if (published) await publishBulletin(db, myUid, content, sent.members);
-      else await saveBulletinDraft(db, myUid, content, sent.members);
-      draft.saved(fromSaved(sent.doc, sent.members));
+      // 반별 명단은 「불러오기」로 폼에 들어온 것만 싣는다. 게시할 때 저절로 붙이지 않는다:
+      // 미리보기와 게시 확인 문구에 보이지 않은 이름이 실리거나, 지난 주보에 지금 명단이 새로 실리지 않게.
+      const members = sent.members;
+      if (published) await publishBulletin(db, myUid, content, members);
+      else await saveBulletinDraft(db, myUid, content, members);
+      draft.saved(fromSaved(sent.doc, members));
       setSavedMeta({
         date,
         meta: {

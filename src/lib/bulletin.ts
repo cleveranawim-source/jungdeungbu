@@ -1,6 +1,8 @@
-// 종이 주보와 같은 주보를 만드는 순수 계산(호수·순서표 채움·출석 요약·생일·입력 파싱). 타입만 import 한다.
+// 종이 주보와 같은 주보를 만드는 순수 계산(호수·순서표 채움·출석 요약·반별 명단·생일·입력 파싱). Firebase·React 없음.
+import { classStaff } from './classTeachers';
 import type {
-  AttendanceDoc, AttendanceSummary, Birthday, ChurchInfo, ClassDoc, MemberInfo, OrderItem, Student, Tally, WithId,
+  AttendanceDoc, AttendanceSummary, Birthday, ChurchInfo, ClassDoc, MemberInfo, OfferingNames, OrderItem,
+  RosterClass, Student, Tally, WithId,
 } from '../types';
 
 /** 호수의 마지막 숫자 묶음을 1 올린다(자릿수 유지: 09→10). 숫자가 없으면 ''. */
@@ -67,6 +69,70 @@ export function summarizeAttendance(
     teachers: null,
   };
 }
+
+/**
+ * 반별 명단(종이 주보의 「반별명단」과 같은 줄). 학생 문서 ID·반 문서 ID는 여기서만 대조하고,
+ * 돌려주는 값에는 보여 줄 이름과 출석 표시만 남긴다(공개 주보와 인쇄물로 가는 값).
+ * 담임 칸은 반에 적어 둔 담임·부담임, 없으면 그 반을 맡은 계정의 이름.
+ * 학생은 그 주일에 출석한 학생을 먼저, 그다음 나머지를 가나다순으로 둔다.
+ */
+export function rosterClasses(
+  classes: WithId<ClassDoc>[],
+  students: WithId<Student>[],
+  staff: { name: string; classIds: string[] }[],
+  present: ReadonlyMap<string, boolean>,
+): RosterClass[] {
+  const active = students.filter((s) => s.active).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  return [...classes].sort((a, b) => a.order - b.order).map((c) => {
+    const { homeroom, assistant } = classStaff(c);
+    const names = [...homeroom, ...assistant];
+    return {
+      name: c.name,
+      teachers: names.length ? names : staff.filter((t) => t.classIds.includes(c.id))
+        .map((t) => t.name).sort((a, b) => a.localeCompare(b, 'ko')),
+      students: active.filter((s) => s.classId === c.id)
+        .map((s) => ({ name: s.name, present: present.get(s.id) === true }))
+        .sort((a, b) => Number(b.present) - Number(a.present)),
+    };
+  });
+}
+
+export const OFFERING_KINDS = [
+  { key: 'tithe', label: '십일조' },
+  { key: 'thanks', label: '감사헌금' },
+  { key: 'weekly', label: '주일헌금' },
+] as const satisfies readonly { key: keyof OfferingNames; label: string }[];
+
+export const OFFERING_NAME_MAX = 30;
+
+/** 숫자(전각 포함)가 든 글은 예물 명단의 이름으로 받지 않는다 — 금액이 이름 칸을 타고 실리지 않게. 규칙도 같은 것을 본다. */
+export const hasDigit = (text: string): boolean => /[0-9０-９]/.test(text);
+
+/**
+ * 예물 명단의 이름 정리: 앞뒤 공백을 떼고, 빈 이름과 같은 칸의 같은 이름을 빼고, 너무 긴 이름은 자른다.
+ * 글자가 아닌 것과 숫자가 든 것은 버린다(「김하늘 5만」처럼 금액을 곁들인 줄이 저장·공개되지 않게).
+ */
+export function cleanNames(names: readonly unknown[]): string[] {
+  const out: string[] = [];
+  for (const raw of names) {
+    if (typeof raw !== 'string' || hasDigit(raw)) continue;
+    const name = raw.replace(/\s+/g, ' ').trim().slice(0, OFFERING_NAME_MAX);
+    if (name && !out.includes(name)) out.push(name);
+  }
+  return out;
+}
+
+/** 세 칸만 골라 담는다 — 다른 칸(금액 등)이 섞여 와도 버린다. */
+export function pickOfferings(o: Partial<OfferingNames> | null | undefined): OfferingNames {
+  return {
+    tithe: cleanNames(o?.tithe ?? []),
+    thanks: cleanNames(o?.thanks ?? []),
+    weekly: cleanNames(o?.weekly ?? []),
+  };
+}
+
+export const hasOfferingNames = (o: Partial<OfferingNames> | null | undefined): boolean =>
+  Boolean(o && OFFERING_KINDS.some(({ key }) => (o[key] ?? []).length > 0));
 
 /** 주보 날짜(yyyy-mm-dd)와 같은 달에 생일인 학생을 날짜순 → 이름순으로. */
 export function birthdaysInMonth(students: WithId<Student>[], dateId: string): Birthday[] {

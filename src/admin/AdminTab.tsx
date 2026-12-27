@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useGuardedLinkClick } from '../app/leaveGuard';
 import { teacherHref } from '../app/router';
 import { useLoader } from '../app/useLoader';
@@ -11,6 +11,7 @@ import { AnnouncementsAdmin } from './AnnouncementsAdmin';
 import { BulletinEditor } from './BulletinEditor';
 import { ClassesTeachersAdmin } from './ClassesTeachersAdmin';
 import { InfoAdmin } from './InfoAdmin';
+import { OfferingsAdmin } from './OfferingsAdmin';
 import { PrayerInbox } from './PrayerInbox';
 import { RosterAdmin } from './RosterAdmin';
 import { SermonEditor } from './SermonEditor';
@@ -34,8 +35,11 @@ export interface AdminTabProps {
 /** 관리 탭: 메뉴 목록 → 각 화면. 제목(h1)은 TeacherApp 의 Screen 이 그린다. */
 export function AdminTab({ sub, myUid, myName, thisSunday, onProfileChanged }: AdminTabProps) {
   const [bulletinDate, setBulletinDate] = useState(thisSunday);
+  // 주보 작성의 「드린 예물 적기」로 넘어갈 때만 그 주보에 실릴 주일을 기억한다. 메뉴로 돌아가면 잊는다.
+  const [giftDate, setGiftDate] = useState<string | null>(null);
   const section = findAdminSection(sub);
   const guardedClick = useGuardedLinkClick();
+  useEffect(() => { if (!section) setGiftDate(null); }, [section]);
   if (!section) return <AdminMenu myUid={myUid} />;
   return (
     <div className={section.key === 'bulletin' || section.key === 'info' ? s.wide : s.standard}>
@@ -56,6 +60,7 @@ export function AdminTab({ sub, myUid, myName, thisSunday, onProfileChanged }: A
           thisSunday={thisSunday}
           initialDate={bulletinDate}
           onDateChange={setBulletinDate}
+          onOpenGifts={setGiftDate}
         />
       )}
       {section.key === 'sermon' && <SermonEditor thisSunday={thisSunday} />}
@@ -63,6 +68,7 @@ export function AdminTab({ sub, myUid, myName, thisSunday, onProfileChanged }: A
       {section.key === 'info' && <InfoAdmin thisSunday={thisSunday} />}
       {section.key === 'roster' && <RosterAdmin thisSunday={thisSunday} />}
       {section.key === 'attendance' && <StatsAdmin thisSunday={thisSunday} />}
+      {section.key === 'offerings' && <OfferingsAdmin myUid={myUid} thisSunday={thisSunday} initialDate={giftDate} />}
       {section.key === 'prayers' && <PrayerInbox myUid={myUid} myName={myName} />}
       {section.key === 'classes' && (
         <ClassesTeachersAdmin myUid={myUid} onProfileChanged={onProfileChanged} />

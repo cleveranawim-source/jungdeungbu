@@ -125,6 +125,10 @@
   --icon-sm: 18px;
   --icon-md: 24px;
   --tabbar-h: 66px;
+  /* 주보의 면 이름표가 붙는 높이: 좁은 화면은 맨 위, 900px부터는 위로 올라간 탭 아래 */
+  --sheet-top: 0px;
+  /* 주보에서 지금 펼친 면의 높이: BulletinView 가 재서 종이에 적는다(그 전에는 제한 없음) */
+  --face-h: none;
   --nav-bottom: var(--tabbar-h);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -182,6 +186,6 @@
   }
 }
 
-@media (min-width: 900px) { :root { --nav-bottom: 0px; } }
+@media (min-width: 900px) { :root { --nav-bottom: 0px; --sheet-top: var(--tabbar-h); } }
 
 @media (max-height: 720px) and (max-width: 899px) { :root { --tabbar-h: 58px; } }

@@ -74,7 +74,7 @@ test('게시 내리기: 학생에게서 내려가고 내용은 남는다', async
   const e = await loadBulletinForEdit(admin(), DATE)
   expect(e.status).toBe('draft')
   expect(e.content).toMatchObject(content('A'))
-  expect(e.members).toEqual(members('새봄'))
+  expect(e.members).toEqual({ ...members('새봄'), roster: null })
 })
 
 test('새 주보: 초안만 저장하면 학생에게는 아무것도 없다', async () => {
@@ -102,7 +102,7 @@ test('예전 임시저장 문서(미게시 주보)는 초안처럼 읽힌다', a
   expect(e.content).not.toHaveProperty('published')
   expect(e.content).not.toHaveProperty('updatedBy')
   expect(e.content).not.toHaveProperty('updatedAt')
-  expect(e.members).toEqual({ newFriends: [], birthdays: [] })
+  expect(e.members).toEqual({ newFriends: [], birthdays: [], roster: null })
 })
 
 test('초안 버리기', async () => {

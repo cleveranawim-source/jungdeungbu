@@ -1,6 +1,6 @@
 // 공용 기기에서 로그아웃할 때 이 기기에 남은 흔적을 지운다:
 // 예전 앱이 남긴 학생 링크(jdb:lastStudentToken), 편집 임시본(sessionStorage 의 jdb:draft:* — 주보 임시본에는
-// 새 친구 이름·생일이 들어 있다), Firestore 오프라인 캐시.
+// 새 친구 이름·생일·반별 명단이 들어 있다), Firestore 오프라인 캐시.
 // Firestore 를 직접 부르지 않고 지우는 일을 받아서 단위 시험할 수 있게 둔다(실제 연결은 lib/firebase.ts 의 clearLocalCache).
 
 /** 예전 앱(개인 링크 시절)이 이 기기에 적어 둔 학생 링크. 이제 쓰지 않으므로 보이면 지운다. */

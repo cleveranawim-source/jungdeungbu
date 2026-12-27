@@ -97,19 +97,29 @@ test('불러오기 → 고치기 → 게시하면 학생에게 보인다', async
   expect(saved).not.toContain(CLASS_ID);
   expect(saved).not.toContain('classId');
 
+  // 반별 명단은 게시할 때 덧붙임 문서에 복사된다: 이름과 출석 표시뿐, 반 ID·학생 고유 번호는 없다
+  const members = await readRaw(`bulletins/${THIS_SUNDAY}/members/main`);
+  expect(members?.roster).toEqual({
+    sunday: LAST_SUNDAY,
+    classes: [{ name: '1-1', teachers: [], students: [
+      { name: '가', present: true }, { name: '새봄', present: true }, { name: '나', present: false },
+    ] }],
+  });
+  expect(members?.offerings).toBeNull();
+  for (const secret of [CLASS_ID, TOKEN_GA, TOKEN_NA, TOKEN_NEW]) expect(JSON.stringify(members)).not.toContain(secret);
+
   const { page: student } = await openVisitor(browser, '#/');
-  await storyPage(student, 'cover');
-  await expect(student.getByRole('region', { name: '여는 말씀' })).toContainText('요 4:24');
+  await expect(await storyPage(student, 'opening')).toContainText('요 4:24');
   await storyPage(student, 'order');
   await expect(student.getByText('인도: 정한결 선생님')).toBeVisible();
-  await storyPage(student, 'servers');
-  await expect(student.getByText('한가람 학생')).toBeVisible();
-  await storyPage(student, 'attendance');
-  await expect(student.getByText('학생 2 / 3명')).toBeVisible();
-  await expect(student.getByText('교사 13 / 15명')).toBeVisible();
-  await storyPage(student, 'people');
-  await expect(student.getByRole('region', { name: '새 친구' }).getByText('새봄')).toBeVisible();
-  await expect(student.getByRole('region', { name: '이번 달 생일' }).getByText('새봄')).toBeVisible();
+  await expect(await storyPage(student, 'servers')).toContainText('한가람 학생');
+  const attendance = await storyPage(student, 'attendance');
+  await expect(attendance).toContainText('2 / 3명');
+  await expect(attendance).toContainText('13 / 15명');
+  const roster = await storyPage(student, 'roster');
+  await expect(roster.getByRole('list', { name: '1학년 1반 학생' }).getByRole('listitem')).toHaveText(['가 출석', '새봄 출석', '나']); // 종이 주보처럼 온 학생을 앞에
+  await expect(roster.getByRole('list', { name: '새 친구' })).toContainText('새봄');
+  await expect(await storyPage(student, 'birthdays')).toContainText('새봄');
 });
 
 test('숫자가 틀리면 저장하지 않고 그 칸에 알려 준다', async ({ page }) => {
@@ -194,12 +204,48 @@ test('다시 열어도 그대로이고, 출석 지우기로 뺄 수 있다', asy
   await page.getByRole('button', { name: '지금 게시하기', exact: true }).click();
   await expectToast(page, '게시했어요');
 
+  // 출석을 지우면 반별 명단도 함께 빠지고, 새 친구만 남는다
+  expect((await readRaw(`bulletins/${THIS_SUNDAY}/members/main`))?.roster).toBeNull();
   const { page: student } = await openVisitor(browser, '#/');
-  await storyPage(student, 'people');
-  await expect(student.getByRole('region', { name: '새 친구' }).getByText('새봄')).toBeVisible();
-  await expect(student.getByText('지난 주 함께한 인원')).toHaveCount(0);
+  const roster = await storyPage(student, 'roster');
+  await expect(roster.getByRole('list', { name: '새 친구' })).toContainText('새봄');
+  await expect(roster.getByRole('list', { name: '1학년 1반 학생' })).toHaveCount(0);
+  await expect(student.getByText('지난 주 출석')).toHaveCount(0);
   await storyPage(student, 'order');
   await expect(student.getByText('인도: 정한결 선생님')).toBeVisible();
+});
+
+// 이 기능 전에 게시된 주보(출석 숫자만 있고 반별 명단이 없는 것)는 그대로 둔다:
+// 오타를 고쳐 다시 게시해도 학생 이름이 새로 실리지 않고, 「불러오기」를 눌러야 실린다.
+test('이미 게시된 주보를 다시 게시해도 반별 명단이 저절로 붙지 않는다', async ({ page }) => {
+  await seed(async (db) => {
+    await setDoc(doc(db, 'bulletins', THIS_SUNDAY), {
+      date: THIS_SUNDAY, order: [{ type: '설교', title: '', detail: '' }], hymns: [], scripture: '', sermonTitle: '',
+      published: true, updatedBy: 'seed', updatedAt: new Date(),
+      issue: '2026-42호', leader: '', opening: { text: '', ref: '' }, nextServers: [],
+      attendance: {
+        sunday: LAST_SUNDAY, classes: [{ name: '1학년 1반', present: 2, total: 3 }],
+        students: { present: 2, total: 3 }, teachers: null,
+      },
+    });
+    await setDoc(doc(db, 'bulletins', THIS_SUNDAY, 'members', 'main'), { newFriends: [], birthdays: [] });
+  });
+  await openEditor(page);
+  await expect(page.locator('[data-roster-note]')).toContainText('이 주보에는 반별 명단이 없어요. 「불러오기」를 눌러야');
+  await page.getByLabel('인도자').fill('정한결 선생님');
+  await page.getByRole('button', { name: '게시', exact: true }).click();
+  await expect(page.locator('[data-confirm-action]')).toHaveText(/누구나 보는 주보에 바로 올라가요\. 게시할까요\?/);
+  await page.getByRole('button', { name: '지금 게시하기', exact: true }).click();
+  await expectToast(page, '게시했어요');
+  expect((await readRaw(`bulletins/${THIS_SUNDAY}/members/main`))?.roster ?? null).toBeNull();
+
+  // 불러오면 게시 전에 몇 명의 이름이 실리는지 알린다
+  await loadExtras(page);
+  await page.getByRole('button', { name: '게시', exact: true }).click();
+  await expect(page.locator('[data-confirm-action]')).toContainText('반별 명단(학생 3명의 이름과 출석 표시)도 함께 실려요.');
+  await page.getByRole('button', { name: '지금 게시하기', exact: true }).click();
+  await expectToast(page, '게시했어요');
+  expect((await readRaw(`bulletins/${THIS_SUNDAY}/members/main`))?.roster).toMatchObject({ sunday: LAST_SUNDAY, classes: [{ name: '1-1' }] });
 });
 
 test('지난 주 가져오기는 순서·찬양만, 기본 순서는 일어서기를 포함해 다음 새 주보에 남는다', async ({ page }) => {

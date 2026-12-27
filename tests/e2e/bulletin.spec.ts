@@ -70,11 +70,9 @@ test('학생이 이번 주 주보·설교·광고를 본다', async ({ page }) =
 
   await page.goto('#/');
 
-  // 첫 화면이 곧 주보 한 장: 맨 위에 오늘 설교 제목, 아래로 광고까지 이어진다
+  // 첫 화면이 곧 주보: 앞표지에서 시작해 2면에 설교 제목과 광고까지 실린다
   await expect(page.getByRole('tab', { name: '주보' })).toHaveAttribute('aria-selected', 'true');
-  const cover = await storyPage(page, 'cover');
-  await expect(cover.getByText(SERMON_TITLE, { exact: true })).toBeVisible();
-  await expect(page.getByText(ANNOUNCEMENT)).toBeVisible();
+  await expect(page.getByRole('navigation', { name: '주보 면' }).getByRole('button').first()).toHaveAttribute('aria-current', 'true');
   await expect(page.getByText(/게시 종료/)).toHaveCount(0);
 
   // 세 칸 순서표(순서 | 내용 | 맡은 사람)와 찬양
@@ -84,13 +82,14 @@ test('학생이 이번 주 주보·설교·광고를 본다', async ({ page }) =
   await expect(rows.nth(1)).toContainText('기도');
   await expect(rows.nth(1)).toContainText('대표기도');
   await expect(rows.nth(1)).toContainText('박은혜 선생님');
-  await expect(page.getByRole('region', { name: '찬양' }).getByText(HYMN)).toBeVisible();
+  await expect(page.getByRole('list', { name: '찬양' }).getByText(HYMN)).toBeVisible();
   // 빈 설교 줄은 설교 제목으로 채워지고, 그 제목이 말씀 화면으로 가는 링크
   await expect(rows.nth(2).getByRole('link', { name: SERMON_TITLE })).toBeVisible();
   // 오늘 말씀에서 요약을 읽고 같은 설교 상세로 들어갈 수 있다.
   const word = await storyPage(page, 'word');
   await expect(word.getByRole('heading', { name: '오늘 말씀' })).toBeVisible();
-  await expect(cover).toContainText('마가복음 4:35-41');
+  // 순서표에 성경봉독 줄이 없는 주보라 본문은 「오늘 말씀」에 적힌다
+  await expect(word).toContainText('마가복음 4:35-41');
   await expect(word).toContainText(SUMMARY);
   const detail = word.getByRole('link', { name: '말씀 자세히 보기' });
   await expect(detail).toBeVisible();
@@ -154,8 +153,8 @@ test('관리자가 주보를 게시하면 학생 첫 화면에 보인다', async
   await expect(page.getByText('방금 게시')).toBeVisible();
 
   const { page: student } = await openVisitor(browser, '#/');
-  await expect((await storyPage(student, 'cover')).getByText(SERMON, { exact: true })).toBeVisible();
   await storyPage(student, 'order');
+  await expect(student.getByRole('table', { name: '예배 순서' }).getByText(SERMON, { exact: true })).toBeVisible();
   await expect(student.getByText(HYMN)).toBeVisible();
   await student.getByRole('link', { name: '말씀 자세히 보기' }).click();
   await expect(student.getByText('이번 주 누구를 격려할까요?')).toBeVisible();

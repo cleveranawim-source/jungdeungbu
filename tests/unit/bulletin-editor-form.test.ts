@@ -19,7 +19,7 @@ test('왕복 시 일어서기·예배위원과 개인 소식을 유지하고 화
   const form = fromSaved({ ...content, nextServers: [{ role: '기도', name: '서로운' }] }, members);
   const read = readForm(form);
   expect(read.errors).toBeNull();
-  expect(read.members).toEqual(members);
+  expect(read.members).toEqual({ ...members, roster: null });
   expect(read.doc.order).toEqual(content.order);
   expect(read.doc.nextServers).toEqual([{ role: '기도', name: '서로운' }]);
   expect(JSON.stringify(read.doc)).not.toContain(form.order[0].k);
