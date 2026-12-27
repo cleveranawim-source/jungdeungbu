@@ -215,6 +215,39 @@ test('다시 열어도 그대로이고, 출석 지우기로 뺄 수 있다', asy
   await expect(student.getByText('인도: 정한결 선생님')).toBeVisible();
 });
 
+// 이 기능 전에 게시된 주보(출석 숫자만 있고 반별 명단이 없는 것)는 그대로 둔다:
+// 오타를 고쳐 다시 게시해도 학생 이름이 새로 실리지 않고, 「불러오기」를 눌러야 실린다.
+test('이미 게시된 주보를 다시 게시해도 반별 명단이 저절로 붙지 않는다', async ({ page }) => {
+  await seed(async (db) => {
+    await setDoc(doc(db, 'bulletins', THIS_SUNDAY), {
+      date: THIS_SUNDAY, order: [{ type: '설교', title: '', detail: '' }], hymns: [], scripture: '', sermonTitle: '',
+      published: true, updatedBy: 'seed', updatedAt: new Date(),
+      issue: '2026-42호', leader: '', opening: { text: '', ref: '' }, nextServers: [],
+      attendance: {
+        sunday: LAST_SUNDAY, classes: [{ name: '1학년 1반', present: 2, total: 3 }],
+        students: { present: 2, total: 3 }, teachers: null,
+      },
+    });
+    await setDoc(doc(db, 'bulletins', THIS_SUNDAY, 'members', 'main'), { newFriends: [], birthdays: [] });
+  });
+  await openEditor(page);
+  await expect(page.locator('[data-roster-note]')).toContainText('이 주보에는 반별 명단이 없어요. 「불러오기」를 눌러야');
+  await page.getByLabel('인도자').fill('정한결 선생님');
+  await page.getByRole('button', { name: '게시', exact: true }).click();
+  await expect(page.locator('[data-confirm-action]')).toHaveText(/누구나 보는 주보에 바로 올라가요\. 게시할까요\?/);
+  await page.getByRole('button', { name: '지금 게시하기', exact: true }).click();
+  await expectToast(page, '게시했어요');
+  expect((await readRaw(`bulletins/${THIS_SUNDAY}/members/main`))?.roster ?? null).toBeNull();
+
+  // 불러오면 게시 전에 몇 명의 이름이 실리는지 알린다
+  await loadExtras(page);
+  await page.getByRole('button', { name: '게시', exact: true }).click();
+  await expect(page.locator('[data-confirm-action]')).toContainText('반별 명단(학생 3명의 이름과 지난주 출석 표시)도 함께 실려요.');
+  await page.getByRole('button', { name: '지금 게시하기', exact: true }).click();
+  await expectToast(page, '게시했어요');
+  expect((await readRaw(`bulletins/${THIS_SUNDAY}/members/main`))?.roster).toMatchObject({ sunday: LAST_SUNDAY, classes: [{ name: '1-1' }] });
+});
+
 test('지난 주 가져오기는 순서·찬양만, 기본 순서는 일어서기를 포함해 다음 새 주보에 남는다', async ({ page }) => {
   await seed(db => setDoc(doc(db, 'bulletins', LAST_SUNDAY), {
     order: [{ type: '기도', title: '지난 기도', detail: '서로운', standing: true }], hymns: ['지난 찬양'],

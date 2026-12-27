@@ -168,6 +168,8 @@ test('rosterClasses: 반 순서대로, 온 학생을 먼저, 이름과 출석 �
 test('cleanNames · pickOfferings: 공백·빈 이름·같은 이름·다른 칸을 버린다', () => {
   expect(cleanNames(['  김 하늘 ', '', '김 하늘', '무명', 3, null])).toEqual(['김 하늘', '무명']);
   expect(cleanNames(['가'.repeat(40)])[0]).toHaveLength(30);
+  // 금액을 곁들인 줄은 이름으로 받지 않는다(전각 숫자도)
+  expect(cleanNames(['김하늘 5만', '무명 10000원', '은물결 ３만', '한이레'])).toEqual(['한이레']);
   const dirty = { tithe: [' 김하늘 '], thanks: undefined, weekly: ['무명', '무명'], amounts: { 김하늘: 10000 }, total: 3 };
   expect(pickOfferings(dirty as never)).toEqual({ tithe: ['김하늘'], thanks: [], weekly: ['무명'] });
   expect(pickOfferings(null)).toEqual({ tithe: [], thanks: [], weekly: [] });

@@ -6,7 +6,7 @@ import { listClasses } from '../data/classes';
 import { getOfferings, saveOfferings } from '../data/offerings';
 import { listStudents } from '../data/students';
 import { listTeachers } from '../data/teachers';
-import { cleanNames, OFFERING_KINDS, OFFERING_NAME_MAX, pickOfferings } from '../lib/bulletin';
+import { cleanNames, hasDigit, OFFERING_KINDS, OFFERING_NAME_MAX, pickOfferings } from '../lib/bulletin';
 import { classLabel } from '../lib/bulletinDisplay';
 import { classStaff } from '../lib/classTeachers';
 import { formatMonthDay, shiftDateId, toDateId } from '../lib/dates';
@@ -184,7 +184,10 @@ function KindEditor({ id, label, names, groups, rosterLoading, onChange }: {
 }) {
   const [typed, setTyped] = useState('');
   const [open, setOpen] = useState(false);
+  // 금액을 곁들여 적으면(숫자가 든 글) 받지 않고 그 자리에서 알린다
+  const amount = hasDigit(typed);
   const add = () => {
+    if (amount) return;
     const name = cleanNames([typed])[0];
     if (name) onChange([...names, name]);
     setTyped('');
@@ -235,11 +238,17 @@ function KindEditor({ id, label, names, groups, rosterLoading, onChange }: {
         <label className={s.addLabel}>
           <span>명단에 없는 이름</span>
           <input className={s.input} value={typed} maxLength={OFFERING_NAME_MAX} autoComplete="off" autoCorrect="off"
-            spellCheck={false} enterKeyHint="done" placeholder="예: 무명" onChange={(e) => setTyped(e.target.value)} />
+            spellCheck={false} enterKeyHint="done" placeholder="예: 무명" aria-invalid={amount || undefined}
+            aria-describedby={amount ? `${id}-amount` : undefined} onChange={(e) => setTyped(e.target.value)} />
         </label>
-        <Button type="submit" variant="secondary" disabled={!typed.trim()} icon={<Icon name="plus" size={18} />}>
+        <Button type="submit" variant="secondary" disabled={!typed.trim() || amount} icon={<Icon name="plus" size={18} />}>
           더하기
         </Button>
+        {amount && (
+          <p className={s.addError} id={`${id}-amount`} role="alert">
+            숫자는 적을 수 없어요. 금액은 적지 않고 이름만 적어요.
+          </p>
+        )}
       </form>
     </section>
   );

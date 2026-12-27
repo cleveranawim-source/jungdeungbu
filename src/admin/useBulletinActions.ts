@@ -59,8 +59,10 @@ export function useBulletinActions({
     try {
       const content = { date, ...sent.doc };
       let members = sent.members;
-      // 명단을 불러온 적 없는 주보(옛 주보·옛 초안)도 출석을 싣는다면 반별 명단을 함께 싣는다.
-      if (published && sent.doc.attendance && !members.roster) {
+      // 「불러오기」를 누르지 않고 처음 게시하는 주보도 출석을 싣는다면 반별 명단을 함께 싣는다
+      // (게시 확인 문구가 먼저 알린다 — willAttachRoster). 이미 게시된 주보에는 저절로 붙이지 않는다:
+      // 지난 주보를 고쳐 다시 게시할 때 지금 명단이 그 주보에 새로 실리지 않게. 거기서는 「불러오기」를 눌러야 실린다.
+      if (published && !hasPublished && sent.doc.attendance && !members.roster) {
         members = { ...members, roster: await loadRoster(db, sent.doc.attendance.sunday) };
       }
       if (published) await publishBulletin(db, myUid, content, members);

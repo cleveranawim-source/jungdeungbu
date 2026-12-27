@@ -83,7 +83,7 @@ GitHub Actions(`.github/workflows/deploy.yml`)는 `main` 푸시 때 타입 검�
 
 ## 데이터 구조 한 줄 요약
 
-`teachers`·`invites`(관리자 계정) / `classes` · `students/{토큰}/attendance`(반·학생·출석 — 관리자만) / `bulletins`·`sermons`·`announcements`(주보·설교·광고 — 누구나 읽음) / `bulletinDrafts/{날짜}`(주보 초안 — 관리자만, 게시본과 따로 저장) / `offerings/{주일 날짜}`(드린 예물 — 관리자만, 이름만 받고 금액 칸은 규칙이 거절) / `prayerInbox`(기도함 — 누구나 쓰기만, 기도 읽는 사람만 읽고 지움) / `roles/prayerReader`(기도 읽는 한 사람) / `classes/{id}/prayers` · `prayers`(개인 링크 시절의 예전 기도 글 — 새로 쓰지 못하고 기도 읽는 사람만 읽음).
+`teachers`·`invites`(관리자 계정) / `classes` · `students/{토큰}/attendance`(반·학생·출석 — 관리자만) / `bulletins`·`sermons`·`announcements`(주보·설교·광고 — 누구나 읽음) / `bulletinDrafts/{날짜}`(주보 초안 — 관리자만, 게시본과 따로 저장) / `offerings/{주일 날짜}`(드린 예물 — 관리자만, 이름만 받아요. 금액을 둘 칸도, 이름에 숫자를 곁들이는 것도 규칙이 거절) / `prayerInbox`(기도함 — 누구나 쓰기만, 기도 읽는 사람만 읽고 지움) / `roles/prayerReader`(기도 읽는 한 사람) / `classes/{id}/prayers` · `prayers`(개인 링크 시절의 예전 기도 글 — 새로 쓰지 못하고 기도 읽는 사람만 읽음).
 
 중등부 안내와 이름이 든 덧붙임: `settings/info`(표어·에티켓·오시는 길·교회 전화) / `memberInfo/main`(섬기는 분들·개인 번호) · `bulletins/{날짜}/members/main`(새 친구·이번 달 생일·반별 명단·하나님께 드린 예물 — 게시된 주보일 때만). 모두 누구나 읽고, 지난 주보에도 남아요([의도](docs/intent/four-faces-and-records.md)). 그래도 공개 문서에는 반 ID·학생 토큰·헌금 금액을 넣지 않아요(금액은 어디에도 저장하지 않아요).
 

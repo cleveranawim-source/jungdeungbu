@@ -90,11 +90,18 @@ service cloud.firestore {
             && isDateId(r.sunday) && r.classes is list && r.classes.size() <= 60);
     }
 
-    // 헌금하신 분 이름 세 칸. 이름 목록만 — 금액을 둘 칸은 없다.
+    // 이름 목록 하나: 300명까지, 원소는 모두 글자이고 숫자(전각 포함)가 없어야 한다.
+    // 규칙은 목록을 돌 수 없어서 줄바꿈으로 이어 붙여 한 번에 본다 — join 은 글자가 아닌 원소를 만나면
+    // 오류(거절)라 「{ name, amount }」 같은 맵도 여기서 막힌다. 길이는 이름 30자 × 300명에 맞춘다.
+    function validNameList(l) {
+      return l is list && l.size() <= 300
+        && l.join('\n').size() <= 9300
+        && l.join('\n').matches('[^0-9０-９]*');
+    }
+
+    // 헌금하신 분 이름 세 칸. 이름 목록만 — 금액을 둘 칸은 없고, 이름에 숫자를 곁들일 수도 없다.
     function validOfferingLists(d) {
-      return d.tithe is list && d.tithe.size() <= 300
-        && d.thanks is list && d.thanks.size() <= 300
-        && d.weekly is list && d.weekly.size() <= 300;
+      return validNameList(d.tithe) && validNameList(d.thanks) && validNameList(d.weekly);
     }
 
     // 공개 주보에 복사해 두는 헌금 명단: null 또는 { sunday, tithe, thanks, weekly }.

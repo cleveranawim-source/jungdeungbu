@@ -105,11 +105,17 @@ export const OFFERING_KINDS = [
 
 export const OFFERING_NAME_MAX = 30;
 
-/** 이름 목록 정리: 앞뒤 공백을 떼고, 빈 이름과 같은 칸의 같은 이름을 빼고, 너무 긴 이름은 자른다. */
+/** 숫자(전각 포함)가 든 글은 예물 명단의 이름으로 받지 않는다 — 금액이 이름 칸을 타고 실리지 않게. 규칙도 같은 것을 본다. */
+export const hasDigit = (text: string): boolean => /[0-9０-９]/.test(text);
+
+/**
+ * 예물 명단의 이름 정리: 앞뒤 공백을 떼고, 빈 이름과 같은 칸의 같은 이름을 빼고, 너무 긴 이름은 자른다.
+ * 글자가 아닌 것과 숫자가 든 것은 버린다(「김하늘 5만」처럼 금액을 곁들인 줄이 저장·공개되지 않게).
+ */
 export function cleanNames(names: readonly unknown[]): string[] {
   const out: string[] = [];
   for (const raw of names) {
-    if (typeof raw !== 'string') continue;
+    if (typeof raw !== 'string' || hasDigit(raw)) continue;
     const name = raw.replace(/\s+/g, ' ').trim().slice(0, OFFERING_NAME_MAX);
     if (name && !out.includes(name)) out.push(name);
   }

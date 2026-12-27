@@ -84,6 +84,12 @@ test('드린 예물: 지난주 명단이 채워진 채로 열리고, 더하고 �
   await expect(weekly.getByRole('group', { name: '1학년 1반' }).getByRole('checkbox', { name: '은물결' })).toBeChecked();
   await weekly.getByRole('group', { name: '1학년 1반' }).getByRole('checkbox', { name: '라온누리' }).check();
   await weekly.getByRole('group', { name: '선생님' }).getByRole('checkbox', { name: '한이레' }).check();
+  // 금액을 곁들여 적으면 받지 않고 그 자리에서 알린다
+  await weekly.getByLabel('명단에 없는 이름').fill('손님 5만');
+  await expect(weekly.getByRole('alert')).toHaveText('숫자는 적을 수 없어요. 금액은 적지 않고 이름만 적어요.');
+  await expect(weekly.getByRole('button', { name: '더하기' })).toBeDisabled();
+  await weekly.getByLabel('명단에 없는 이름').press('Enter');
+  await expect(names(page, '주일헌금')).toHaveText(['은물결', '라온누리', '한이레']);
   // 더하기 ②: 명단에 없는 이름은 직접 적는다(같은 이름은 한 번만)
   for (const typed of ['손님', '손님']) {
     await weekly.getByLabel('명단에 없는 이름').fill(typed);

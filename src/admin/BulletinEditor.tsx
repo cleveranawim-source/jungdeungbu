@@ -150,6 +150,13 @@ export function BulletinEditor({
     onSaved: (published) => { setCopied(null); setChecked(null); if(published) void past.reload(); },
     onDestructive: () => { refocusTitle.current = true; },
   });
+  // 게시하면 실리는 학생 이름을 누르기 전에 알린다(불러온 명단, 또는 처음 게시할 때 저절로 붙는 명단)
+  const rosterNames = (draft.value?.roster?.classes ?? []).reduce((n, c) => n + c.students.length, 0);
+  const rosterNotice = rosterNames > 0
+    ? ` 반별 명단(학생 ${rosterNames}명의 이름과 지난주 출석 표시)도 함께 실려요.`
+    : draft.value?.att && !hasPublished
+      ? ' 반별 명단(학생 이름과 지난주 출석 표시)도 함께 실려요.'
+      : '';
   useEffect(() => {
     if (!busy && refocusTitle.current) {
       refocusTitle.current = false;
@@ -414,6 +421,7 @@ export function BulletinEditor({
               value={form}
               errors={errors}
               revealErrors={focusBad}
+              autoRoster={!hasPublished}
               onChange={(fn) => draft.set((f) => ({ ...f, ...fn(f) }))}
             />
             <p className={s.giftNote} data-gift-note>
@@ -458,7 +466,7 @@ export function BulletinEditor({
           초안 저장
         </Button>
         <ConfirmAction key={date} tone="action" label="게시"
-          message="누구나 보는 주보에 바로 올라가요. 게시할까요?" confirmLabel="지금 게시하기"
+          message={`누구나 보는 주보에 바로 올라가요.${rosterNotice} 게시할까요?`} confirmLabel="지금 게시하기"
           disabled={(busy !== null && busy !== 'publish') || (meta.status === 'published' && !draft.dirty)}
           describedBy={meta.status === 'published' && !draft.dirty ? statusId : undefined}
           successFocus={publishedLink}

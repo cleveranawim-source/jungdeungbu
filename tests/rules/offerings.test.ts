@@ -57,6 +57,17 @@ describe('헌금 명단 원본: offerings', () => {
     await assertFails(setDoc(doc(admin, OFFERING), { ...record(), total: 30000 }))
   })
 
+  // 금액이 이름 칸을 타고 들어오는 길: 「이름 5만」, 전각 숫자, 이름 대신 넣은 맵·숫자
+  test('이름 칸에 숫자를 곁들이거나 글자가 아닌 것을 넣으면 관리자도 거절', async () => {
+    const admin = asUser(env(), ADMIN)
+    for (const bad of [['김하늘 5만'], ['김하늘', '무명 10000원'], ['김하늘 ５만'], [{ name: '김하늘', amount: 50000 }], ['김하늘', 50000]]) {
+      await assertFails(setDoc(doc(admin, OFFERING), { ...record(), tithe: bad }))
+      await assertFails(setDoc(doc(admin, OFFERING), { ...record(), weekly: bad }))
+    }
+    await assertFails(setDoc(doc(admin, OFFERING), { ...record(), thanks: ['가'.repeat(31).concat('\n').repeat(300)] }))
+    await assertSucceeds(setDoc(doc(admin, OFFERING), { ...record(), tithe: [], thanks: ['무명', '김 하늘(감사)'] }))
+  })
+
   test('모양이 다르면 거절: 날짜가 아닌 문서 ID, 문서 ID 와 다른 date, 목록이 아닌 칸, 남의 uid, 임의 시각', async () => {
     const admin = asUser(env(), ADMIN)
     await assertFails(setDoc(doc(admin, 'offerings/abc'), record(ADMIN.uid, 'abc')))
@@ -102,6 +113,8 @@ describe('공개 주보에 실리는 반별 명단과 헌금 명단: members', (
     const base = { newFriends: [], birthdays: [] }
     await assertFails(setDoc(doc(admin, MEMBERS), { ...base, offerings: { sunday: SUNDAY, ...names, amounts: [1] } }))
     await assertFails(setDoc(doc(admin, MEMBERS), { ...base, offerings: ['김하늘'] }))
+    await assertFails(setDoc(doc(admin, MEMBERS), { ...base, offerings: { sunday: SUNDAY, ...names, tithe: ['김하늘 5만'] } }))
+    await assertFails(setDoc(doc(admin, MEMBERS), { ...base, offerings: { sunday: SUNDAY, ...names, weekly: [{ name: '김하늘', amount: 1 }] } }))
     await assertFails(setDoc(doc(admin, MEMBERS), { ...base, offerings: { sunday: 'x', ...names } }))
     await assertFails(setDoc(doc(admin, MEMBERS), { ...base, roster: { ...roster, classIds: ['classA'] } }))
     await assertFails(setDoc(doc(admin, MEMBERS), { ...base, roster: { sunday: SUNDAY, classes: 'x' } }))
