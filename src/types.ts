@@ -1,4 +1,4 @@
-import type { Timestamp } from 'firebase/firestore';
+import type { Bytes, Timestamp } from 'firebase/firestore';
 
 export type Role = 'admin' | 'teacher';
 
@@ -82,6 +82,31 @@ export interface InboxPrayer { name: string; email?: string; text: string; creat
 /** 기도 읽는 한 사람(roles/prayerReader). */
 export interface PrayerReader { uid: string; name: string }
 export interface BulletinTemplate { order: OrderItem[] }
+
+// ---------- 예배 화면(docs/intent/worship-screen.md) ----------
+// 찬양 악보와 설교 자료는 관리자만 읽는다(악보 저작권). 학생이 보는 주보에는 곡 제목만 나온다.
+export type DeckKind = 'song' | 'sermon';
+/** ink = 검은 잉크만 남겨 우리 배경 위에 올린다 / plain = 올린 화면 그대로 */
+export type SlideMode = 'ink' | 'plain';
+export type DeckMade = 'sheet' | 'pages';
+/** 잉크가 있는 네모(0~1 비율: 왼쪽, 위, 오른쪽, 아래). 한 곡의 모든 장을 같은 크기로 키워 보일 때 쓴다 */
+export type InkBox = [number, number, number, number];
+/**
+ * 한 곡 또는 한 편의 설교 자료: decks/{id}. 화면 그림은 decks/{id}/slides/{0부터} 에 한 장씩.
+ * ready = 모든 장이 올라갔는가(올리다 멈춘 것은 false 로 남는다). date 는 설교 자료의 주일.
+ */
+export interface Deck {
+  kind: DeckKind; title: string; date: string | null; pages: number; look: SlideMode | 'mixed'; box: number[] | null;
+  /** sheet = 악보 한 장을 잘라 새로 만든 화면(곡 제목 띠를 우리가 단다) / pages = 올린 쪽 그대로 */
+  made: DeckMade;
+  ready: boolean; createdBy: string; createdAt: Timestamp; updatedAt: Timestamp;
+}
+export interface DeckSlide { n: number; mode: SlideMode; w: number; h: number; data: Bytes }
+/** 예배 순서의 한 줄에 넣은 곡들. key = `순서 이름#그 이름으로 몇 번째 줄인지`(주보 순서를 고쳐도 덜 어긋나게) */
+export interface PlanRow { key: string; deckIds: string[] }
+/** 그 주일의 예배 화면 준비: worshipPlans/{주일 날짜} */
+export interface WorshipPlan { date: string; rows: PlanRow[]; sermonDeckId: string | null; updatedBy: string; updatedAt: Timestamp }
+
 export type WithId<T> = T & { id: string };
 
 /** 종이 주보의 예배 순서 12줄. standing 은 서서 하는 순서(true 인 줄에만 둔다). */

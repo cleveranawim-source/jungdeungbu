@@ -3,6 +3,10 @@
   top: 0;
   z-index: calc(var(--z-bar) + 1);
 }
+/* 예배 화면(예배실 대형 화면)에는 띠를 띄우지 않는다: 그 화면의 조작 줄이 대신 알린다 */
+:global(html[data-stage]) .sticky {
+  display: none;
+}
 .bar {
   display: flex;
   align-items: center;

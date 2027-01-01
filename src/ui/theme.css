@@ -66,6 +66,11 @@
   --cover-accent: #1B45CF;
   --cover-fade: #E3EEFFEF;
   --cover-fade-soft: #E3EEFF00;
+  /* 예배 화면(예배실에 띄우는 무대): 검은 악보가 올라가므로 밤에도 밝게 둔다 */
+  --stage-top: #CFE2FF;
+  --stage-bottom: #EEF5FF;
+  --stage-outline: #FFFFFF;
+  --stage-dim: #070B1C;
   /* 큰 단추 안쪽에 한 번 더 긋는 가는 테두리 */
   --action-inline: #FFF6DF55;
   --section-bg: var(--accent);

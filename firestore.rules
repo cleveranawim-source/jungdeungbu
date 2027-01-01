@@ -111,6 +111,27 @@ service cloud.firestore {
             && isDateId(o.sunday) && validOfferingLists(o));
     }
 
+    // 잉크가 있는 네모 [왼쪽, 위, 오른쪽, 아래]: 0~1 사이의 수 넷
+    function validInkBox(b) {
+      return b is list && b.size() == 4
+        && b[0] is number && b[1] is number && b[2] is number && b[3] is number
+        && b[0] >= 0 && b[1] >= 0 && b[2] <= 1 && b[3] <= 1 && b[0] < b[2] && b[1] < b[3];
+    }
+
+    // 곡·설교 자료 한 벌의 겉 정보. 그림은 slides 아래에 따로 둔다.
+    function validDeck(d) {
+      return d.keys().hasOnly(['kind', 'title', 'date', 'pages', 'look', 'made', 'box', 'ready', 'createdBy', 'createdAt', 'updatedAt'])
+        && d.kind in ['song', 'sermon']
+        && d.title is string && d.title.trim().size() >= 1 && d.title.size() <= 60
+        && (d.date == null || isDateId(d.date))
+        && d.pages is int && d.pages >= 1 && d.pages <= 200
+        && d.look in ['ink', 'plain', 'mixed']
+        && d.made in ['sheet', 'pages']
+        && (d.box == null || validInkBox(d.box))
+        && d.ready is bool
+        && d.updatedAt == request.time;
+    }
+
     // ---------- teachers · invites ----------
 
     match /teachers/{uid} {
@@ -215,6 +236,54 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['date', 'tithe', 'thanks', 'weekly', 'updatedBy', 'updatedAt'])
         && request.resource.data.date == date
         && validOfferingLists(request.resource.data)
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin() && isDateId(date);
+    }
+
+    // ---------- 예배 화면(docs/intent/worship-screen.md) ----------
+    // 찬양 악보와 설교 자료: 관리자만 읽고 쓴다. 악보에는 저작권이 있고 이 사이트는 누구나 들어오므로,
+    // 학생이 보는 주보에는 곡 제목만 두고 악보 그림은 여기(로그인한 담당자와 예배실 화면)에서만 연다.
+    // decks/{id} = { kind: 'song'|'sermon', title, date, pages, look, made, box, ready, createdBy, createdAt, updatedAt }
+    // 올린 사람(createdBy)과 종류(kind)는 고치지 못한다.
+    match /decks/{id} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() && validDeck(request.resource.data)
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow update: if isAdmin() && validDeck(request.resource.data)
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.kind == resource.data.kind;
+      allow delete: if isAdmin();
+
+      // 화면 그림 한 장: { n, mode: 'ink'|'plain', w, h, data: 그림 바이트 }. 문서 ID 는 장 번호.
+      // 윗 문서(자료)가 있어야 하고 그 장수 안의 번호만: 지운 자료 아래에 그림이 주인 없이 남지 않는다.
+      match /slides/{n} {
+        allow read: if isAdmin();
+        allow create, update: if isAdmin()
+          && n.matches('^[0-9]{1,3}$')
+          && request.resource.data.n < get(/databases/$(database)/documents/decks/$(id)).data.pages
+          && request.resource.data.keys().hasOnly(['n', 'mode', 'w', 'h', 'data'])
+          && request.resource.data.n is int && string(request.resource.data.n) == n
+          && request.resource.data.mode in ['ink', 'plain']
+          && request.resource.data.w is int && request.resource.data.w > 0 && request.resource.data.w <= 4096
+          && request.resource.data.h is int && request.resource.data.h > 0 && request.resource.data.h <= 4096
+          && request.resource.data.data is bytes
+          && request.resource.data.data.size() >= 1 && request.resource.data.data.size() <= 950000;
+        allow delete: if isAdmin();
+      }
+    }
+
+    // 그 주일의 예배 화면 준비: 순서 줄마다 넣은 곡과 설교 자료. 관리자만 읽고 쓴다.
+    // { date, rows: [{ key, deckIds }], sermonDeckId, updatedBy, updatedAt }
+    match /worshipPlans/{date} {
+      allow read: if isAdmin();
+      allow create, update: if isAdmin() && isDateId(date)
+        && request.resource.data.keys().hasOnly(['date', 'rows', 'sermonDeckId', 'updatedBy', 'updatedAt'])
+        && request.resource.data.date == date
+        && request.resource.data.rows is list && request.resource.data.rows.size() <= 40
+        && (request.resource.data.sermonDeckId == null || request.resource.data.sermonDeckId is string)
         && request.resource.data.updatedBy == request.auth.uid
         && request.resource.data.updatedAt == request.time;
       allow delete: if isAdmin() && isDateId(date);
