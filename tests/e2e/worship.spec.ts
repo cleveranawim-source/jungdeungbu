@@ -5,6 +5,7 @@ import { deflateSync } from 'node:zlib';
 import { expect, test } from '@playwright/test';
 import { collection, doc, getDocs, setDoc } from 'firebase/firestore';
 import { nearestSunday, toDateId } from '../../src/lib/dates';
+import { EMPTY_CHURCH_INFO } from '../../src/types';
 import { closeVisitors, loginAsEmu, openVisitor } from './helpers';
 import { clear, readRaw, seed, seedAdmin } from './seed';
 
@@ -292,4 +293,82 @@ test('받은 PPT(PDF)로 올린 곡: 검은 글은 우리 배경 위의 잉크�
     const decks = await getDocs(collection(db, 'decks'));
     expect(Object.fromEntries(decks.docs.map((d) => [d.data().title, d.data().look]))).toEqual({ '검은 글': 'ink', '흰 글': 'plain' });
   });
+});
+
+// docs/intent/worship-cover-and-creed.md
+test('표지에는 올해 주제와 그날 말씀이, 신앙고백 순서에는 사도신경 전문이 나온다', async ({ page }) => {
+  await seed(async (db) => {
+    await setDoc(doc(db, 'settings', 'info'), {
+      ...EMPTY_CHURCH_INFO,
+      motto: { title: '함께 지어져 가는 우리', subtitle: '', verse: '그리스도 예수 안에서 함께 지어져 가느니라', ref: '에베소서 2:22' },
+    });
+    await setDoc(doc(db, 'bulletins', SUNDAY), {
+      date: SUNDAY, published: true, sermonTitle: '함께 짓는 집', scripture: '에베소서 2장 19-22절', hymns: [],
+      order: [
+        { type: '신앙고백', title: '사도신경', detail: '다함께', standing: true },
+        { type: '설교', title: '', detail: '고하람 목사님' },
+      ],
+    });
+  });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await loginAsEmu(page, ADMIN, '한이솔');
+  await page.goto(`#/t/show/${SUNDAY}`);
+  const stage = page.getByRole('img').first();
+
+  // 표지: 올해 주제가 가장 크게, 가장 긴 낱말에 형광펜, 아래에 주제 말씀. 딱지에 날짜와 그날 설교 제목·본문
+  await expect(page.getByText('1 / 9')).toBeVisible(); // 표지 + 신앙고백 + 사도신경 다섯 + 설교 + 마침
+  await expect(stage).toContainText(`${SUNDAY.slice(0, 4)} 우리의 주제`);
+  await expect(stage).toContainText('함께 지어져 가는 우리');
+  await expect(stage.locator('mark')).toHaveText('지어져');
+  await expect(stage).toContainText('그리스도 예수 안에서 함께 지어져 가느니라');
+  await expect(stage).toContainText('에베소서 2:22');
+  await expect(stage).toContainText('주일 예배');
+  await expect(stage).toContainText('오늘의 말씀 · 에베소서 2장 19-22절');
+  await expect(stage).toContainText('함께 짓는 집');
+  // 화면 밖으로 나가는 글이 없다
+  const box = await stage.boundingBox();
+  for (const text of ['명지대학교교회 중등부', '함께 짓는 집', '에베소서 2:22']) {
+    const at = await stage.getByText(text, { exact: true }).boundingBox();
+    expect(at!.x).toBeGreaterThanOrEqual(box!.x);
+    expect(at!.y + at!.height).toBeLessThanOrEqual(box!.y + box!.height);
+  }
+
+  // 신앙고백: 제목 장 다음에 전문이 다섯 장. 처음부터 끝까지 읽힌다
+  await page.keyboard.press('ArrowRight');
+  await expect(stage).toHaveAccessibleName(/신앙고백 사도신경/);
+  const read: string[] = [];
+  for (let n = 1; n <= 5; n++) {
+    await page.keyboard.press('ArrowRight');
+    await expect(stage).toHaveAccessibleName(`사도신경 ${n}/5`);
+    const lines = stage.locator('div > div > p');
+    for (const line of await lines.all()) {
+      // 한 줄이 화면 폭을 넘지 않는다(줄은 꺾지 않는다 — 꺾이면 함께 읽는 호흡이 깨진다). 글의 폭을 잰다
+      const right = await line.evaluate((p) => { const r = document.createRange(); r.selectNodeContents(p); return r.getBoundingClientRect().right; });
+      expect(right).toBeLessThanOrEqual(box!.x + box!.width * 0.95);
+    }
+    read.push(...await lines.allTextContents());
+  }
+  expect(read[0]).toBe('나는 전능하신 아버지 하나님,');
+  expect(read.at(-1)).toBe('몸의 부활과 영생을 믿습니다. 아멘.');
+  expect(read.join(' ')).toContain('죄를 용서받는 것과 몸의 부활과 영생을 믿습니다.');
+  expect(read).toHaveLength(18);
+  await page.keyboard.press('ArrowRight');
+  await expect(stage).toHaveAccessibleName(/설교/);
+
+  // 순서 목록에서 신앙고백을 누르면 제목 장으로 간다
+  await page.mouse.move(640, 300);
+  await page.getByRole('button', { name: '순서' }).click();
+  await page.getByRole('navigation', { name: '예배 순서' }).getByRole('button', { name: /신앙고백/ }).click();
+  await expect(page.getByText('2 / 9')).toBeVisible();
+});
+
+test('올해 주제를 적지 않았으면 표지는 날짜와 「주일 예배」', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await loginAsEmu(page, ADMIN, '한이솔');
+  await page.goto(`#/t/show/${SUNDAY}`);
+  const stage = page.getByRole('img').first();
+  await expect(page.getByText(/^1 \/ \d+$/)).toBeVisible();
+  await expect(stage).toContainText('주일 예배');
+  await expect(stage).not.toContainText('우리의 주제');
+  await expect(stage).toContainText('함께 짓는 집');
 });

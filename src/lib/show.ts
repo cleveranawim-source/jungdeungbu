@@ -3,9 +3,10 @@
 import type { Birthday, DeckKind, DeckMade, OrderItem, PlanRow } from '../types';
 
 export type ShowSlide =
-  | { kind: 'cover'; date: string; motto: string; sub: string }
+  | { kind: 'cover'; date: string; motto: string; sub: string; verse: string; ref: string; sermon: { title: string; scripture: string } }
   | { kind: 'opening'; text: string; ref: string }
   | { kind: 'row'; step: number; steps: number; type: string; title: string; detail: string; standing: boolean }
+  | { kind: 'creed'; title: string; lines: readonly string[]; n: number; pages: number }
   | { kind: 'deck'; deckId: string; deckKind: DeckKind; title: string; n: number; pages: number; made: DeckMade; box: number[] | null }
   | { kind: 'notice'; title: string; body: string; nth: number; count: number }
   | { kind: 'celebrate'; birthdays: Birthday[]; newFriends: string[] }
@@ -20,7 +21,9 @@ export interface ShowInput {
   date: string;
   order: OrderItem[];
   opening: { text: string; ref: string };
-  motto: { title: string; subtitle: string };
+  motto: { title: string; subtitle: string; verse: string; ref: string };
+  /** 그날 설교 제목과 본문(표지의 딱지에 나온다). 주보에 없으면 빈 글 */
+  sermon: { title: string; scripture: string };
   rows: PlanRow[];
   sermonDeckId: string | null;
   /** 보관함에 있는 자료. 여기에 없는 곡(지워진 곡)은 건너뛴다 */
@@ -54,6 +57,22 @@ export function sermonRowIndex(order: readonly Pick<OrderItem, 'type'>[]): numbe
   const has = names.findIndex((name) => name.includes('설교'));
   return has >= 0 ? has : names.findIndex((name) => name.includes('말씀'));
 }
+
+/**
+ * 사도신경 새번역. 신앙고백 순서에서 제목 장 다음에 이 본문이 나와 화면을 보고 함께 고백한다
+ * (docs/intent/worship-cover-and-creed.md). 한 장에 넉 줄까지 — 숨을 쉬는 자리에서 줄을 나누고, 장은 쉼표나 마침표에서 넘긴다(넘기는 손이 반 박자 늦어도 읽기가 멈추지 않게).
+ */
+export const APOSTLES_CREED: readonly (readonly string[])[] = [
+  ['나는 전능하신 아버지 하나님,', '천지의 창조주를 믿습니다.', '나는 그의 유일하신 아들,', '우리 주 예수 그리스도를 믿습니다.'],
+  ['그는 성령으로 잉태되어', '동정녀 마리아에게서 나시고,', '본디오 빌라도에게 고난을 받아', '십자가에 못 박혀 죽으시고,'],
+  ['장사된 지 사흘 만에', '죽은 자 가운데서 다시 살아나셨으며,', '하늘에 오르시어', '전능하신 아버지 하나님 우편에 앉아 계시다가,'],
+  ['거기로부터 살아 있는 자와', '죽은 자를 심판하러 오십니다.'],
+  ['나는 성령을 믿으며,', '거룩한 공교회와 성도의 교제와', '죄를 용서받는 것과', '몸의 부활과 영생을 믿습니다. 아멘.'],
+];
+/** 순서 이름이나 제목이 「사도신경」인 줄 */
+export const isCreedRow = (row: Pick<OrderItem, 'type' | 'title'>) =>
+  [row.type, row.title].some((text) => text.replace(/\s/g, '') === '사도신경');
+
 const isNews = (type: string) => /소식|광고/.test(type);
 const isCelebration = (type: string) => /축하/.test(type);
 
@@ -69,7 +88,11 @@ export function buildShow(input: ShowInput): { slides: ShowSlide[]; sections: Sh
   };
 
   sections.push({ label: '시작', at: 0, songs: [] });
-  slides.push({ kind: 'cover', date: input.date, motto: input.motto.title.trim(), sub: input.motto.subtitle.trim() });
+  slides.push({
+    kind: 'cover', date: input.date, motto: input.motto.title.trim(), sub: input.motto.subtitle.trim(),
+    verse: input.motto.verse.trim(), ref: input.motto.ref.trim(),
+    sermon: { title: input.sermon.title.trim(), scripture: input.sermon.scripture.trim() },
+  });
   // 주보처럼 본문 없이 출처만 적어도 한 장으로 띄운다
   if (input.opening.text.trim() || input.opening.ref.trim()) slides.push({ kind: 'opening', text: input.opening.text.trim(), ref: input.opening.ref.trim() });
 
@@ -81,6 +104,9 @@ export function buildShow(input: ShowInput): { slides: ShowSlide[]; sections: Sh
     const section: ShowSection = { label: type || `순서 ${i + 1}`, at: slides.length, songs: [] };
     sections.push(section);
     slides.push({ kind: 'row', step: i + 1, steps: input.order.length, type, title: row.title.trim(), detail: row.detail.trim(), standing: row.standing === true });
+    if (isCreedRow(row)) {
+      APOSTLES_CREED.forEach((lines, n) => slides.push({ kind: 'creed', title: '사도신경', lines, n, pages: APOSTLES_CREED.length }));
+    }
     for (const id of byKey.get(keys[i]) ?? []) {
       const title = pushDeck(id, 'song');
       if (title) section.songs.push(title);
@@ -120,4 +146,16 @@ export function noticeFit(body: string): 'long' | 'longer' | 'longest' | undefin
   const rows = body.split('\n').map((line) => line.trim()).filter(Boolean)
     .reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / 26)), 0);
   return rows > 14 ? 'longest' : rows > 9 ? 'longer' : rows > 5 || body.length > 140 ? 'long' : undefined;
+}
+
+/**
+ * 표어에서 형광펜을 그을 낱말: 가장 긴 낱말(같으면 앞의 것). 「함께 지어져 가는 우리」에서는 「지어져」.
+ * 낱말이 하나뿐이면 긋지 않는다(글 전체가 노랗게 덮이지 않게).
+ */
+export function markedWord(motto: string): { before: string; word: string; after: string } | null {
+  const words = motto.split(/(\s+)/);
+  if (words.filter((w) => w.trim()).length < 2) return null;
+  let at = -1;
+  words.forEach((w, i) => { if (w.trim() && (at < 0 || w.length > words[at].length)) at = i; });
+  return { before: words.slice(0, at).join(''), word: words[at], after: words.slice(at + 1).join('') };
 }

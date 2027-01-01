@@ -98,7 +98,7 @@ export function WorshipAdmin({ myUid, thisSunday }: { myUid: string; thisSunday:
     if (!data || !plan) return 0;
     const info = new Map<string, DeckInfo>([...decks].map(([id, d]) => [id, { kind: d.kind, title: d.title, pages: d.pages, made: d.made ?? 'pages', box: d.box ?? null }]));
     return buildShow({
-      date, order: data.source.order, opening: data.source.opening, motto: { title: '', subtitle: '' },
+      date, order: data.source.order, opening: data.source.opening, motto: { title: '', subtitle: '', verse: '', ref: '' }, sermon: data.source.sermon,
       rows: plan.rows, sermonDeckId: plan.sermonDeckId, decks: info, notices: data.notices,
       members: { birthdays: data.source.birthdays, newFriends: data.source.newFriends },
     }).slides.length;
