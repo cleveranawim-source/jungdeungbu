@@ -11,6 +11,7 @@ import {
   listPrivatePrayers,
   PRAYER_NAME_MAX,
   PRAYER_TEXT_MAX,
+  purgeInboxPrayersBefore,
   sendPrayer,
 } from '../../src/data/prayers'
 import { ADMIN, asAnon, asSignedIn, asUser, seed, TEACHER_A, useRulesEnv, type TestUser } from '../rules/setup'
@@ -88,6 +89,31 @@ test('deleteInboxPrayer: 읽는 사람만 지운다', async () => {
   await expect(deleteInboxPrayer(asUser(env(), ADMIN), p.id)).rejects.toMatchObject(denied)
   await deleteInboxPrayer(reader(), p.id)
   expect(await listInboxPrayers(reader())).toEqual([])
+})
+
+test('purgeInboxPrayersBefore: 기준 시각보다 먼저 온 글만 지우고, 읽는 사람만 할 수 있다', async () => {
+  await seedReaderAccount()
+  await claimPrayerReader(reader(), READER.uid, '읽는 사람')
+  const day = 86_400_000
+  const now = Date.now()
+  await seed(env(), async (db) => {
+    const put = (id: string, daysAgo: number, email?: string) => setDoc(doc(db, 'prayerInbox', id), {
+      name: '가온', text: id, createdAt: Timestamp.fromMillis(now - daysAgo * day), ...(email ? { email } : {}),
+    })
+    await put('old-with-email', 100, 'old@example.com')
+    await put('old-before-login', 95)
+    await put('kept-89', 89, 'kept@example.com')
+    await put('kept-today', 0, 'today@example.com')
+  })
+  const cutoff = new Date(now - 90 * day)
+  // 읽는 사람이 아니면 찾지도 지우지도 못한다
+  await expect(purgeInboxPrayersBefore(asUser(env(), ADMIN), cutoff)).rejects.toMatchObject(denied)
+  await expect(purgeInboxPrayersBefore(sender(), cutoff)).rejects.toMatchObject(denied)
+  await expect(purgeInboxPrayersBefore(asAnon(env()), cutoff)).rejects.toMatchObject(denied)
+  expect(await purgeInboxPrayersBefore(reader(), cutoff)).toBe(2)
+  expect((await listInboxPrayers(reader())).map((p) => p.text)).toEqual(['kept-today', 'kept-89'])
+  // 다시 불러도 더 지울 것이 없다
+  expect(await purgeInboxPrayersBefore(reader(), cutoff)).toBe(0)
 })
 
 test('예전 기도 글: 읽는 사람만 읽고 지운다', async () => {

@@ -39,6 +39,13 @@
 }
 .privacy { margin-bottom: 16px; padding: 15px; border-radius: var(--radius-lg); background: var(--soft); font-size: 16px; }
 .privacy b { color: var(--accent-text); }
+/* 접어 둔 안내: 무엇을 받아 언제 지우는지 */
+.policy { margin: -6px 0 16px; color: var(--muted); font-size: var(--text-sm); }
+.policy summary { padding: 11px 2px; color: var(--accent-text); font-weight: var(--weight-bold); cursor: pointer; border-radius: var(--radius-sm); }
+.policy dl { display: grid; gap: 8px; margin: 2px 0 6px; padding: 14px 15px; border-radius: var(--radius-md); background: var(--soft); }
+.policy dl > div { display: grid; grid-template-columns: 6.2em minmax(0, 1fr); gap: 10px; }
+.policy dt { color: var(--ink); font-weight: var(--weight-bold); }
+.policy dd { margin: 0; }
 .fields { display: grid; gap: 14px; min-inline-size: 0; margin: 0 0 18px; padding: 0; border: 0; }
 /* 보내지 못했을 때: 단추 바로 위에 적는다 */
 .failed { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 14px; padding: 12px 14px; border-radius: var(--radius-md); background: var(--danger-soft); color: var(--danger); font-size: 16px; font-weight: var(--weight-bold); }

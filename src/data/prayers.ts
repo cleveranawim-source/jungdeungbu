@@ -10,6 +10,9 @@ import {
   query,
   serverTimestamp,
   setDoc,
+  Timestamp,
+  where,
+  writeBatch,
   type Firestore,
   type QuerySnapshot,
 } from 'firebase/firestore';
@@ -36,6 +39,22 @@ export async function sendPrayer(db: Firestore, p: { name: string; email: string
 export async function listInboxPrayers(db: Firestore): Promise<WithId<InboxPrayer>[]> {
   const snap = await getDocs(query(collection(db, 'prayerInbox'), orderBy('createdAt', 'desc'), limit(200)));
   return snap.docs.map((d) => ({ id: d.id, ...(d.data({ serverTimestamps: 'estimate' }) as InboxPrayer) }));
+}
+
+/**
+ * 기도 읽는 사람만. cutoff 보다 먼저 온 글(과 함께 받은 이메일)을 지우고, 지운 개수를 돌려준다.
+ * 보관 기간은 lib/prayerRetention. cutoff 는 서버 시각으로 셈한 것을 넘긴다(lib/serverTime).
+ * 한 번에 200개까지 — 더 있으면 다음에 열 때 이어서 지운다.
+ */
+export async function purgeInboxPrayersBefore(db: Firestore, cutoff: Date): Promise<number> {
+  const old = await getDocs(
+    query(collection(db, 'prayerInbox'), where('createdAt', '<', Timestamp.fromDate(cutoff)), limit(200)),
+  );
+  if (old.empty) return 0;
+  const batch = writeBatch(db);
+  for (const d of old.docs) batch.delete(d.ref);
+  await batch.commit();
+  return old.size;
 }
 
 /** 기도 읽는 사람만. */
