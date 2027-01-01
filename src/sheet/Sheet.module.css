@@ -126,7 +126,8 @@
 .table tbody b { display: inline-block; vertical-align: -1px; }
 /* 설교 제목은 글자만이 아니라 그 칸 전체가 눌린다(두 글자 제목도 손가락에 잘 눌리게) */
 .preach td:nth-child(2) a::after { content: ""; position: absolute; inset: 0; }
-.people > span { white-space: nowrap; }
+/* 한 사람은 한 덩어리: 자리가 모자라면 덩어리째 다음 줄로 간다(덩어리가 줄보다 길 때만 안에서 끊긴다) */
+.people > span { display: inline-block; max-width: 100%; }
 .people i { font-style: normal; }
 .table a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 /* 설교 줄: 형광펜 */
@@ -154,7 +155,8 @@
 .pairs > div:last-child { border: 0; padding-bottom: 0; }
 .pairs dt { flex: none; color: var(--muted); }
 .pairs dd { margin-left: auto; max-width: 70%; text-align: right; }
-.roles dd { max-width: 74%; text-wrap: balance; }
+/* 여러 사람이 이어지는 줄은 위에서부터 채운다(고르게 나누면 가운데 줄에 한 사람만 남는다) */
+.roles dd { max-width: 74%; }
 .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; margin: 0; }
 .duo > div { padding: 10px 0; border-bottom: 1px solid var(--line); }
 .duo dt { color: var(--muted); font-size: 15px; }

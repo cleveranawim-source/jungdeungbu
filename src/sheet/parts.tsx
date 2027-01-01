@@ -45,20 +45,29 @@ export function Part({ name, title, aside, className, children }: PartProps) {
 
 const two = (n: number) => String(n).padStart(2, '0');
 
-/** 가운뎃점으로 이은 이름들. 줄이 바뀔 때는 이름 사이에서만 바뀐다(좁은 순서표에서는 한 사람 한 줄). */
-function People({ value }: { value?: string | null }) {
-  const names = peopleLabel(value).split(' · ');
-  return (
-    <span className={s.people}>
-      {names.map((n, i) => (
-        <Fragment key={i}>
-          <span>{n}{i < names.length - 1 && <i> ·</i>}</span>
-          {i < names.length - 1 && ' '}
-        </Fragment>
-      ))}
-    </span>
-  );
+/**
+ * 쉼표나 가운뎃점으로 이은 사람들(「ㅇㅇㅇ 선생님, ㅇㅇㅇ 선생님」). 한 사람(이름과 호칭)은 한 덩어리로 두고,
+ * 줄은 사람 사이에서만 바뀐다: 이름과 「선생님」이 서로 다른 줄로 갈리지 않는다.
+ */
+function Phrases({ text }: { text?: string | null }) {
+  // [사람, 구분, 사람, 구분, …]
+  const parts = (text ?? '').split(/\s*([,·])\s*/);
+  const people: ReactNode[] = [];
+  for (let i = 0; i < parts.length; i += 2) {
+    const sep = parts[i + 1];
+    if (!parts[i] && !sep) continue;
+    people.push(
+      <Fragment key={i}>
+        <span>{parts[i]}{sep && <i>{sep === ',' ? ',' : ' ·'}</i>}</span>
+        {sep && ' '}
+      </Fragment>,
+    );
+  }
+  return <span className={s.people}>{people}</span>;
 }
+
+/** 이름만 이어 적은 칸(교사·봉헌): 가운뎃점으로 잇는다. 좁은 순서표에서는 한 사람 한 줄. */
+const People = ({ value }: { value?: string | null }) => <Phrases text={peopleLabel(value)} />;
 
 /** 제목 옆의 작은 낙서. 처음 보일 때 불꽃이 한 번 튄다. */
 function Doodle({ kind, id }: { kind: 'cake' | 'wave'; id: string }) {
@@ -169,7 +178,7 @@ export function Order({ m }: { m: SheetModel }) {
                       ? <a href={m.sermonHref}>{r.title}</a>
                       : r.title}
                   </td>
-                  <td>{r.type === '봉헌' ? <People value={r.detail} /> : r.detail}</td>
+                  <td>{r.type === '봉헌' ? <People value={r.detail} /> : <Phrases text={r.detail} />}</td>
                 </tr>
               );
             })}
@@ -213,7 +222,7 @@ export function NextServers({ m }: { m: SheetModel }) {
         {m.servers.map((x, i) => (
           <div key={i} data-row>
             <dt>{x.role}</dt>
-            <dd>{peopleLabel(x.name)}</dd>
+            <dd><People value={x.name} /></dd>
           </div>
         ))}
       </dl>
@@ -454,7 +463,7 @@ function Roles({ name, title, rows, duo }: { name: string; title: string; rows: 
         {rows.map((x, i) => (
           <div key={i} data-row>
             <dt>{x.role}</dt>
-            <dd>{x.role === '교사' ? <People value={x.names} /> : x.names}</dd>
+            <dd>{x.role === '교사' ? <People value={x.names} /> : <Phrases text={x.names} />}</dd>
           </div>
         ))}
       </dl>
