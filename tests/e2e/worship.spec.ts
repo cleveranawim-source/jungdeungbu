@@ -336,10 +336,25 @@ test('표지에는 올해 주제와 그날 말씀이, 신앙고백 순서에는 
   // 신앙고백: 제목 장 다음에 전문이 다섯 장. 처음부터 끝까지 읽힌다
   await page.keyboard.press('ArrowRight');
   await expect(stage).toHaveAccessibleName(/신앙고백 사도신경/);
+  // 장에는 번호를 적지 않는다. 일어서는 순서는 화면 맨 위에서 알린다(순서 이름보다 위)
+  await expect(stage).not.toContainText('/');
+  await expect(stage).not.toContainText('1');
+  const standing = await stage.getByText('일어서서').boundingBox();
+  const name = await stage.getByText('신앙고백', { exact: true }).boundingBox();
+  expect(standing!.y + standing!.height).toBeLessThan(name!.y);
+  expect(standing!.y - box!.y).toBeLessThan(box!.height * 0.15);
+  // 그 순서에 맞는 그림이 이름 오른쪽에 있다(신앙고백은 십자가)
+  const art = stage.locator('img');
+  await expect(art).toHaveAttribute('src', /creed/);
+  await expect.poll(() => art.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
+  const artBox = await art.boundingBox();
+  expect(artBox!.x).toBeGreaterThan(name!.x + name!.width);
+  expect(artBox!.x + artBox!.width).toBeLessThanOrEqual(box!.x + box!.width);
   const read: string[] = [];
   for (let n = 1; n <= 5; n++) {
     await page.keyboard.press('ArrowRight');
     await expect(stage).toHaveAccessibleName(`사도신경 ${n}/5`);
+    await expect(stage).not.toContainText('/ 5');
     const lines = stage.locator('div > div > p');
     for (const line of await lines.all()) {
       // 한 줄이 화면 폭을 넘지 않는다(줄은 꺾지 않는다 — 꺾이면 함께 읽는 호흡이 깨진다). 글의 폭을 잰다
@@ -354,6 +369,8 @@ test('표지에는 올해 주제와 그날 말씀이, 신앙고백 순서에는 
   expect(read).toHaveLength(18);
   await page.keyboard.press('ArrowRight');
   await expect(stage).toHaveAccessibleName(/설교/);
+  await expect(stage).not.toContainText('일어서서'); // 앉아서 듣는 순서
+  await expect(stage.locator('img')).toHaveAttribute('src', /listen/); // 설교는 강대상과 빈 의자
 
   // 순서 목록에서 신앙고백을 누르면 제목 장으로 간다
   await page.mouse.move(640, 300);

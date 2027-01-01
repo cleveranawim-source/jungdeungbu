@@ -10,7 +10,7 @@ import { db } from '../lib/firebase';
 import { buildShow, sectionAt } from '../lib/show';
 import { Icon } from '../ui/icons';
 import { useDeckImages, type SlideImage } from './deckImages';
-import { SlideFace, slideLabel, Stage } from './Stage';
+import { ORDER_ART, SlideFace, slideLabel, Stage } from './Stage';
 import s from './ShowScreen.module.css';
 
 /**
@@ -42,6 +42,8 @@ export function ShowScreen({ date, thisSunday, onSignOut }: {
   const [attempt, setAttempt] = useState(0);
   const deckList = useMemo(() => (data ? [...data.decks].map(([id, d]) => ({ id, pages: d.pages })) : []), [data]);
   const deckIds = useMemo(() => deckList.map((d) => d.id), [deckList]);
+  // 순서 장의 그림은 미리 받아 둔다: 넘겼을 때 그림이 늦게 뜨지 않게
+  useEffect(() => { for (const src of Object.values(ORDER_ART)) new Image().src = src; }, []);
   useEffect(() => {
     let alive = true;
     setFailed([]);

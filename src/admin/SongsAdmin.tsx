@@ -113,7 +113,7 @@ function SongPanel({ deck, images, onChanged, onGone }: {
                 {slides.slides.map((image, n) => (
                   <li key={image.url}>
                     <Stage label={`${n + 1}번째 장`}>
-                      <DeckFace image={image} made={deck.made ?? 'pages'} box={deck.box ?? null} title={deck.title} n={n} pages={slides.slides.length} />
+                      <DeckFace image={image} made={deck.made ?? 'pages'} box={deck.box ?? null} title={deck.title} />
                     </Stage>
                   </li>
                 ))}

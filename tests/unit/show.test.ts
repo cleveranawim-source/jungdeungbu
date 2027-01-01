@@ -1,8 +1,9 @@
 // 예배 화면의 차례(docs/intent/worship-screen.md): 주보의 예배 순서에 찬양 곡과 설교 자료가 끼워져 한 벌이 된다.
 import { expect, test } from 'vitest';
+import { DEFAULT_ORDER } from '../../src/types';
 import { addSong, cleanPlan, clearSermon, dropRow, moveSong, readPlan, removeSong, setSermon, type PlanContent } from '../../src/data/worshipPlans';
 import { byTitle, matchesTitle, sniffImageType, titleFromFileName, uploadKind } from '../../src/lib/deckFiles';
-import { APOSTLES_CREED, buildShow, isCreedRow, markedWord, noticeFit, orphanRows, rowKeys, sectionAt, sermonRowIndex, type DeckInfo, type ShowInput } from '../../src/lib/show';
+import { APOSTLES_CREED, buildShow, isCreedRow, markedWord, noticeFit, orderScene, orphanRows, rowKeys, sectionAt, sermonRowIndex, type DeckInfo, type ShowInput } from '../../src/lib/show';
 
 const song = (title: string, pages: number): DeckInfo => ({ kind: 'song', title, pages, made: 'sheet', box: null });
 const ORDER = [
@@ -219,4 +220,29 @@ test('사도신경: 제목이나 순서 이름이 「사도신경」인 줄 다�
     for (const line of page) expect(line.length).toBeLessThanOrEqual(25);
     expect(page.at(-1)).toMatch(/[,.]$/);
   }
+});
+
+test('순서 장의 그림은 그 순서에 맞는 장면으로 고른다', () => {
+  // 종이 주보의 기본 순서 열두 줄
+  const scenes = DEFAULT_ORDER.map((row) => [row.type, orderScene(row)]);
+  expect(scenes).toEqual([
+    ['경배와 찬양', 'praise'], ['신앙고백', 'creed'], ['영광찬송', 'praise'], ['합심기도', 'pray'], ['기도', 'pray'], ['봉헌', 'offer'],
+    ['성경봉독', 'word'], ['설교', 'listen'], ['찬송', 'praise'], ['축복기도', 'pray'], ['소식나눔', 'news'], ['축하나눔', 'cheer'],
+  ]);
+  // 띄어 써도, 다른 말로 적어도
+  expect(orderScene({ type: '축 도', title: '' })).toBe('pray');
+  expect(orderScene({ type: '주기도문', title: '' })).toBe('pray');
+  expect(orderScene({ type: '헌금', title: '' })).toBe('offer');
+  expect(orderScene({ type: '광고', title: '' })).toBe('news');
+  expect(orderScene({ type: '새 친구 환영', title: '' })).toBe('cheer');
+  // 두 뜻이 겹치면 앞의 뜻: 봉헌기도는 봉헌, 축하 찬양은 축하
+  expect(orderScene({ type: '봉헌기도', title: '' })).toBe('offer');
+  expect(orderScene({ type: '축하 찬양', title: '' })).toBe('cheer');
+  // 이름으로 알 수 없으면 제목을 보고, 그래도 모르면 함께 붙이는 그림
+  expect(orderScene({ type: '특별 순서', title: '찬양' })).toBe('praise');
+  expect(orderScene({ type: '특별 순서', title: '' })).toBe('together');
+  expect(orderScene({ type: '', title: '' })).toBe('together');
+  // 차례에 실린다
+  const { slides } = buildShow(input({ order: [{ type: '기도', title: '', detail: '' }], rows: [] }));
+  expect(slides.find((x) => x.kind === 'row')).toMatchObject({ type: '기도', scene: 'pray' });
 });

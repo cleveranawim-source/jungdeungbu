@@ -5,7 +5,7 @@ import type { Birthday, DeckKind, DeckMade, OrderItem, PlanRow } from '../types'
 export type ShowSlide =
   | { kind: 'cover'; date: string; motto: string; sub: string; verse: string; ref: string; sermon: { title: string; scripture: string } }
   | { kind: 'opening'; text: string; ref: string }
-  | { kind: 'row'; step: number; steps: number; type: string; title: string; detail: string; standing: boolean }
+  | { kind: 'row'; step: number; steps: number; type: string; title: string; detail: string; standing: boolean; scene: OrderScene }
   | { kind: 'creed'; title: string; lines: readonly string[]; n: number; pages: number }
   | { kind: 'deck'; deckId: string; deckKind: DeckKind; title: string; n: number; pages: number; made: DeckMade; box: number[] | null }
   | { kind: 'notice'; title: string; body: string; nth: number; count: number }
@@ -73,6 +73,28 @@ export const APOSTLES_CREED: readonly (readonly string[])[] = [
 export const isCreedRow = (row: Pick<OrderItem, 'type' | 'title'>) =>
   [row.type, row.title].some((text) => text.replace(/\s/g, '') === '사도신경');
 
+/** 순서 장 오른쪽에 놓는 그림. 순서 이름으로 고르고, 이름으로 알 수 없으면 제목을 본다. 어느 쪽도 아니면 「together」(벽에 붙인 그림). 그림에는 사람을 넣지 않는다 */
+export type OrderScene = 'praise' | 'creed' | 'pray' | 'offer' | 'word' | 'listen' | 'news' | 'cheer' | 'together';
+// 위에서부터 먼저 맞는 것을 쓴다: 「봉헌기도」는 봉헌, 「축하 찬양」은 축하, 「말씀 봉독」은 말씀
+const SCENE_WORDS: readonly [OrderScene, RegExp][] = [
+  ['creed', /신앙고백|사도신경/],
+  ['offer', /봉헌|헌금|예물/],
+  ['word', /성경|봉독|말씀/],
+  ['listen', /설교|강론|메시지/],
+  ['cheer', /축하|환영|생일|새친구/],
+  ['news', /소식|광고|알림|안내/],
+  ['pray', /기도|축도/],
+  ['praise', /찬양|찬송|경배|송영|특송/],
+];
+export function orderScene(row: Pick<OrderItem, 'type' | 'title'>): OrderScene {
+  for (const text of [row.type, row.title]) {
+    const plain = text.replace(/\s/g, '');
+    const hit = SCENE_WORDS.find(([, words]) => words.test(plain));
+    if (hit) return hit[0];
+  }
+  return 'together';
+}
+
 const isNews = (type: string) => /소식|광고/.test(type);
 const isCelebration = (type: string) => /축하/.test(type);
 
@@ -103,7 +125,7 @@ export function buildShow(input: ShowInput): { slides: ShowSlide[]; sections: Sh
     const type = row.type.trim();
     const section: ShowSection = { label: type || `순서 ${i + 1}`, at: slides.length, songs: [] };
     sections.push(section);
-    slides.push({ kind: 'row', step: i + 1, steps: input.order.length, type, title: row.title.trim(), detail: row.detail.trim(), standing: row.standing === true });
+    slides.push({ kind: 'row', step: i + 1, steps: input.order.length, type, title: row.title.trim(), detail: row.detail.trim(), standing: row.standing === true, scene: orderScene(row) });
     if (isCreedRow(row)) {
       APOSTLES_CREED.forEach((lines, n) => slides.push({ kind: 'creed', title: '사도신경', lines, n, pages: APOSTLES_CREED.length }));
     }
