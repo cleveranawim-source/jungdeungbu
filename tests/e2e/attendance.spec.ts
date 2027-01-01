@@ -1,6 +1,6 @@
 import { expect, test, type Route } from '@playwright/test';
 import { collection, doc, getDocs, query, setDoc, updateDoc, where } from 'firebase/firestore';
-import { formatMonthDay, nearestSunday, toDateId } from '../../src/lib/dates';
+import { formatMonthDay, nearestSunday, sundaysBetween, toDateId, yearStart } from '../../src/lib/dates';
 import { closeVisitors, expectToast, loginAsEmu, openRoster, openVisitor } from './helpers';
 import { clear, seed } from './seed';
 
@@ -199,6 +199,25 @@ test('학생 상세 주소를 바로 바꾸면 그 학생의 이름과 기록으
   await expect(page.getByRole('heading', { name: '김하늘', exact: true })).toHaveCount(0);
 });
 
+test('출석은 새해 첫 주일부터 새로 센다: 지난해 기록은 올해 횟수와 출석 현황의 기본 기간에 들지 않는다', async ({ page }) => {
+  const firstSunday = sundaysBetween(yearStart(THIS_SUNDAY), THIS_SUNDAY)[0];
+  const lastYear = toDateId(new Date(Number(THIS_SUNDAY.slice(0, 4)) - 1, 11, 31 - new Date(Number(THIS_SUNDAY.slice(0, 4)) - 1, 11, 31).getDay()));
+  await seed(async (db) => {
+    const mark = (date: string) => setDoc(doc(db, 'students', TOKEN_A, 'attendance', date), { date, present: true, by: 'seed', at: new Date() });
+    await mark(lastYear); // 지난해 마지막 주일
+    await mark(THIS_SUNDAY);
+  });
+  await loginAsEmu(page, ADMIN, '관리자');
+  await page.goto(`#/t/class/${TOKEN_A}`);
+  const card = page.getByRole('main').locator('section').filter({ has: page.getByRole('heading', { name: '올해 출석' }) });
+  await expect(card).toContainText('올해 1번 왔어요');
+  await expect(card.getByLabel(`${formatMonthDay(lastYear)} 출석`)).toHaveCount(0);
+
+  await page.getByRole('tab', { name: '관리' }).click();
+  await page.getByRole('link', { name: /^출석 현황/ }).click();
+  await expect(page.getByRole('group', { name: '시작 주일' }).getByRole('status')).toHaveText(`${formatMonthDay(firstSunday)} 주일`);
+});
+
 test('360×740 학생 상세에서 맨 아래 내용과 하단 탭 사이에 여백을 둬요', async ({ page }) => {
   await seed(db => updateDoc(doc(db, 'students', TOKEN_A), { streak: 8, lastPresent: THIS_SUNDAY }));
   await page.setViewportSize({ width: 360, height: 740 });
@@ -207,7 +226,7 @@ test('360×740 학생 상세에서 맨 아래 내용과 하단 탭 사이에 여
   await loginAsEmu(page, ADMIN, '관리자');
   await page.goto(`#/t/class/${TOKEN_A}`);
   const last = page.getByRole('main').locator('section').last();
-  await expect(last).toContainText('이번 학기에');
+  await expect(last).toContainText('올해 ');
   await page.evaluate(() => document.fonts.ready);
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   const bottom = await last.evaluate(el => el.getBoundingClientRect().bottom);

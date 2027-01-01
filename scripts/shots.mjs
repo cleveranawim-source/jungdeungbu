@@ -19,10 +19,10 @@ const SERMON_TITLE = '지금의 자리에서 감사';
 const pad = (n) => String(n).padStart(2, '0');
 const id = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
-/** 앱의 nearestSunday 와 같은 규칙: 토요일은 다음 날, 월~금은 지난 주일, 일요일은 당일. */
+/** 앱의 nearestSunday 와 같은 규칙: 금·토요일은 다가오는 주일, 월~목은 지난 주일, 일요일은 당일. */
 function nearestSunday(now) {
   const day = now.getDay();
-  return addDays(now, day === 6 ? 1 : -day);
+  return addDays(now, day >= 5 ? 7 - day : -day);
 }
 const sunday = nearestSunday(new Date());
 const SUN = id(sunday);

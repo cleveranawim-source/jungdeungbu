@@ -2,6 +2,7 @@ import { doc, getDoc, setDoc, Timestamp } from 'firebase/firestore'
 import { expect, test } from 'vitest'
 import {
   activeAnnouncements,
+  reorderAnnouncements,
   deleteAnnouncement,
   getBulletin,
   getBulletinMembers,
@@ -105,6 +106,30 @@ test('광고: 새로 만들고 고쳐도 createdAt 유지, 유효기간 필터�
 
   await deleteAnnouncement(admin, b)
   expect((await activeAnnouncements(asAnon(env()), '2026-11-15')).map((x) => x.id)).toEqual([a])
+})
+
+test('광고 순서: 관리자가 정한 자리대로 실리고, 고쳐도 자리는 그대로, 새 광고는 맨 위', async () => {
+  const admin = asUser(env(), ADMIN)
+  const ad = (title: string, startDate: string) => ({ title, body: '', startDate, endDate: '2026-12-25', pinned: false })
+  const a = await saveAnnouncement(admin, null, ad('가', '2026-11-01'))
+  const b = await saveAnnouncement(admin, null, ad('나', '2026-11-08'))
+  const c = await saveAnnouncement(admin, null, ad('다', '2026-11-15'))
+  const shown = async () => (await activeAnnouncements(asAnon(env()), '2026-11-15')).map((x) => x.id)
+  expect(await shown()).toEqual([c, b, a]) // 정하기 전: 최근에 시작한 것 먼저
+
+  await reorderAnnouncements(admin, [a, c, b])
+  expect(await shown()).toEqual([a, c, b])
+
+  // 내용을 고쳐도 자리는 남는다
+  await saveAnnouncement(admin, c, ad('다 (고침)', '2026-11-01'))
+  expect(await shown()).toEqual([a, c, b])
+
+  const d = await saveAnnouncement(admin, null, ad('라', '2026-11-15'))
+  expect(await shown()).toEqual([d, a, c, b])
+
+  // 누구나 읽지만 자리는 관리자만 바꾼다
+  await expect(reorderAnnouncements(asAnon(env()), [b, a])).rejects.toThrow()
+  expect(await shown()).toEqual([d, a, c, b])
 })
 
 test('getTemplate: 없으면 DEFAULT_ORDER, 저장하면 그 값', async () => {

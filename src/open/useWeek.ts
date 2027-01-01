@@ -7,7 +7,7 @@ import { db } from '../lib/firebase';
 
 /**
  * 주보 한 부와 그 곁의 자료. date 가 이번 주일이면 네 탭(이번 주·소식·우리 반·안내)이 함께 쓰는 자료이고,
- * 이번 주 주보가 아직 없으면 가장 최근 주보를 먼저 보여 준다(토요일·주일 아침에도 빈 화면이 되지 않게).
+ * 이번 주 주보가 아직 없으면 가장 최근 주보를 먼저 보여 준다(금·토요일·주일 아침에도 빈 화면이 되지 않게).
  * 지난 날짜면 그 날의 주보만 읽는다.
  */
 export function useWeek(date: string, sundayId: string) {
@@ -25,7 +25,7 @@ export function useWeek(date: string, sundayId: string) {
   // 중등부 안내는 따로: 실패해도 주보는 보인다
   const church = useLoader(useCallback(() => getChurchInfo(db), []));
   const loaded = one.data?.date === date ? one.data : undefined;
-  // 이번 주 주보를 기다리는 중이면, 화면을 다시 볼 때마다 올라왔는지 확인한다(토요일에 열어 둔 화면을 주일에 다시 켤 때).
+  // 이번 주 주보를 기다리는 중이면, 화면을 다시 볼 때마다 올라왔는지 확인한다(금·토요일에 열어 둔 화면을 주일에 다시 켤 때).
   const waiting = date === sundayId && loaded !== undefined && (loaded.earlier || !loaded.bulletin);
   const reload = one.reload;
   useEffect(() => {

@@ -5,7 +5,7 @@ import { listAttendanceByDate } from '../data/attendance';
 import { listClasses } from '../data/classes';
 import { listStudents } from '../data/students';
 import { attendanceCsv } from '../lib/csv';
-import { formatMonthDay, semesterStart, sundaysBetween, weeksBetween } from '../lib/dates';
+import { formatMonthDay, sundaysBetween, weeksBetween, yearStart } from '../lib/dates';
 import { db } from '../lib/firebase';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -45,7 +45,7 @@ function download(name: string, text: string) {
 export function StatsAdmin({ thisSunday }: { thisSunday: string }) {
   const { show } = useToast();
   const [from, setFrom] = useState(
-    () => sundaysBetween(semesterStart(thisSunday), thisSunday)[0] ?? thisSunday,
+    () => sundaysBetween(yearStart(thisSunday), thisSunday)[0] ?? thisSunday, // 올해 첫 주일부터
   );
   const [to, setTo] = useState(thisSunday);
   const [showStudents, setShowStudents] = useState(false);

@@ -41,7 +41,7 @@ export function BulletinTab({ thisSunday, sub }: TeacherTabProps) {
   // 중등부 안내도 따로: 실패하면 안내 구역만 빠진다
   const church = useLoader(useCallback(() => getChurchInfo(db), []));
   const loaded = one.data?.date === date ? one.data : undefined;
-  // 이번 주 주보를 기다리는 중이면, 화면을 다시 볼 때마다 올라왔는지 확인한다(토요일에 열어 둔 화면을 주일에 다시 켤 때).
+  // 이번 주 주보를 기다리는 중이면, 화면을 다시 볼 때마다 올라왔는지 확인한다(금·토요일에 열어 둔 화면을 주일에 다시 켤 때).
   const waiting = isThisWeek && loaded !== undefined && (loaded.earlier || !loaded.bulletin);
   const reloadOne = one.reload;
   useEffect(() => {

@@ -19,10 +19,13 @@ export function addDays(d: Date, n: number): Date {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 }
 
-/** 일 → 당일, 토 → 다음 날, 월~금 → 지난 일요일 (로컬 시간, 0시). */
+/**
+ * 「이번 주」 주일. 일 → 당일, 금·토 → 다가오는 주일, 월~목 → 지난 일요일 (로컬 시간, 0시).
+ * 금요일 0시부터 새 주보·새 소식으로 넘어간다(2027-01-01 결정: 토요일에서 금요일로 당김).
+ */
 export function nearestSunday(now: Date): Date {
   const day = now.getDay();
-  const offset = day === 6 ? 1 : -day;
+  const offset = day >= 5 ? 7 - day : -day;
   return addDays(now, offset);
 }
 
@@ -42,11 +45,12 @@ export function isBirthdayWeek(birthday: string, sundayId: string): boolean {
   });
 }
 
-/** 3~8월 → 그 해 03-01, 9~12월 → 그 해 09-01, 1·2월 → 전년도 09-01. */
-export function semesterStart(sundayId: string): string {
-  const [y, m] = sundayId.split('-').map(Number);
-  if (m >= 3 && m <= 8) return `${y}-03-01`;
-  return `${m >= 9 ? y : y - 1}-09-01`;
+/**
+ * 출석을 세는 한 해의 첫날: 그 주일이 든 해의 01-01. 출석은 해마다 새로 센다
+ * (2027-01-01 결정: 학기가 아니라 새해부터 연말까지를 한 묶음으로 본다).
+ */
+export function yearStart(sundayId: string): string {
+  return `${sundayId.slice(0, 4)}-01-01`;
 }
 
 /** "2026-11-08" → "11월 8일" */
@@ -100,7 +104,7 @@ export function homeGreeting(today: Date): string {
   return `다음 주일은 ${formatMonthDay(toDateId(next))}이에요.`;
 }
 
-/** 홈에서 실제로 조회한 주일과 오늘의 관계를 읽어 준다. 토요일에는 내일 자료를 쓴다. */
+/** 홈에서 실제로 조회한 주일과 오늘의 관계를 읽어 준다. 금·토요일에는 다가오는 주일 자료를 쓴다. */
 export function homeSundayLabel(sundayId: string, todayId: string): string {
   const date = formatMonthDay(sundayId);
   if (sundayId < todayId) return `지난 주일 ${date}`;

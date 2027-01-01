@@ -15,7 +15,7 @@ const phone = '010-0000-0000';
 test.beforeEach(clear);
 test.afterEach(closeVisitors);
 
-async function seedPaper() {
+async function seedPaper(gifts?: { tithe?: string[]; thanks?: string[]; weekly?: string[] }) {
   await seedAdmin(admin);
   await seed(async (db) => {
     const batch = writeBatch(db);
@@ -58,6 +58,8 @@ async function seedPaper() {
       ],
       contacts: [{ label: '담당', phone }],
     });
+    // 관리 → 드린 예물에 적어 둔 지난 주일 명단(관리자만 읽는 원본)
+    if (gifts) put('offerings/' + last, { date: last, tithe: [], thanks: [], weekly: [], ...gifts, updatedBy: 'seed', updatedAt: new Date() });
     for (let i = 0; i < 5; i++) {
       put('announcements/n' + i, {
         title: '예배 후 모임 ' + (i + 1), body: '새 학년을 맞아 예배가 끝나면 각 반 선생님과 함께 모여 주세요.',
@@ -68,8 +70,8 @@ async function seedPaper() {
   });
 }
 
-async function editor(page: Page) {
-  await seedPaper();
+async function editor(page: Page, gifts?: Parameters<typeof seedPaper>[0]) {
+  await seedPaper(gifts);
   await loginAsEmu(page, admin, '관리자');
   await page.getByRole('tab', { name: '관리' }).click();
   await page.getByRole('link', { name: /^주보 작성/ }).click();
@@ -87,8 +89,8 @@ function checkPdf(pdf: Buffer) {
   }
 }
 
-test('저장 전 편집본과 예물을 A4 가로 두 쪽에만 넣고, 닫으면 예물을 지운다', async ({ page }) => {
-  await editor(page);
+test('저장 전 편집본과 적어 둔 예물을 A4 가로 두 쪽에만 넣는다: 인쇄 준비에는 적는 칸이 없다', async ({ page }) => {
+  await editor(page, { thanks: ['별하람', '구새봄', '문노을'], weekly: Array.from({ length: 60 }, (_, i) => pupil(i)) });
   await page.getByLabel('호수', { exact: true }).fill('편집 중인 호수');
   const writes: string[] = [];
   page.on('request', (request) => {
@@ -103,13 +105,13 @@ test('저장 전 편집본과 예물을 A4 가로 두 쪽에만 넣고, 닫으�
   const dialog = page.getByRole('dialog', { name: '인쇄 준비' });
   const print = dialog.getByRole('button', { name: '인쇄하기' });
   await expect(print).toBeEnabled();
-  await expect(dialog.getByLabel('예물 날짜')).toHaveValue(last);
+  // 이름은 관리 → 드린 예물에서만 적는다: 여기에는 날짜도 이름 칸도 없고, 적어 둔 것이 그대로 실린다
+  await expect(dialog.getByRole('textbox')).toHaveCount(0);
+  await expect(dialog.getByLabel('예물 날짜')).toHaveCount(0);
+  await expect(dialog.locator('[data-gifts]')).toContainText('이름 63명이 함께 실려요');
   const sheets = dialog.getByRole('region', { name: /^(바깥 장|안쪽 장)/ });
   await expect(sheets).toHaveCount(2);
-  await expect(sheets.last()).not.toContainText('하나님께 드린 예물');
-  await page.evaluate(() => navigator.clipboard.writeText('별하람, 구새봄\n문노을'));
-  await dialog.getByLabel('감사헌금').press('ControlOrMeta+v');
-  await dialog.getByLabel('주일헌금').fill(Array.from({ length: 60 }, (_, i) => pupil(i)).join(', '));
+  await expect(sheets.last()).toContainText('하나님께 드린 예물');
   await expect(sheets.last()).toContainText('별하람, 구새봄, 문노을');
   await expect(dialog.getByRole('alert')).toHaveCount(0);
   const roster = dialog.getByRole('table', { name: '반별명단' });
@@ -145,25 +147,28 @@ test('저장 전 편집본과 예물을 A4 가로 두 쪽에만 넣고, 닫으�
   expect(Math.abs(edges[0] - edges[1])).toBeLessThan(0.1);
   checkPdf(await page.pdf({ preferCSSPageSize: true, printBackground: true }));
   await page.emulateMedia({ media: 'screen' });
-  const saved = () => page.evaluate(() => JSON.stringify([localStorage, sessionStorage]));
-  expect(await saved()).not.toContain('별하람');
+  // 예물 이름은 기기에 남기지 않고, 인쇄 준비는 아무것도 쓰지 않는다
+  expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain('별하람');
   await dialog.getByRole('button', { name: '닫기' }).click();
   await expect(dialog).toHaveCount(0);
-  await open.click();
-  await expect(print).toBeEnabled();
-  for (const label of ['십일조', '감사헌금', '주일헌금']) await expect(dialog.getByLabel(label)).toHaveValue('');
-  expect(await saved()).not.toContain('별하람');
   expect(writes).toEqual([]);
 });
 
-test('명단이 너무 길면 해당 면을 경고하고 인쇄할 수 있다', async ({ page }) => {
+test('적어 둔 예물이 없으면 예물 칸 없이 인쇄하고, 어디서 적는지 알려 준다', async ({ page }) => {
   await editor(page);
   await page.getByRole('button', { name: '인쇄용 PDF 받기' }).click();
-  await page.getByLabel('십일조').fill('구새봄,'.repeat(500));
+  const dialog = page.getByRole('dialog', { name: '인쇄 준비' });
+  await expect(dialog.getByRole('button', { name: '인쇄하기' })).toBeEnabled();
+  await expect(dialog.locator('[data-gifts]')).toContainText('적어 둔 이름이 없어서 예물 칸은 빠져요. 이름은 관리 → 드린 예물에서 적어요.');
+  await expect(dialog.getByRole('textbox')).toHaveCount(0);
+  await expect(dialog.getByRole('region', { name: /^안쪽 장/ })).not.toContainText('하나님께 드린 예물');
+});
+
+test('명단이 너무 길면 해당 면을 경고하고 인쇄할 수 있다', async ({ page }) => {
+  await editor(page, { tithe: Array.from({ length: 500 }, (_, i) => pupil(i % 70) + '가나다라마바사아'[Math.floor(i / 70)]) });
+  await page.getByRole('button', { name: '인쇄용 PDF 받기' }).click();
   await expect(page.getByRole('dialog').getByRole('alert')).toContainText('생일·반별명단 면이 넘쳐요');
   await expect(page.getByRole('button', { name: '인쇄하기' })).toBeEnabled();
-  await page.getByLabel('십일조').fill('');
-  await expect(page.getByRole('dialog').getByRole('alert')).toHaveCount(0);
 });
 
 test('로그인하지 않은 사람과 권한 없는 계정은 주보 인쇄 화면을 열 수 없다', async ({ browser, page }) => {

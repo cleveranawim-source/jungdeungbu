@@ -372,13 +372,13 @@ test('반별 명단을 실은 주보는 누구나 이름을 읽되, 반 문서 I
   expect(html).not.toMatch(/\d[\d,]*\s*원/);
 });
 
-test('주중에는 지난 주일, 토요일에는 다가오는 주일이 「이번 주」가 된다', async ({ page }) => {
+test('주중(월~목)에는 지난 주일, 금요일부터는 다가오는 주일이 「이번 주」가 된다', async ({ page }) => {
   await seed(async db => {
     await setDoc(doc(db, 'invites', email), { name: '한이솔', role: 'admin', classIds: [] });
     await setDoc(doc(db, 'bulletins/2026-12-06'), bulletin('2026-12-06', '함께 짓는 집'));
   });
-  const monday = new Date(2026, 11, 7, 12);
-  const saturday = new Date(2026, 11, 12, 12);
+  const monday = new Date(2026, 11, 10, 23, 50); // 목요일 밤까지는 지난 주일
+  const saturday = new Date(2026, 11, 11, 0, 10); // 금요일 0시부터 다가오는 주일
   for (const role of ['누구나', '관리자']) {
     await page.clock.setFixedTime(monday);
     if (role === '누구나') await page.goto('#/');
@@ -389,10 +389,40 @@ test('주중에는 지난 주일, 토요일에는 다가오는 주일이 「이�
     await expect(page.getByRole('note')).toHaveCount(0);
     await page.clock.setFixedTime(saturday);
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-    // 토요일: 내일 주보가 아직이면 지난 주보를 먼저, 그렇다고 알리며 보여 준다
+    // 금요일: 이번 주 주보가 아직이면 지난 주보를 먼저, 그렇다고 알리며 보여 준다
     await expect(page.getByRole('note')).toContainText('12월 6일 주보');
     await expect(page.getByRole('table', { name: '예배 순서' })).toContainText('함께 짓는 집');
   }
+});
+
+test('미리 게시한 새 주보는 목요일까지 보이지 않고 금요일부터 보인다', async ({ page }) => {
+  await seed(async db => {
+    await setDoc(doc(db, 'bulletins/2026-12-06'), bulletin('2026-12-06', '함께 짓는 집'));
+    await setDoc(doc(db, 'bulletins/2026-12-13'), bulletin('2026-12-13', '새로 올린 말씀'));
+  });
+  const order = page.getByRole('table', { name: '예배 순서' });
+  // 목요일: 첫 화면도, 지난 주보 목록도, 주소를 직접 쳐도 새 주보는 아직이다
+  await page.clock.setFixedTime(new Date(2026, 11, 10, 20));
+  await page.goto('#/');
+  await expect(page.locator('[data-mast]')).toContainText('12월 6일');
+  await expect(order).toContainText('함께 짓는 집');
+  await page.goto('#/guide/archive');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByText('12월 13일 주보')).toHaveCount(0);
+  await page.goto('#/bulletin/2026-12-13');
+  await expect(page.getByText('12월 13일 주보는 아직이에요')).toBeVisible();
+  await expect(page.getByText('새 주보는 그 주 금요일부터 볼 수 있어요.')).toBeVisible();
+  await expect(page.getByText('새로 올린 말씀')).toHaveCount(0);
+  // 금요일: 새 주보가 「이번 주」로, 지난 것은 지난 주보 목록으로
+  await page.clock.setFixedTime(new Date(2026, 11, 11, 7));
+  // 열어 둔 화면도 다시 볼 때 날짜를 새로 센다
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await page.goto('#/');
+  await expect(page.locator('[data-mast]')).toContainText('12월 13일');
+  await expect(order).toContainText('새로 올린 말씀');
+  await expect(page.getByRole('note')).toHaveCount(0);
+  await page.goto('#/guide/archive');
+  await expect(page.getByText('12월 6일 주보')).toBeVisible();
 });
 
 test('다른 탭을 고르면 맨 위에서 시작하고 탭 초점과 뒤로 가기 위치는 유지한다', async ({ page }) => {

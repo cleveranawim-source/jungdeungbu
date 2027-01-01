@@ -11,7 +11,6 @@
 .layerHead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-5); }
 .work { display: grid; gap: var(--space-6); align-items: start; grid-template-columns: minmax(0, 1fr); }
 .controls { display: grid; gap: var(--space-4); min-width: 0; }
-.controls textarea { max-height: 7lh; }
 .hint { color: var(--muted); font-size: var(--text-sm); }
 .warning { font-weight: var(--weight-bold); color: var(--danger); }
 .retry { min-height: var(--touch-min); padding: 0 2px; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }

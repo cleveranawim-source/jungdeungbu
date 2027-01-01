@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { birthdayCalendar, community, lineStarts, offeringNames, servantsTables, servantWidths } from '../../src/print/layout';
+import { birthdayCalendar, community, lineStarts, servantsTables, servantWidths } from '../../src/print/layout';
 
 test('일요일부터 5주·6주를 만들고 같은 날 세 명과 달의 빈칸을 보존한다', () => {
   const names = ['고하늘', '도나비', '안다솜'].map((name) => ({ name, day: 9, grade: '1-2' }));
@@ -68,13 +68,6 @@ test('위 표에 여러 분을 적은 줄은 적은 자리에서 한 줄 전체�
   ]);
   expect(rows[2].cells[0].names).toEqual(['도나비 선생님', '가나비', '안다솜']);
   expect(columns).toEqual([]);
-});
-
-test('예물 이름은 쉼표와 줄바꿈으로 나눈다. 띄어쓰기와 동명이인은 그대로 둔다', () => {
-  expect(offeringNames(' , 고하늘,\r\n 도나비 선생님 \n고하늘,,')).toEqual(['고하늘', '도나비 선생님', '고하늘']);
-  expect(offeringNames(' , \n')).toEqual([]);
-  // 금액은 인쇄물에도 싣지 않는다: 숫자가 든 이름은 뺀다
-  expect(offeringNames('고하늘, 무명 50000원\n도나비 ５만')).toEqual(['고하늘']);
 });
 
 test('직책과 이름은 세 칸의 폭을 넘지 않으며 짧은 직책에 7.3mm를 배정한다', () => {

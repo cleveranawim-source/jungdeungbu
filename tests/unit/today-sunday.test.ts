@@ -1,7 +1,9 @@
 import { expect, test } from 'vitest';
 import { msUntilNextDay, sundayIdAt } from '../../src/app/useTodaySunday';
 
-test('sundayIdAt: 토요일 밤은 다음 날, 월요일 아침은 지난 주일', () => {
+test('sundayIdAt: 금·토요일은 다가오는 주일, 월~목요일은 지난 주일', () => {
+  expect(sundayIdAt(new Date(2026, 10, 19, 23, 59))).toBe('2026-11-15'); // 목요일 밤
+  expect(sundayIdAt(new Date(2026, 10, 20, 0, 0, 1))).toBe('2026-11-22'); // 금요일 0시
   expect(sundayIdAt(new Date(2026, 10, 14, 23, 59))).toBe('2026-11-15');
   expect(sundayIdAt(new Date(2026, 10, 15, 0, 0))).toBe('2026-11-15');
   expect(sundayIdAt(new Date(2026, 10, 16, 7, 30))).toBe('2026-11-15');

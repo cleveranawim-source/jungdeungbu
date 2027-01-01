@@ -35,7 +35,7 @@ test.beforeEach(async () => {
   });
 });
 
-// 화면이 처음 여는 주일: 토요일에는 「이번 주일」이 내일이라 지난주일부터 연다
+// 화면이 처음 여는 주일: 금·토요일에는 「이번 주일」이 아직 오지 않아 지난주일부터 연다
 const OPENS_AT = THIS_SUNDAY > toDateId(new Date()) ? GIFT_SUNDAY : THIS_SUNDAY;
 
 /** 「드린 예물」 화면에서 이번 주 주보에 실릴 주일(지난주일)로 옮긴다 */
@@ -154,14 +154,14 @@ test('적어 둔 이름은 주보를 게시할 때 「우리 반」에 실리고
   await expect(gifts).toContainText(`하나님께 드린 예물${formatMonthDay(GIFT_SUNDAY)}`);
   await expect(gifts.locator('[data-row]:has(h3)')).toHaveText(['십일조문새봄', '감사헌금—', '주일헌금은물결, 라온누리']);
 
-  // 인쇄용 주보: 붙여 넣지 않아도 저장된 이름이 들어와 있다
+  // 인쇄용 주보: 적는 칸 없이 저장된 이름이 그대로 실린다
   await page.getByRole('button', { name: '인쇄용 PDF 받기' }).click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByLabel('예물 날짜')).toHaveValue(GIFT_SUNDAY);
-  await expect(dialog.getByLabel('십일조')).toHaveValue('문새봄');
-  await expect(dialog.getByLabel('감사헌금')).toHaveValue('');
-  await expect(dialog.getByLabel('주일헌금')).toHaveValue('은물결, 라온누리');
-  await expect(dialog.getByText('「드린 예물」에 적어 둔 이름을 가져왔어요.')).toBeVisible();
+  await expect(dialog.locator('[data-gifts]')).toContainText(`「드린 예물」에 적어 둔 ${formatMonthDay(GIFT_SUNDAY)} 주일 이름 3명이 함께 실려요.`);
+  await expect(dialog.getByRole('textbox')).toHaveCount(0);
+  const inner = dialog.getByRole('region', { name: /^안쪽 장/ });
+  await expect(inner).toContainText('문새봄');
+  await expect(inner).toContainText('은물결, 라온누리');
   await page.keyboard.press('Escape');
 
   // 게시한 뒤에 빠진 이름을 더해 저장하면 다시 게시하지 않아도 주보에 실린다

@@ -478,6 +478,52 @@ test('1280 작성 화면은 미리보기가 제 상자 안에서만 내려가고
   }
 });
 
+test('섬기는 분들의 「이름 호칭」은 줄이 바뀌어도 갈리지 않는다: 줄은 사람 사이에서만 바뀐다', async ({ page }) => {
+  await seedFull();
+  const team = ['강가온 선생님', '고아름 선생님', '권라온 선생님', '남한결 선생님', '노새봄 선생님'];
+  await seed((db) => setDoc(doc(db, 'memberInfo', 'main'), {
+    servants: [
+      { role: '담당', names: '고하람 목사', group: 'people' },
+      { role: '리조이스', names: team.join(', '), group: 'people' },
+      { role: '찬양팀장', names: '도다온, 류하람', group: 'teams' },
+    ],
+    contacts: [],
+  }));
+  for (const width of [360, 390, 430]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('#/class');
+    const row = (await storyPage(page, 'servants')).locator('dl > div', { hasText: '리조이스' }).locator('dd');
+    // 글자는 적은 그대로(쉼표로 이어) 읽힌다
+    await expect(row).toHaveText(team.join(', '));
+    const lines = await row.evaluate((dd) => {
+      const range = document.createRange();
+      const out: string[] = [];
+      let last: number | null = null;
+      const walker = document.createTreeWalker(dd, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
+        for (let i = 0; i < node.length; i++) {
+          range.setStart(node, i);
+          range.setEnd(node, i + 1);
+          const box = range.getBoundingClientRect();
+          if (box.width === 0) continue;
+          // 글자마다 상자 높이가 조금씩 다르다: 반 줄 넘게 내려가야 새 줄로 본다
+          const top = box.top;
+          if (last === null || Math.abs(top - last) > 10) { out.push(''); last = top; }
+          out[out.length - 1] += node.data[i];
+        }
+      }
+      return out.map((x) => x.trim());
+    });
+    // 여러 줄로 나뉘되, 줄마다 온전한 「이름 선생님」들로만 이루어진다
+    expect(lines.length).toBeGreaterThan(1);
+    for (const line of lines) {
+      for (const person of line.split(',').map((x) => x.trim()).filter(Boolean)) expect(team).toContain(person);
+    }
+    expect(lines.join(' ').replace(/\s+/g, ' ')).toBe(team.join(', '));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
+});
+
 test('말씀을 읽고 뒤로 가면 이번 주의 읽던 자리로 돌아온다', async ({ page }) => {
   await seedFull();
   await page.setViewportSize({ width: 360, height: 640 });
