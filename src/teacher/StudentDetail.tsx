@@ -4,7 +4,7 @@ import { useLoader } from '../app/useLoader';
 import { listStudentAttendance } from '../data/attendance';
 import { getClass } from '../data/classes';
 import { getStudent } from '../data/students';
-import { formatBirthday, isBirthdayWeek, semesterStart } from '../lib/dates';
+import { formatBirthday, isBirthdayWeek, yearStart } from '../lib/dates';
 import { db } from '../lib/firebase';
 import { activeStreak } from '../lib/streak';
 import { AttendanceCalendar } from '../ui/AttendanceCalendar';
@@ -29,12 +29,12 @@ async function load(token: string) {
   return { student, className: klass?.name ?? null };
 }
 
-/** 출석 → 학생 한 명: 이름·반·생일·연속 출석, 이번 학기 출석 달력. */
+/** 출석 → 학생 한 명: 이름·반·생일·연속 출석, 올해 출석 달력(새해 첫 주일부터). */
 export function StudentDetail({ token, thisSunday }: StudentDetailProps) {
   const one = useLoader(useCallback(() => load(token), [token]));
   // 출석 기록은 따로: 실패해도 이름은 보인다
   const att = useLoader(useCallback(() => listStudentAttendance(db, token), [token]));
-  const from = semesterStart(thisSunday);
+  const from = yearStart(thisSunday);
 
   const back = (
     <div className={s.back}>
@@ -104,7 +104,7 @@ export function StudentDetail({ token, thisSunday }: StudentDetailProps) {
         </dl>
       </Card>
 
-      <Card title="이번 학기 출석" tone="tint">
+      <Card title="올해 출석" tone="tint">
         {att.data === undefined ? (
           att.error ? (
             <LoadError error={att.error} onRetry={att.reload} />
@@ -113,7 +113,7 @@ export function StudentDetail({ token, thisSunday }: StudentDetailProps) {
           )
         ) : (
           <>
-            <p className={s.count}>이번 학기에 {presentCount}번 왔어요</p>
+            <p className={s.count}>올해 {presentCount}번 왔어요</p>
             <AttendanceCalendar records={att.data} from={from} to={thisSunday} />
           </>
         )}

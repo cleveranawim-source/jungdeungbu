@@ -12,8 +12,28 @@ import type { ChurchInfo } from '../types';
 import { useWeek } from './useWeek';
 import s from '../sheet/Sheet.module.css';
 
-/** 지난 주보 한 부: 모든 구역을 한 줄로 이어 보인다. 맨 위 띠가 지난 것임을 알리고 이번 주로 돌아가는 길을 준다. */
-export function PastBulletin({ date, sundayId, church }: { date: string; sundayId: string; church?: ChurchInfo }) {
+interface Props { date: string; sundayId: string; church?: ChurchInfo }
+
+/**
+ * 지난 주보 한 부. 미리 게시해 둔 다음 주 주보는 그 주 금요일(「이번 주」가 넘어가는 날)부터 보인다:
+ * 주소를 직접 쳐도 그 전에는 읽어 오지 않는다(화면의 약속 — 게시된 문서 자체는 규칙상 누구나 읽는다).
+ */
+export function PastBulletin(props: Props) {
+  if (props.date > props.sundayId) {
+    return (
+      <div className={s.page}>
+        <EmptyState icon="bulletin" title={`${formatMonthDay(props.date)} 주보는 아직이에요`}
+          action={<LinkButton href={openHref()} variant="secondary" size="sm">이번 주 보기</LinkButton>}>
+          새 주보는 그 주 금요일부터 볼 수 있어요.
+        </EmptyState>
+      </div>
+    );
+  }
+  return <Past {...props} />;
+}
+
+/** 모든 구역을 한 줄로 이어 보인다. 맨 위 띠가 지난 것임을 알리고 이번 주로 돌아가는 길을 준다. */
+function Past({ date, sundayId, church }: Props) {
   const one = useWeek(date, sundayId);
   const root = useRef<HTMLDivElement>(null);
   useReveal(root, [one.loaded, one.members.bulletin, one.members.info]);

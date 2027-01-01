@@ -40,7 +40,7 @@ export function OfferingsAdmin({ myUid, thisSunday, initialDate }: {
   initialDate?: string | null;
 }) {
   const { show } = useToast();
-  // 토요일에는 「이번 주일」이 내일이다: 아직 드리지 않은 주일은 고르지 못한다.
+  // 금·토요일에는 「이번 주일」이 아직 오지 않았다: 아직 드리지 않은 주일은 고르지 못한다.
   const latest = thisSunday > toDateId(new Date()) ? shiftDateId(thisSunday, -7) : thisSunday;
   const [date, setDate] = useState(initialDate && initialDate <= latest ? initialDate : latest);
   const shownDate = useRef(date);

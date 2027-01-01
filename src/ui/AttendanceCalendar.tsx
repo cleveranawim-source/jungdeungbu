@@ -4,7 +4,7 @@ import s from './AttendanceCalendar.module.css';
 
 export interface AttendanceCalendarProps {
   records: AttendanceDoc[];
-  /** 학기 시작(보통 `semesterStart(이번 주일)`). 이 날 이후 첫 주일부터 */
+  /** 세기 시작하는 날(보통 `yearStart(이번 주일)` = 그 해 1월 1일). 이 날 이후 첫 주일부터 */
   from: string;
   /** 마지막 주일(보통 이번 주일). 이 칸에 "이번 주" 고리 */
   to: string;
