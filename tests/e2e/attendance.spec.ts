@@ -83,9 +83,9 @@ test('관리자가 출석을 찍으면 학생 상세에 보이고, 로그인 없
   await expect(page.getByRole('button', { name: /링크|QR/ })).toHaveCount(0);
   await expect(page.getByText(/링크|QR/)).toHaveCount(0);
 
-  // 로그인 없는 화면(예전 개인 링크로 들어와도): 「나」 탭도, 내 출석도 없다
+  // 로그인 없는 화면(예전 개인 링크로 들어와도): 내 출석은 어디에도 없다
   const { page: visitor } = await openVisitor(browser, `#/s/${TOKEN_A}/me`);
-  await expect(visitor.getByRole('tablist', { name: '메뉴' }).getByRole('tab')).toHaveText(['주보', '기도']);
+  await expect(visitor.getByRole('tablist', { name: '메뉴' }).getByRole('tab')).toHaveText(['이번 주', '소식', '우리 반', '안내']);
   await expect(visitor).toHaveURL(/#\/$/);
   await expect(visitor.getByText(/연속 출석|김하늘/)).toHaveCount(0);
 
@@ -183,51 +183,34 @@ test('저장 중에 다시 누르면 화면은 바로 바뀌고, 마지막 값�
   await expect(page.getByRole('button', { name: /김하늘/ })).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('학생 상세 주소를 바로 바꿔도 앞 학생의 돌 선택과 다시 보기가 이어지지 않아요', async ({ page }) => {
-  await seed(async db => {
-    for (const token of [TOKEN_A, TOKEN_B]) {
-      await updateDoc(doc(db, 'students', token), { streak: 8, lastPresent: THIS_SUNDAY });
-    }
-  });
+test('학생 상세 주소를 바로 바꾸면 그 학생의 이름과 기록으로 바뀌어요', async ({ page }) => {
+  await seed(db => updateDoc(doc(db, 'students', TOKEN_A), { streak: 8, lastPresent: THIS_SUNDAY }));
   await loginAsEmu(page, ADMIN, '관리자');
-  const door = page.getByRole('region', { name: '함께 지어 가는 돌문' });
   const openDetail = async (token: string, name: string) => {
     await page.evaluate(id => { location.hash = `#/t/class/${id}`; }, token);
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
-    await expect(door).toBeVisible();
   };
+  const streak = page.getByRole('main').locator('dl > div').filter({ hasText: '연속 출석' });
 
   await openDetail(TOKEN_A, '김하늘');
-  const hint = door.getByText('돌을 누르면 함께한 날짜가 보여요');
-  await expect(hint).toBeVisible();
-  await door.getByRole('list').getByRole('button').first().click();
-  await expect(hint).toHaveCount(0);
-  await expect(door.locator('button[aria-pressed=true]')).toHaveCount(1);
+  await expect(streak).toContainText('8주');
   await openDetail(TOKEN_B, '이바다');
-  const selected = await door.locator('button[aria-pressed=true]').count();
-
-  await door.getByRole('button', { name: '다시 보기' }).click();
-  await expect(door.getByRole('button', { name: '그만 보기' })).toBeVisible();
-  await openDetail(TOKEN_A, '김하늘');
-  const playing = await door.getByRole('button', { name: '그만 보기' }).isVisible();
-  expect({ selected, playing }).toEqual({ selected: 0, playing: false });
+  await expect(streak).toContainText('0주');
+  await expect(page.getByRole('heading', { name: '김하늘', exact: true })).toHaveCount(0);
 });
 
-test('360×740 학생 상세에서 여덟 주 돌문 기간과 하단 탭 사이에 여백을 둬요', async ({ page }) => {
+test('360×740 학생 상세에서 맨 아래 내용과 하단 탭 사이에 여백을 둬요', async ({ page }) => {
   await seed(db => updateDoc(doc(db, 'students', TOKEN_A), { streak: 8, lastPresent: THIS_SUNDAY }));
   await page.setViewportSize({ width: 360, height: 740 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => localStorage.setItem('jd-theme', 'dark'));
   await loginAsEmu(page, ADMIN, '관리자');
   await page.goto(`#/t/class/${TOKEN_A}`);
-  const period = page.getByRole('region', { name: '함께 지어 가는 돌문' }).getByText(/^연속 출석/);
-  await expect(period).toBeVisible();
+  const last = page.getByRole('main').locator('section').last();
+  await expect(last).toContainText('이번 학기에');
   await page.evaluate(() => document.fonts.ready);
-  const bottom = await period.evaluate(el => {
-    const text = document.createRange();
-    text.selectNodeContents(el);
-    return text.getBoundingClientRect().bottom;
-  });
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  const bottom = await last.evaluate(el => el.getBoundingClientRect().bottom);
   const tabs = await page.getByRole('tablist', { name: '관리자 메뉴' }).boundingBox();
   expect(tabs!.y - bottom).toBeGreaterThanOrEqual(14);
 });

@@ -172,7 +172,7 @@ test('로그인하지 않은 사람과 권한 없는 계정은 주보 인쇄 화
   await page.goto('#/t/admin/bulletin');
   await expect(page.getByRole('heading', { name: '이제 로그인하지 않아도 돼요' })).toBeVisible();
   const { page: student } = await openVisitor(browser, '#/');
-  await expect(student.getByRole('tab', { name: '주보' })).toBeVisible();
+  await expect(student.getByRole('tab', { name: '이번 주' })).toBeVisible();
   for (const p of [page, student]) {
     await expect(p.getByRole('button', { name: '인쇄용 PDF 받기' })).toHaveCount(0);
     expect(await p.evaluate(() => performance.getEntriesByType('resource').some((r) => r.name.includes('/src/print/')))).toBe(false);

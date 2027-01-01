@@ -6,7 +6,7 @@ const TOKEN = 'testStudentToken_00091'; // 출석 화면에 보일 학생
 const EMAIL = 'cross-tab-admin@example.com';
 /** 첫 화면(주보)과 「출석」의 보호된 명단을 재시도 없이 읽는다. */
 async function expectFirstScreen(teacher: Page): Promise<void> {
-  await expect(teacher.getByRole('heading', { level: 1, name: /반가워요/ })).toBeVisible();
+  await expect(teacher.getByText(/반가워요/)).toBeVisible();
   await expect(teacher.getByText('불러오지 못했어요')).toHaveCount(0);
   await teacher.getByRole('tab', { name: '출석' }).click();
   await expect(teacher.getByRole('button', { name: /서로운/ })).toBeVisible();
@@ -22,9 +22,9 @@ test.beforeEach(async () => {
 /** 로그인 없이 보는 탭에서 기도 제목을 보낸다(쓰기가 서버에 닿는지). */
 async function sendPrayer(visitor: Page, text: string): Promise<void> {
   await visitor.goto('#/prayer');
-  await visitor.getByLabel('기도 제목').fill(text);
+  await visitor.getByRole('textbox', { name: '기도 제목' }).fill(text);
   await visitor.getByRole('button', { name: '목사님께 보내기' }).click();
-  await expect(visitor.getByRole('heading', { name: '목사님께 전했어요' })).toBeVisible();
+  await expect(visitor.getByRole('heading', { name: '함께 기도할게요' })).toBeVisible();
 }
 
 test('주보를 보던 탭을 둔 채 다른 탭에서 관리자가 로그인해도 두 탭 모두 그대로 동작한다', async ({ page: visitor, context }) => {
@@ -81,15 +81,18 @@ test('다른 탭에서 관리자가 로그아웃해도 공개 화면 탭이 손�
   // 주보를 한 번 읽어 이 탭의 Firestore(오프라인 캐시)가 열려 있게 한다 — 로그아웃이 지우는 것이 바로 이 캐시다
   await visitor.goto('#/');
   await expect(visitor.getByText('이번 주 주보가 아직 없어요')).toBeVisible();
-  await visitor.getByRole('tab', { name: '기도' }).click();
+  await visitor.getByRole('tab', { name: '안내' }).click();
   const admin = await context.newPage();
   await loginAsEmu(admin, EMAIL, '담당');
   await admin.getByRole('tab', { name: '관리', exact: true }).click();
+  // 공개 화면 탭은 로그인이 사라진 것을 보고 스스로 새로 불러온다(이미 읽어 둔 화면은 그 전에도 보이므로, 불러오기를 기다린다)
+  const reloaded = visitor.waitForEvent('load', { timeout: 15000 });
   await Promise.all([admin.waitForEvent('load'), admin.getByRole('button', { name: '로그아웃' }).click()]);
   await expect(admin.getByRole('button', { name: '에뮬레이터 로그인' })).toBeVisible();
+  await reloaded;
   // 공개 화면 탭은 손대지 않는다: 주보가 열리고(끝없는 "불러오는 중이에요"가 아니라) 기도 제목도 보내진다.
   await expect(async () => {
-    await visitor.getByRole('tab', { name: '주보' }).click();
+    await visitor.getByRole('tab', { name: '이번 주' }).click();
     await expect(visitor.getByText('이번 주 주보가 아직 없어요')).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: 15000 });
   await expect(visitor.getByText('불러오는 중이에요')).toHaveCount(0);

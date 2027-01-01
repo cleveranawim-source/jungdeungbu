@@ -6,7 +6,9 @@ import { getChurchInfo, getMemberInfo, saveInfo } from '../data/info';
 import { db } from '../lib/firebase';
 import { Button } from '../ui/Button';
 import { ChoiceChips } from '../ui/ChoiceChips';
-import { InfoCard } from '../ui/InfoCard';
+import { emptySheet } from '../sheet/model';
+import { Contacts, Etiquette, Motto, Place, Servants, SheetLevel, Teams } from '../sheet/parts';
+import sheet from '../sheet/Sheet.module.css';
 import { Field, TextArea } from '../ui/Field';
 import { LoadError } from '../ui/LoadError';
 import { Loading } from '../ui/Loading';
@@ -165,7 +167,9 @@ export function InfoAdmin({ thisSunday }: { thisSunday: string }) {
             ) : (
               <div>
                 <h2 className={s.previewTitle}>휴대폰에서 보일 안내</h2>
-                <InfoCard info={church} members={members} />
+                <SheetLevel value={3}>
+                  <InfoPreview m={emptySheet(thisSunday, church, members)} />
+                </SheetLevel>
               </div>
             )}
           </div>
@@ -348,6 +352,20 @@ export function InfoAdmin({ thisSunday }: { thisSunday: string }) {
           모든 주보에 반영
         </Button>
       </EditorBar>
+    </div>
+  );
+}
+
+/** 누구나 보는 「안내」 화면에 실리는 모습 그대로(섬기는 분들은 「우리 반」에 실린다). */
+function InfoPreview({ m }: { m: ReturnType<typeof emptySheet> }) {
+  return (
+    <div className={sheet.page} id="church-info">
+      <Motto m={m} />
+      <Place m={m} />
+      <Etiquette m={m} />
+      <Contacts m={m} />
+      <Servants m={m} />
+      <Teams m={m} />
     </div>
   );
 }

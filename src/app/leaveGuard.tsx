@@ -103,17 +103,28 @@ export function useTabNavigate(): (href: string) => void {
 }
 
 /**
- * 긴 화면(주보 한 장·우리 반·말씀 목록) 안의 앱 링크를 누를 때: 지금 높이와 누른 링크를 이 주소의 기록에 남긴다.
+ * 화면 안의 앱 링크(머리와 접힌 머리줄의 돌아가는 길 포함)를 누를 때: 지금 높이와 누른 링크를 이 주소의 기록에 남긴다.
  * 뒤로 돌아오면 자료가 다시 도착한 뒤 App 이 그 높이와 초점으로 맞춘다(브라우저 복원은 빈 화면에서 실패한다).
- * onClickCapture 에 건다.
+ * Shell 의 onClickCapture 에 건다.
  */
+/** 이 주소로 가는 링크들(화면 읽기에서 숨긴 것은 빼고), 문서 순서대로. */
+export function linksTo(href: string): HTMLAnchorElement[] {
+  return Array.from(document.querySelectorAll<HTMLAnchorElement>('a[href]'))
+    .filter((a) => a.getAttribute('href') === href && !a.closest('[aria-hidden="true"]'));
+}
+
 export function rememberScrollOnLink(event: { target: EventTarget | null; button: number; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; altKey: boolean }) {
   if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   const link = (event.target as Element | null)?.closest?.<HTMLAnchorElement>('a[href^="#/"]');
   // 새 창으로 여는 링크와 같은 화면 안에서만 움직이는 링크(구역 이동)는 이 화면을 떠나지 않는다
   if (!link || link.target === '_blank' || link.hash === location.hash) return;
   // 돌아왔을 때 초점도 이 링크로 되돌린다(키보드·화면 읽기 프로그램이 처음부터 다시 훑지 않게).
-  history.replaceState({ ...history.state, tabScrollY: window.scrollY, tabFocus: link.getAttribute('href') }, '');
+  // 같은 곳으로 가는 링크가 여럿이면 몇 번째였는지도 적는다. 접힌 머리줄의 링크(읽기에서 숨김)로는 돌려주지 않는다.
+  const href = link.getAttribute('href') ?? '';
+  const nth = linksTo(href).indexOf(link);
+  history.replaceState({
+    ...history.state, tabScrollY: window.scrollY, ...(nth >= 0 ? { tabFocus: href, tabFocusNth: nth } : {}),
+  }, '');
   // 새 화면은 맨 위에서 시작한다(해시 이동은 높이를 그대로 둔다). 이 링크의 목적지로 갔을 때만, 잠깐만 기다린다.
   const top = () => { if (location.hash === link.hash) window.scrollTo({ top: 0, behavior: 'instant' }); };
   window.addEventListener('hashchange', top, { once: true });

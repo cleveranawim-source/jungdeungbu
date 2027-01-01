@@ -1,92 +1,22 @@
-.signIn {
-  display: flex;
-  flex-direction: column;
-  padding: var(--space-5);
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  gap: var(--space-4);
-}
-.note {
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-.inApp {
-  display: flex;
-  gap: var(--space-3);
-  align-items: flex-start;
-  padding: var(--space-4);
-  border-radius: var(--radius-lg);
-  background: var(--accent-soft);
-  color: var(--ink);
-  font-weight: var(--weight-medium);
-}
-.inApp > svg {
-  flex-shrink: 0;
-  margin-top: 3px;
-  color: var(--accent-text);
-}
-.email {
-  display: block;
-  margin-top: var(--space-2);
-  color: var(--ink);
-  font-weight: var(--weight-bold);
-  font-size: var(--text-md);
-  overflow-wrap: anywhere;
-}
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-.unsynced {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border-radius: var(--radius-lg);
-  background: var(--danger-soft);
-  color: var(--ink);
-}
-.unsyncedText {
-  display: flex;
-  gap: var(--space-3);
-  align-items: flex-start;
-  font-weight: var(--weight-medium);
-}
-.unsyncedText > svg {
-  flex-shrink: 0;
-  margin-top: 3px;
-  color: var(--danger);
-}
+/* 관리자 화면의 틀 */
+.gate { padding: var(--gap) var(--pad) 0; }
+.loginLayout { display: grid; gap: 24px; }
+.loginPage h2 { margin-bottom: 8px; }
+.loginPage p { color: var(--muted); text-wrap: pretty; }
+.loginActions { display: grid; gap: 22px; }
+.signIn { display: grid; gap: 14px; }
+.note { color: var(--muted); font-size: 15px; }
+.inApp { display: flex; gap: 10px; align-items: flex-start; padding: 14px 16px; border-radius: var(--radius-md); background: var(--soft); font-size: 16px; }
+.inApp svg { flex: none; margin-top: 2px; color: var(--accent-text); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.email { display: block; margin-top: 8px; color: var(--ink); font-weight: var(--weight-bold); overflow-wrap: anywhere; }
 
-.loginLayout {
-  display: grid;
-  gap: var(--space-6);
-  align-items: center;
-}
-.loginActions {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-}
-@media (min-width: 900px) {
-  .loginLayout {
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-    gap: var(--space-7);
-  }
-}
-.loginPage { overflow: hidden; border-radius: var(--radius-cover); background: var(--cover-bg); color: var(--cover-ink); }
-.loginPage h2 { padding: var(--space-5); font-size: var(--text-2xl); }
-.loginPage [data-ink] { height: 170px; background: var(--sky); }
-.loginPage p { background: var(--community-bg); color: var(--community-ink); padding: var(--space-4); }
 .fullPage { min-width: 0; }
-.classPage, .workPage { padding-bottom: var(--space-6); }
-.classPage > *, .fullPage > *, .workPage > * { min-width: 0; }
-.classPage :where(section, article) { border-radius: 0; }
-@media (width < 900px) {
-  .classPage, .workPage { padding-inline: clamp(14px,3vw,28px); }
-}
-@media (min-width: 900px) {
-  .footer > button { padding-inline-start: 0; border-inline-start: 0; }
-}
+.classPage { padding: 20px var(--pad) 0; }
+.workPage { min-width: 0; }
+.footer { display: flex; justify-content: center; padding: 18px var(--pad) 0; }
+
+.unsynced { margin: 16px var(--pad) 0; padding: 14px 16px; border-radius: var(--radius-md); background: var(--danger-soft); }
+.unsynced:focus-visible { outline-offset: 2px; }
+.unsyncedText { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 10px; color: var(--danger); font-weight: var(--weight-bold); }
+.unsyncedText svg { flex: none; margin-top: 2px; }

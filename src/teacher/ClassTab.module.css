@@ -1,80 +1,23 @@
-.list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.page { min-width: 0; }
+.controls { display: grid; gap: 16px; }
+.when { margin-top: 16px; }
+/* 지난 주일을 고치는 중: 날짜 줄이 접힌 머리줄 아래에 붙어, 긴 명단을 내려도 어느 주일인지 보인다 */
+.when[data-past] {
+  position: sticky;
+  top: calc(var(--compact-h) + var(--safe-top));
+  z-index: 1;
+  margin-inline: calc(var(--pad) * -1);
+  padding: 8px var(--pad);
+  background: var(--community-bg);
+  color: var(--community-ink);
 }
-.list li + li {
-  border-top: 1px solid var(--line);
-}
-.row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 60px;
-  padding: var(--space-2) 0;
-  color: var(--ink);
-  text-decoration: none;
-  border-radius: var(--radius-sm);
-  padding-block: var(--space-4);
-}
-.row > svg {
-  color: var(--muted);
-}
-.row:active .name {
-  color: var(--accent-text);
-}
-.text {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-}
-.name {
-  font-weight: var(--weight-bold);
-  line-height: var(--leading-tight);
-  font-size: var(--text-lg);
-}
-.meta {
-  margin-top: 2px;
-  color: var(--muted);
-  font-size: var(--text-sm);
-  line-height: var(--leading-tight);
-  font-variant-numeric: tabular-nums;
-}
-.cake {
-  display: grid;
-  color: var(--accent-text);
-}
-.row:hover {
-  background: var(--accent-soft);
-}
-@media (min-width: 900px) {
-  .list {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: var(--space-7);
-  }
-  .list li:nth-child(2) {
-    border-top: 0;
-  }
-}
-.list { counter-reset: member; }
-.list li { counter-increment: member; }
-.row::before { content: counter(member,decimal-leading-zero); display: grid; place-items: center; flex: 0 0 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--community-bg); color: var(--community-ink); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
-
-/* 출석 한 화면: 반·날짜 → 출석 → 학생(접어 둠) */
-.page { display: grid; gap: 14px; padding-block: 4px var(--space-6); min-width: 0; }
-.controls { display: grid; gap: 10px; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
-.students > div { margin-top: 0; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
-.blockHint { margin-top: 8px; color: var(--muted); font-size: var(--text-sm); }
-@media (width < 900px) {
-  /* 지난 주일을 보고 있으면 날짜가 화면 위에 붙어 따라온다(이번 주로 잘못 찍지 않게). */
-  .controls[data-past] { display: contents; }
-  .controls[data-past] > :last-child {
-    position: sticky; top: var(--safe-top); z-index: 1;
-    padding-block: var(--space-1); background: var(--paper); border-bottom: 1px solid var(--line);
-  }
-  :global(#root:has(> [role="status"] > div)) .controls[data-past] > :last-child {
-    top: calc(var(--safe-top) + var(--touch-min));
-  }
-}
+.students { margin-top: 26px; }
+.blockHint { color: var(--muted); }
+.list { margin: 0; padding: 0; list-style: none; }
+.list li + li { border-top: 1px solid var(--line); }
+.row { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 0; color: var(--ink); text-decoration: none; }
+.text { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 10px; }
+.name { font-weight: var(--weight-bold); }
+.meta { color: var(--muted); font-size: 15px; }
+.cake { display: grid; color: var(--accent-text); }
+.row > svg:last-child { flex: none; color: var(--muted); }

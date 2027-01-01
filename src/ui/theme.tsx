@@ -31,11 +31,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.dataset.theme = theme;
-    // 첫 그림을 위해 index.html에서 칠한 바탕을 걷고 CSS의 모눈과 색 토큰을 쓴다.
+    // 첫 그림을 위해 index.html에서 칠한 바탕을 걷고 CSS의 색 토큰을 쓴다.
     root.style.removeProperty('background-color');
     document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]')!.content = theme;
+    // 주소 줄 색은 화면 맨 위의 그림 머리 색(밤에도 밝다)
     document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content =
-      getComputedStyle(root).getPropertyValue('--bg').trim();
+      getComputedStyle(root).getPropertyValue('--cover-bg').trim();
   }, [theme]);
 
   useEffect(() => {

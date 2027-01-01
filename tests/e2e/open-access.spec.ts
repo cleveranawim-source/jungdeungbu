@@ -3,7 +3,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { collection, doc, getDocs, serverTimestamp, setDoc, Timestamp } from 'firebase/firestore';
 import { formatMonthDay, nearestSunday, toDateId } from '../../src/lib/dates';
-import { closeVisitors, expectToast, loginAsEmu, openVisitor, storyPage } from './helpers';
+import { closeVisitors, expectToast, loginAsEmu, openTab, openVisitor, storyPage } from './helpers';
 import { clear, readRaw, seed } from './seed';
 
 const PASTOR = 'pastor@example.com'; // 기도 읽는 사람이 될 관리자
@@ -41,23 +41,23 @@ test.beforeEach(async () => {
 });
 
 async function send(page: Page, text: string, name = ''): Promise<void> {
-  await page.getByLabel('기도 제목').fill(text);
+  await page.getByRole('textbox', { name: '기도 제목' }).fill(text);
   if (name) await page.getByLabel('이름').fill(name);
   await page.getByRole('button', { name: '목사님께 보내기' }).click();
-  await expect(page.getByRole('heading', { name: '목사님께 전했어요' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '함께 기도할게요' })).toBeVisible();
 }
 
 
 /** 관리 → 기도 제목 화면의 한 글 */
 const row = (page: Page, text: string) => page.getByRole('listitem').filter({ hasText: text });
 
-test('처음 온 사람이 주소만 열면 로그인 없이 주보 네 면을 읽는다: 새 친구·생일·섬기는 분·연락처까지', async ({ browser }) => {
+test('처음 온 사람이 주소만 열면 로그인 없이 네 탭을 읽는다: 새 친구·생일·섬기는 분·연락처까지', async ({ browser }) => {
   const { page } = await openVisitor(browser, '');
-  await expect(page.getByRole('tablist', { name: '메뉴' }).getByRole('tab')).toHaveText(['주보', '기도']);
-  await expect(page.getByRole('tab', { name: '주보' })).toHaveAttribute('aria-selected', 'true');
-  await expect(await storyPage(page, 'cover')).toContainText('제 1 호');
+  await expect(page.getByRole('tablist', { name: '메뉴', exact: true }).getByRole('tab')).toHaveText(['이번 주', '소식', '우리 반', '안내']);
+  await expect(page.getByRole('tab', { name: '이번 주' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('[data-mast]')).toContainText('제 1 호');
   await expect(page.getByRole('table', { name: '예배 순서' })).toContainText('함께 걷는 길');
-  await expect((await storyPage(page, 'roster')).getByRole('list', { name: '새 친구' })).toContainText('서다온');
+  await expect((await storyPage(page, 'newfriends')).getByRole('list', { name: '새 친구' })).toContainText('서다온');
   await expect(await storyPage(page, 'birthdays')).toContainText('윤가온');
   // 접어 두지 않는다: 누르지 않아도 이름과 번호가 보인다
   await expect((await storyPage(page, 'servants')).getByText('고하늘')).toBeVisible();
@@ -79,7 +79,8 @@ test('처음 온 사람이 주소만 열면 로그인 없이 주보 네 면을 �
     };
   }));
   expect(storedUsers).toBe(0);
-  // 관리자가 들어가는 길은 주보 맨 아래의 조용한 한 줄
+  // 관리자가 들어가는 길은 「안내」 맨 아래의 조용한 한 줄
+  await openTab(page, '안내');
   await expect(page.getByRole('link', { name: '관리자 로그인' })).toHaveAttribute('href', '#/t');
 });
 
@@ -87,14 +88,15 @@ test('예전 개인 링크는 같은 화면으로 열리고, 토큰은 주소와
   const { page } = await openVisitor(browser, '');
   await expect(page.getByRole('tablist', { name: '메뉴' })).toBeVisible();
   const cases: [string, string, string][] = [
-    [`#/s/${TOKEN}`, '#/', '주보'],
-    [`#/s/${TOKEN}/home`, '#/', '주보'],
-    [`#/s/${TOKEN}/me`, '#/', '주보'],
-    [`#/s/${TOKEN}/prayer`, '#/prayer', '기도'],
-    [`#/s/${TOKEN}/sermon`, '#/sermon', '주보'],
-    [`#/s/${TOKEN}/bulletin/${SUNDAY}`, `#/bulletin/${SUNDAY}`, '주보'],
-    ['#/s/not-a-token', '#/', '주보'],
-    ['#/nowhere', '#/', '주보'],
+    [`#/s/${TOKEN}`, '#/', '이번 주'],
+    [`#/s/${TOKEN}/home`, '#/', '이번 주'],
+    [`#/s/${TOKEN}/me`, '#/', '이번 주'],
+    [`#/s/${TOKEN}/prayer`, '#/prayer', '이번 주'],
+    [`#/s/${TOKEN}/sermon`, '#/sermon', '이번 주'],
+    [`#/s/${TOKEN}/bulletin/${SUNDAY}`, `#/bulletin/${SUNDAY}`, '이번 주'],
+    [`#/s/${TOKEN}/news`, '#/news', '소식'],
+    ['#/s/not-a-token', '#/', '이번 주'],
+    ['#/nowhere', '#/', '이번 주'],
   ];
   for (const [from, to, tab] of cases) {
     await page.evaluate((token) => localStorage.setItem('jdb:lastStudentToken', token), TOKEN);
@@ -108,7 +110,7 @@ test('예전 개인 링크는 같은 화면으로 열리고, 토큰은 주소와
   // 이미 첫 화면을 보던 탭에서 예전 링크로 주소만 바뀌어도(같은 화면이라 다시 그리지 않는다) 토큰은 지워진다
   for (const legacy of [`#/s/${TOKEN}`, `#/s/${TOKEN}/me`, `#/s/${TOKEN}/bulletin/read`]) {
     await page.goto('#/');
-    await expect(page.getByText('어서 와요, 반가워요')).toBeVisible();
+    await expect(page.getByRole('table', { name: '예배 순서' })).toBeVisible();
     await page.evaluate((hash) => { location.hash = hash; }, legacy);
     await expect.poll(() => new URL(page.url()).hash).toBe('#/');
   }
@@ -116,24 +118,39 @@ test('예전 개인 링크는 같은 화면으로 열리고, 토큰은 주소와
   // 개인 화면(「나」)은 없고 이름으로 부르지 않는다
   await page.goto('about:blank');
   await page.goto(`#/s/${TOKEN}`);
-  await expect(page.getByText('어서 와요, 반가워요')).toBeVisible();
-  await expect(page.getByRole('tab', { name: '나' })).toHaveCount(0);
+  await expect(page.getByRole('table', { name: '예배 순서' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: '나', exact: true })).toHaveCount(0);
   await expect(page.getByText(/연속 출석/)).toHaveCount(0);
 });
 
 test('누구나 기도 제목을 보내고, 보낸 글은 화면에 다시 나오지 않는다', async ({ browser }) => {
-  const { page } = await openVisitor(browser, '#/prayer');
-  await expect(page.getByText('여기 적은 글은 목사님만 읽어요', { exact: false })).toBeVisible();
-  const art = page.locator('main [data-ink="prayer"]');
-  await expect(art).toBeVisible();
-  await expect(art.locator('img')).toHaveAttribute('alt', '');
+  // 어느 화면에서나 떠 있는 「기도 제목」 단추로 연다(`#/prayer` 주소로 와도 같은 쓰기 화면이 열린다)
+  const { page } = await openVisitor(browser, '#/news');
+  await page.getByRole('button', { name: '기도 제목' }).click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet).toHaveAccessibleName('기도 제목');
+  // 쓰기 전에 누가 읽는지 먼저 말한다
+  await expect(sheet.getByText('목사님 한 분만 읽어요.')).toBeVisible();
   // 예전의 「우리 반 / 선생님만」 고르기와 반 목록은 없다
-  await expect(page.getByRole('radio')).toHaveCount(0);
-  await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(0);
+  await expect(sheet.getByRole('radio')).toHaveCount(0);
+  await expect(sheet.getByRole('listitem')).toHaveCount(0);
 
   // 빈 글은 보내지 않는다
   await page.getByRole('button', { name: '목사님께 보내기' }).click();
   await expect(page.getByText('기도 제목을 적어 주세요')).toBeVisible();
+
+  // 적다가 닫은 글과 이름은 남지 않는다: 같은 기기에서 다음에 여는 사람에게 보이지 않는다
+  await page.getByRole('textbox', { name: '기도 제목' }).fill('보내지 않고 닫는 글');
+  await page.getByLabel('이름').fill('다온');
+  // 적던 글이 있으면 바깥을 누르거나 Esc 를 눌러도 닫히지 않는다(잘못 눌러 글이 사라지지 않게)
+  await page.mouse.click(5, 5);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('textbox', { name: '기도 제목' })).toHaveValue('보내지 않고 닫는 글');
+  await sheet.getByRole('button', { name: '닫기' }).click();
+  await expect(sheet).toBeHidden();
+  await page.getByRole('button', { name: '기도 제목' }).click();
+  await expect(page.getByRole('textbox', { name: '기도 제목' })).toHaveValue('');
+  await expect(page.getByLabel('이름')).toHaveValue('');
 
   await send(page, '할머니가 빨리 나으시게', '가온');
   await expect(page.getByText('할머니가 빨리 나으시게')).toHaveCount(0);
@@ -161,11 +178,17 @@ test('누구나 기도 제목을 보내고, 보낸 글은 화면에 다시 나�
     return [...hits, ...local];
   }, '할머니가 빨리 나으시게');
   expect(left).toEqual([]);
-  await expect(page.getByText('이 화면에는 다시 나오지 않아요', { exact: false })).toBeVisible();
+  await expect(page.getByText('이 화면에 다시 나오지 않아요', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: '하나 더 보내기' }).click();
-  await expect(page.getByLabel('기도 제목')).toHaveValue('');
+  await expect(page.getByRole('textbox', { name: '기도 제목' })).toHaveValue('');
   await page.getByLabel('이름').fill('');
   await send(page, '이름 없이 보내는 글');
+  // 닫으면 읽던 화면(소식)으로 돌아오고, 다시 열면 처음부터다
+  await sheet.getByRole('button', { name: '닫기' }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole('tab', { name: '소식' })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('button', { name: '기도 제목' }).click();
+  await expect(page.getByRole('textbox', { name: '기도 제목' })).toHaveValue('');
   await page.reload();
   await expect(page.getByText(/할머니가|이름 없이 보내는/)).toHaveCount(0);
 
@@ -179,23 +202,57 @@ test('누구나 기도 제목을 보내고, 보낸 글은 화면에 다시 나�
 
 test('오프라인에서는 기도 제목을 받아 두지 않는다: 알리고, 적은 글은 그대로 둔다', async ({ browser }) => {
   const { page } = await openVisitor(browser, '#/prayer');
-  await page.getByLabel('기도 제목').fill('연결이 끊겼을 때 적은 글');
+  await page.getByRole('textbox', { name: '기도 제목' }).fill('연결이 끊겼을 때 적은 글');
   await page.getByLabel('이름').fill('가온');
   await page.context().setOffline(true);
   await page.getByRole('button', { name: '목사님께 보내기' }).click();
-  await expectToast(page, '아직 보내지 못했어요', 'error');
-  await expect(page.getByRole('heading', { name: '목사님께 전했어요' })).toHaveCount(0);
-  await expect(page.getByLabel('기도 제목')).toHaveValue('연결이 끊겼을 때 적은 글');
+  // 보내지 못했다는 말은 창 안에, 눈에 보이게 나온다(창 밖의 알림 쪽지는 창에 가려 보이지 않는다)
+  const failed = page.getByRole('dialog').getByRole('alert').filter({ hasText: '아직 보내지 못했어요' });
+  await expect(failed).toBeVisible();
+  await expect(failed).toBeInViewport();
+  const box = (await failed.boundingBox())!;
+  expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[role="alert"]') !== null,
+    [box.x + box.width / 2, box.y + box.height / 2])).toBe(true);
+  await expect(page.getByRole('heading', { name: '함께 기도할게요' })).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: '기도 제목' })).toHaveValue('연결이 끊겼을 때 적은 글');
   // 「연결되면 저장돼요」라고 약속하지 않는다(기기에 대기열을 남기지 않으므로)
   await expect(page.getByText(/연결되면 저장돼요/)).toHaveCount(0);
 
   // 다시 이어지면 같은 글을 그대로 보낸다. 보낸 뒤에는 이름 칸도 비운다
   await page.context().setOffline(false);
   await page.getByRole('button', { name: '목사님께 보내기' }).click();
-  await expect(page.getByRole('heading', { name: '목사님께 전했어요' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '함께 기도할게요' })).toBeVisible();
+  // 누른 단추가 사라질 때 초점이 길을 잃지 않는다: 보낸 뒤에는 확인 글, 하나 더 쓸 때는 글 칸
+  await expect(page.getByRole('dialog').getByRole('status')).toBeFocused();
   await page.getByRole('button', { name: '하나 더 보내기' }).click();
   await expect(page.getByLabel('이름')).toHaveValue('');
-  await expect(page.getByLabel('기도 제목')).toHaveValue('');
+  await expect(page.getByRole('textbox', { name: '기도 제목' })).toHaveValue('');
+  await expect(page.getByRole('textbox', { name: '기도 제목' })).toBeFocused();
+});
+
+test('기도 창은 화면이 바뀌면 함께 닫히고, 적던 글은 남지 않는다', async ({ browser }) => {
+  // 단추로 연 뒤 뒤로 가기: 창이 남아 다른 화면 위에 떠 있지 않는다
+  const { page } = await openVisitor(browser, '#/');
+  await page.getByRole('tab', { name: '소식' }).click();
+  await expect(page).toHaveURL(/#\/news$/);
+  await page.getByRole('button', { name: '기도 제목' }).click();
+  await page.getByRole('textbox', { name: '기도 제목' }).fill('뒤로 가기 전에 적은 글');
+  await page.goBack();
+  await expect(page).toHaveURL((url) => url.hash === '#/');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await page.getByRole('button', { name: '기도 제목' }).click();
+  await expect(page.getByRole('textbox', { name: '기도 제목' })).toHaveValue('');
+  await page.getByRole('dialog').getByRole('button', { name: '닫기' }).click();
+
+  // `#/prayer` 주소로 열어 적다가 뒤로 가도 마찬가지다
+  await page.goto('#/prayer');
+  await page.getByRole('textbox', { name: '기도 제목' }).fill('주소로 열어 적은 글');
+  await page.getByLabel('이름').fill('가온');
+  await page.goBack();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await page.getByRole('button', { name: '기도 제목' }).click();
+  await expect(page.getByRole('textbox', { name: '기도 제목' })).toHaveValue('');
+  await expect(page.getByLabel('이름')).toHaveValue('');
 });
 
 test('읽는 사람을 한 번 정하면 그 계정만 기도 제목을 읽고 지운다', async ({ page, browser }) => {
@@ -296,6 +353,6 @@ test('예전에 초대받은 반 선생님은 로그인해도 권한이 없고, 
   }
   // 로그인한 채로 기도 제목은 보낼 수 있다
   await page.getByRole('link', { name: '주보 보기' }).click();
-  await page.getByRole('tab', { name: '기도' }).click();
+  await page.getByRole('button', { name: '기도 제목' }).click();
   await send(page, '로그인한 채 보낸 글');
 });

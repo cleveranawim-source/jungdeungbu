@@ -1,11 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useGuardedLinkClick } from '../app/leaveGuard';
 import { teacherHref } from '../app/router';
 import { useLoader } from '../app/useLoader';
 import { getPrayerReader } from '../data/prayers';
 import { db } from '../lib/firebase';
-import { LinkButton } from '../ui/Button';
-import { InkArt } from '../ui/InkArt';
 import { Icon } from '../ui/icons';
 import { AnnouncementsAdmin } from './AnnouncementsAdmin';
 import { BulletinEditor } from './BulletinEditor';
@@ -32,28 +29,16 @@ export interface AdminTabProps {
   onProfileChanged(): Promise<void>;
 }
 
-/** 관리 탭: 메뉴 목록 → 각 화면. 제목(h1)은 TeacherApp 의 Screen 이 그린다. */
+/** 관리 탭: 메뉴 목록 → 각 화면. 제목(h1)과 「관리 메뉴」로 돌아가는 길은 TeacherApp 의 머리가 그린다. */
 export function AdminTab({ sub, myUid, myName, thisSunday, onProfileChanged }: AdminTabProps) {
   const [bulletinDate, setBulletinDate] = useState(thisSunday);
   // 주보 작성의 「드린 예물 적기」로 넘어갈 때만 그 주보에 실릴 주일을 기억한다. 메뉴로 돌아가면 잊는다.
   const [giftDate, setGiftDate] = useState<string | null>(null);
   const section = findAdminSection(sub);
-  const guardedClick = useGuardedLinkClick();
   useEffect(() => { if (!section) setGiftDate(null); }, [section]);
   if (!section) return <AdminMenu myUid={myUid} />;
   return (
     <div className={section.key === 'bulletin' || section.key === 'info' ? s.wide : s.standard}>
-      <div className={s.back}>
-        <LinkButton
-          href={teacherHref('admin')}
-          variant="ghost"
-          size="sm"
-          icon={<Icon name="back" size={20} />}
-          onClick={guardedClick}
-        >
-          관리 메뉴
-        </LinkButton>
-      </div>
       {section.key === 'bulletin' && (
         <BulletinEditor
           myUid={myUid}
@@ -83,23 +68,20 @@ function AdminMenu({ myUid }: { myUid: string }) {
   const showPrayers = reader.data !== undefined && (reader.data === null || reader.data.uid === myUid);
   return (
     <nav aria-label="관리 메뉴" className={s.menu} aria-busy={reader.data === undefined && !reader.error}>
-      {ADMIN_MENU_GROUPS.map((group, i) => (
-        <section key={group.title} className={`${s.group} ${i === 0 ? s.week : ''}`}>
+      {ADMIN_MENU_GROUPS.map((group) => (
+        <section key={group.title} className={s.group}>
           <header className={s.groupHead}>
-            <div className={s.landmark}><InkArt scene={i === 0 ? 'word' : i === 1 ? 'teacher' : 'news'} /></div>
             <h2>{group.title}</h2>
             <p>{group.description}</p>
           </header>
-          <ul className={s.list}>
+          <ul className={s.jobs}>
             {group.keys
               .filter((key) => key !== 'prayers' || showPrayers)
               .flatMap((key) => ADMIN_SECTIONS.filter((x) => x.key === key))
               .map((x) => (
                 <li key={x.key}>
                   <a className={s.item} href={teacherHref('admin', x.key)}>
-                    <span className={s.mark}>
-                      <Icon name={x.icon} />
-                    </span>
+                    <Icon name={x.icon} />
                     <span className={s.text}>
                       <span className={s.label}>{x.label}</span>
                       <span className={s.desc}>{x.desc}</span>

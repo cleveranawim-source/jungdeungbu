@@ -33,7 +33,7 @@ export default function InfoPaper({ date, church, members, view }: {
       {warning && <p role="alert" className={s.warning}>{warning}</p>}
       <div ref={scroll} className={p.scroll} role="region" aria-label="종이 주보 바깥 장" tabIndex={0}>
         <div ref={preview} className={p.face}>
-          <div className={`${s.sheet} ${p[view.face]}`}>
+          <div className={`${s.sheet} ${p[view.face]}`} data-paper>
             <Outer bulletin={{ date, issue: '' }} info={{ church, members }} />
           </div>
         </div>

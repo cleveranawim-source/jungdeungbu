@@ -67,7 +67,7 @@
 .text {
   margin-top: var(--space-1);
   padding-left: var(--space-3);
-  border-left: 4px solid var(--marker);
+  border-left: 4px solid var(--bubble);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font-size: var(--text-md, 1.0625rem);

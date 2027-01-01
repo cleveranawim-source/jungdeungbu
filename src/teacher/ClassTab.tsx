@@ -1,5 +1,4 @@
 import { useCallback, useState } from 'react';
-import { rememberScrollOnLink } from '../app/leaveGuard';
 import { teacherHref } from '../app/router';
 import { useLoader } from '../app/useLoader';
 import { listStudents } from '../data/students';
@@ -69,9 +68,11 @@ export function ClassTab({ uid, thisSunday, sub }: TeacherTabProps) {
   }
   const klass = classes.data.find((c) => c.id === current)!;
   return (
-    <div className={s.page} onClickCapture={rememberScrollOnLink}>
-      <div className={s.controls} data-past={dateId < thisSunday || undefined}>
+    <div className={s.page}>
+      <div className={s.controls}>
         <ClassPicker classes={classes.data} value={current} onChange={choose} />
+      </div>
+      <div className={s.when} data-past={dateId < thisSunday || undefined}>
         <SundayStepper
           label="출석 날짜"
           value={dateId}
@@ -87,7 +88,6 @@ export function ClassTab({ uid, thisSunday, sub }: TeacherTabProps) {
         classId={current}
         className={klass.name}
         dateId={dateId}
-        thisSunday={thisSunday}
       />
       <div className={s.students}>
         <Disclosure title={`${klass.name} 학생 자세히`} sub="출석 기록과 생일을 봐요" level={2}
@@ -109,7 +109,7 @@ function Roster({
   classId: string;
   className: string;
   thisSunday: string;
-  /** 방금 찍은 출석이 위 출석 칸과 같은 「○주 연속」으로 보이게 한다 */
+  /** 방금 찍은 출석이 이 목록의 「○주 연속」에도 바로 보이게 한다 */
   marks: ReturnType<typeof useAttendanceMarks>;
 }) {
   const students = useLoader(useCallback(() => listStudents(db, classId), [classId]));

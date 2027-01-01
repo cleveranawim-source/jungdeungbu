@@ -1,97 +1,12 @@
-.back {
-  margin: calc(var(--space-2) * -1) 0 0 calc(var(--space-3) * -1);
-}
-
-.me {
-  background: var(--section-soft);
-  color: var(--section-soft-ink);
-  border: 0;
-  padding: var(--space-6);
-}
-.name {
-  font-size: var(--text-xl);
-}
-.facts {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-}
-.facts > div {
-  display: flex;
-  gap: var(--space-4);
-  align-items: baseline;
-  padding: var(--space-2) 0;
-}
-.facts > div + div {
-  border-top: 1px solid var(--line);
-}
-.facts dt {
-  flex-shrink: 0;
-  width: 4.5em;
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-.facts dd {
-  margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  font-weight: var(--weight-medium);
-}
-.num {
-  font-variant-numeric: tabular-nums;
-}
-.cake {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  color: var(--accent-text);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
-}
-.count {
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-
-.layout {
-  display: grid;
-  gap: var(--space-5);
-  align-items: start;
-}
-.me .facts dt,
-.me .count {
-  color: var(--section-soft-ink);
-}
-.me .facts dd,
-.me .num,
-.me .cake {
-  color: var(--section-soft-ink);
-}
-.me .name {
-  font-size: var(--text-2xl);
-}
-/* 짧은 화면에서도 이름과 여덟 주 돌문의 날짜를 한눈에 볼 수 있게 한다. */
-@media (max-height: 760px) and (max-width: 899px) {
-  .me { padding-block: var(--space-2); }
-  .facts > div { padding-block: 3px; }
-}
-@media (min-width: 900px) {
-  .layout {
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-  }
-  .back {
-    grid-column: 1 / -1;
-  }
-  .layout > section:nth-of-type(2) {
-    grid-column: 2;
-    grid-row: 2 / span 2;
-  }
-}
-.layout { gap: 0; }
-.back { margin: 0; }
-@media (min-width: 900px) {
-  .layout { gap: 12px 24px; }
-  .layout > section:nth-of-type(2) { grid-row: auto; grid-column: 2; }
-}
+.layout { display: grid; gap: 18px; }
+.back { margin: -6px 0 2px -10px; }
+.me { display: grid; gap: 12px; }
+.name { font-size: 30px; }
+.facts { margin: 0; }
+.facts > div { display: flex; align-items: baseline; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.facts > div:last-child { border: 0; padding-bottom: 0; }
+.facts dt { flex: none; color: var(--muted); }
+.facts dd { margin-left: auto; text-align: right; }
+.cake { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; color: var(--accent-text); font-size: 15px; font-weight: var(--weight-bold); }
+.num { font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; }
+.count { font-weight: var(--weight-bold); }

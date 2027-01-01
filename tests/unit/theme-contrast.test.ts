@@ -51,26 +51,25 @@ const BODY: [fg: string, bg: string][] = [
   ['--ink', '--card-raised'], ['--muted', '--card-raised'],
   ['--muted', '--section-soft'], ['--muted', '--community-bg'], ['--danger-ink', '--danger'],
   ['--cover-ink', '--cover-bg'], ['--cover-muted', '--cover-bg'],
-  ['--section-ink', '--section-bg'], ['--selected-ink', '--selected-bg'],
-  ['--selected-mark-ink', '--selected-mark'],
-  ['--community-ink', '--community-bg'], ['--section-soft-ink', '--section-soft'],
+  ['--section-ink', '--section-bg'],
+    ['--community-ink', '--community-bg'], ['--section-soft-ink', '--section-soft'],
 ];
-const UI: [fg: string, bg: string][] = [['--accent', '--section-soft'], ['--accent', '--cover-bg'], ['--accent', '--card'], ['--section-soft-ink', '--card'], ['--line-strong', '--card'], ['--line-strong', '--card-raised'], ['--accent-text', '--card'], ['--cover-line', '--cover-bg'], ['--cover-focus', '--cover-bg'], ['--focus', '--card'], ['--focus', '--bg'], ['--line-strong', '--bg'], ['--selected-mark', '--selected-bg']];
+const UI: [fg: string, bg: string][] = [['--accent', '--section-soft'], ['--accent', '--card'], ['--section-soft-ink', '--card'], ['--line-strong', '--card'], ['--line-strong', '--card-raised'], ['--accent-text', '--card'], ['--cover-line', '--cover-bg'], ['--cover-focus', '--cover-bg'], ['--focus', '--card'], ['--focus', '--bg'], ['--line-strong', '--bg']];
 
 // 글자와 조작이 올라가는 밝은 면 전체를 낮과 밤에 함께 검증한다.
-for (const surface of ['--bg','--paper','--card','--card-raised','--section-soft','--community-bg','--accent-soft','--cover-bg','--ok-soft','--danger-soft']) {
+for (const surface of ['--bg','--paper','--card','--card-raised','--section-soft','--community-bg','--accent-soft','--soft','--ok-soft','--danger-soft']) {
   for (const ink of ['--ink', '--muted', '--accent-text']) BODY.push([ink, surface]);
   for (const mark of ['--focus', '--line-strong']) UI.push([mark, surface]);
 }
 BODY.push(['--ok','--bg'],['--danger','--bg'],['--cover-muted','--cover-bg']);
-UI.push(['--cover-line','--community-bg'],['--cover-line','--section-soft'],['--cover-line','--card']);
 
 // 새 부품에 글자·바탕을 함께 선언하면 그 쌍도 자동으로 대비 검증에 들어간다.
 function pairedDeclarations(dir: string): [string, string][] {
   return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) return pairedDeclarations(path);
-    if (!path.endsWith('.module.css')) return [];
+    // 인쇄용 종이는 제 색을 따로 갖는다(아래 시험이 따로 본다)
+    if (!path.endsWith('.module.css') || path.startsWith(join('src', 'print'))) return [];
     const rules = readFileSync(path, 'utf8').matchAll(/\{([^{}]*)\}/g);
     const pairs: [string, string][] = [];
     for (const [, body] of rules) {
@@ -82,9 +81,10 @@ function pairedDeclarations(dir: string): [string, string][] {
   });
 }
 BODY.push(...pairedDeclarations('src'));
-BODY.push(['--ink', '--underline']);
-const artSurfaces = ['--sky', '--mint', '--lemon', '--marker', '--white', '--stamp', '--curl', '--edge'];
-for (const paper of artSurfaces) BODY.push(['--pen', paper]);
+// 그림 머리 위의 글자와 노란 알약(기도 단추·새 친구), 형광펜 위의 글자
+BODY.push(['--cover-accent', '--cover-bg'], ['--bubble-ink', '--bubble'], ['--accent-text', '--mark'], ['--ink', '--mark'],
+  ['--accent-text', '--soft'], ['--ink', '--soft'], ['--muted', '--soft'], ['--bg', '--ink'], ['--bg', '--accent-text']);
+UI.push(['--edge', '--bg'], ['--edge', '--card']);
 
 function failures(mode: 'light' | 'dark', pairs: [string, string][], min: number): string[] {
   const t = readTokens(css, mode);
@@ -102,49 +102,46 @@ test.each(['light', 'dark'] as const)('%s 모드 선·장식 대비 3 이상', (
   expect(failures(mode, UI, 3)).toEqual([]);
 });
 
-test.each(['light', 'dark'] as const)('%s 모드의 고정 그림 종이 위 초점 대비 3 이상', (mode) => {
-  expect(failures(mode, artSurfaces.map(paper => ['--focus-art', paper]), 3)).toEqual([]);
-});
-
 test('햇살 시절 토큰이 지워졌다', () => {
   for (const t of ['--sun', '--sun-halo', '--dur-slow']) expect(css).not.toContain(`${t}:`);
 });
 
-test('하늘 형광펜과 먹색 모눈에도 원화의 종이 색은 유지한다', () => {
+test('하늘: 파란 잉크와 노란 햇빛, 그림 머리는 밤에도 밝다', () => {
   const light = readTokens(css, 'light');
   const dark = readTokens(css, 'dark');
-  expect(light['--bg']).toBe('#F0FAFF');
-  expect(light['--accent']).toBe('#0B4048');
-  expect(light['--sky']).toBe('#76DDFF');
-  expect(light['--marker']).toBe('#F1FF53');
-  expect(dark['--bg']).toBe('#202120');
-  expect(dark['--paper']).toBe('#2B2B29');
-  expect(dark['--sky']).toBe(light['--sky']);
-  expect(dark['--pen']).toBe(light['--pen']);
-  expect(dark['--selected-bg']).not.toBe(dark['--accent']);
+  expect(light['--bg']).toBe('#FBFDFF');
+  expect(light['--ink']).toBe('#10214F');
+  expect(light['--accent']).toBe('#1B45CF');
+  expect(light['--cover-bg']).toBe('#E3EEFF');
+  expect(light['--bubble']).toBe('#FFE45C');
+  expect(dark['--bg']).toBe('#0E1836');
+  // 밤에는 채운 단추가 노랑, 글자 강조는 밝은 파랑
+  expect(dark['--accent']).toBe('#FFE45C');
+  expect(dark['--accent-text']).toBe('#9DB8FF');
+  // 그림이 밝아서 머리 면과 그 위의 글자는 밤에도 그대로
+  for (const token of ['--cover-bg', '--cover-ink', '--cover-accent', '--bubble', '--bubble-ink']) {
+    expect(dark[token], token).toBe(light[token]);
+  }
 });
 
-test('밤의 손글씨는 밝은 형광선 위에 먹색 외곽선을 두어 대비를 유지한다', () => {
-  const art = readFileSync('src/ui/Lettering.tsx', 'utf8');
-  expect(art).toContain('fill="var(--marker)"');
-  expect(art).toContain('stroke="var(--pen)" strokeWidth="var(--letter-outline)"');
-  const dark = readTokens(css, 'dark');
-  expect(dark['--marker']).toBe('#F1FF53');
-  expect(Number(dark['--letter-outline'])).toBeGreaterThan(8);
-  expect(failures('dark', [['--ink', '--pen'], ['--pen', '--marker']], 4.5)).toEqual([]);
-});
-
-test('제목과 본문은 번들 프리텐다드, 제목 굵기는 850·900', () => {
+test('인쇄용 주보의 종이 색은 화면 색과 따로, 승인된 그대로 둔다', () => {
+  const paper = declarations(css.match(/\[data-paper\]\s*\{([\s\S]*?)\}/)?.[1] ?? '');
+  expect(paper['--pen']).toBe('#172529');
+  expect(paper['--sky']).toBe('#76DDFF');
+  expect(paper['--marker']).toBe('#F1FF53');
+  expect(paper['--font-display']).toBe('var(--font-body)');
+  expect(contrast(paper['--pen'], '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
+  expect(readFileSync('src/print/Paper.tsx', 'utf8')).toContain('data-paper');
+  expect(readFileSync('src/print/InfoPaper.tsx', 'utf8')).toContain('data-paper');
   const light = readTokens(css, 'light');
-  expect(light['--font-display']).toBe('var(--font-body)');
+  expect(light['--print-pure']).toBe('#FFFFFF');
+});
+
+test('제목은 SUITE 800, 본문은 번들 프리텐다드', () => {
+  const light = readTokens(css, 'light');
+  expect(light['--font-display']).toBe('"SUITE", var(--font-body)');
   expect(light['--font-body']).toMatch(/^"Pretendard Variable", "Pretendard"/);
-  expect(light['--weight-heading']).toBe('850');
-  expect(light['--weight-display']).toBe('900');
+  expect(light['--weight-heading']).toBe('800');
+  expect(css).toMatch(/@font-face\s*\{[^}]*font-family:\s*"SUITE"[^}]*font-display:\s*swap/);
   expect(css).not.toContain('Jua');
-});
-
-test('밤 주보 열기와 안내 머리는 하늘색 그림과 구분되고 글자가 읽힌다', () => {
-  const night = readTokens(css, 'dark');
-  expect(contrast(hex(night, '--sky'), hex(night, '--pen'))).toBeGreaterThanOrEqual(3);
-  expect(contrast(hex(night, '--white'), hex(night, '--pen'))).toBeGreaterThanOrEqual(4.5);
 });

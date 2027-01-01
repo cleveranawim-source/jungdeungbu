@@ -36,43 +36,54 @@ function rule(path: string, selector: string): string {
   return m[1];
 }
 
-test('주보의 구역 제목(예배 순서·찬양 등)은 프리텐다드', () => {
-  expect(rule('src/ui/BulletinView.module.css', '.title')).toContain('var(--font-display)');
+test('구역 제목과 큰 숫자는 제목 글꼴(SUITE), 본문은 프리텐다드', () => {
+  const base = readFileSync('src/ui/base.css', 'utf8');
+  expect(base).toMatch(/h1,\s*h2\s*\{[^}]*font-family:\s*var\(--font-display\)/);
+  expect(base).toMatch(/body\s*\{[^}]*font-family:\s*var\(--font-body\)/);
+  expect(rule('src/sheet/Sheet.module.css', '.totalBox > strong')).toContain('var(--font-display)');
 });
 
-test('제목 안의 숫자 세기는 프리텐다드(누를 때 폭이 흔들리지 않게)', () => {
-  expect(rule('src/teacher/AttendanceTab.module.css', '.count')).toContain('var(--font-body)');
-});
-
-test('순서표·출석 숫자는 프리텐다드, 중등부 안내 표어는 프리텐다드', () => {
-  expect(rule('src/ui/BulletinView.module.css', '.tally')).toContain('var(--font-body)');
-  expect(rule('src/ui/InfoCard.module.css', '.motto')).toContain('var(--font-display)');
-});
-
-
-test('표지·홈·입구는 장면별 원화를 쓰고 이전 그림·글꼴은 배포하지 않는다', () => {
-  const art = readFileSync('src/ui/InkArt.tsx', 'utf8');
-  expect(art).toContain('aria-hidden="true"');
-  expect(art).toContain('alt=""');
-  expect(art).toContain('srcSet=');
-  expect(art).not.toMatch(/https?:/);
-  for (const scene of ['home','word','cover','news','teacher','prayer','guide','welcome']) {
-    expect(statSync(`src/assets/${scene}-small.webp`).size).toBeLessThan(65000);
-    expect(statSync(`src/assets/${scene}.webp`).size).toBeLessThan(155000);
+test('머리 그림은 넉 장, 꾸밈으로만 쓰고 이전 그림·글꼴은 배포하지 않는다', () => {
+  const mast = readFileSync('src/ui/Mast.tsx', 'utf8');
+  expect(mast).toContain('aria-hidden="true"');
+  expect(mast).toContain('alt=""');
+  expect(mast).toContain('srcSet=');
+  expect(mast).not.toMatch(/https?:/);
+  for (const scene of ['wall', 'hang', 'print', 'walk']) {
+    expect(statSync(`src/assets/art/${scene}-small.webp`).size).toBeLessThan(65000);
+    expect(statSync(`src/assets/art/${scene}.webp`).size).toBeLessThan(155000);
   }
-  expect(readFileSync('src/open/PrayerTab.tsx','utf8')).toContain('<InkArt scene="prayer"');
-  expect(hits(src.filter(p => /\.(css|tsx?)$/.test(p)), /\bAtlas\b|--map-/)).toEqual([]);
-  expect(readFileSync('src/ui/BulletinView.tsx', 'utf8')).toContain('<InkArt scene="cover"');
-  expect(existsSync('src/ui/SundayPath.tsx')).toBe(false);
-  expect(existsSync('src/assets/walking-together')).toBe(false);
+  // 제목 글꼴은 한 굵기만 묶어 싣는다
+  expect(statSync('src/assets/fonts/SUITE-ExtraBold.woff2').size).toBeLessThan(200000);
+  // 2026년의 그림(낙서부·돌문)과 넘겨 보는 주보는 화면에서 내렸다. 인쇄용 주보만 제 그림을 갖고 있다.
+  for (const gone of ['src/ui/InkArt.tsx', 'src/ui/BulletinView.tsx', 'src/ui/AttendanceDoor.tsx', 'src/ui/useFacePager.ts', 'src/assets/cover.webp']) {
+    expect(existsSync(gone), gone).toBe(false);
+  }
+  expect(existsSync('src/print/cover.webp')).toBe(true);
+  expect(hits(src.filter(p => /\.(css|tsx?)$/.test(p) && !p.startsWith('src/print/')), /InkArt|Lettering|ArchMark|--tape-texture/)).toEqual([]);
   expect(readFileSync('package.json', 'utf8')).not.toContain('gowun-batang');
-  expect(hits(src.filter(p => /\.(css|tsx?)$/.test(p)), /Gowun|고운바탕|--gold|--illustration/)).toEqual([]);
+  expect(hits(src.filter(p => /\.(css|tsx?)$/.test(p)), /Gowun|고운바탕|--gold|--illustration|\bAtlas\b|--map-/)).toEqual([]);
 });
 
-test('표지·소식·축하의 글자와 면은 지정한 색 쌍으로 쓴다', () => {
-  expect(rule('src/ui/NewsSection.module.css', '.heading')).toContain('var(--section-ink)');
-  expect(rule('src/ui/NewsSection.module.css', '.heading')).toContain('var(--section-bg)');
-  expect(rule('src/ui/BulletinView.module.css', '.newFriends')).toContain('var(--community-ink)');
+test('화면 전환은 짧고 단순하다: 0.25초 이하, 그림이 화면을 덮지 않는다', () => {
+  const theme = readFileSync('src/ui/theme.css', 'utf8');
+  const base = Number(theme.match(/--dur-base:\s*(\d+)ms/)?.[1]);
+  expect(base).toBeLessThanOrEqual(250);
+  const shell = readFileSync('src/ui/Shell.module.css', 'utf8');
+  expect(rule('src/ui/Shell.module.css', '.screen')).toContain('var(--dur-base)');
+  expect(shell).not.toMatch(/view-transition|clip-path|scale\(/);
+  expect(hits(src.filter(p => /\.tsx?$/.test(p)), /startViewTransition/)).toEqual([]);
+});
+
+test('움직임 줄이기를 켜면 모든 움직임이 멈춘다', () => {
+  const base = readFileSync('src/ui/base.css', 'utf8');
+  expect(base).toMatch(/prefers-reduced-motion: reduce[\s\S]*animation: none !important;[\s\S]*transition: none !important;/);
+  const motion = readFileSync('src/ui/motion.ts', 'utf8');
+  // 스크립트로 거는 움직임은 하나하나 설정을 확인한다
+  for (const name of ['useReveal', 'settleItems', 'stamp', 'nod']) {
+    const body = motion.slice(motion.indexOf(`export function ${name}`));
+    expect(body.slice(0, body.indexOf('\n}\n')), name).toContain('reducedMotion()');
+  }
 });
 
 test('모든 모듈 CSS가 선언된 토큰만 참조한다', () => {

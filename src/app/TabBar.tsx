@@ -1,15 +1,14 @@
 import { useRef, type KeyboardEvent } from 'react';
-import { TabIcon, type TabIconName } from '../ui/TabIcon';
-import { ScreenThemeButton } from '../ui/Screen';
+import { Icon, type IconName } from '../ui/icons';
+import { nod } from '../ui/motion';
 import { useOnline } from './OfflineBar';
 import s from './TabBar.module.css';
 
 export interface TabItem<K extends string = string> {
   key: K;
-  /** 한두 글자 짧은 이름(홈·주보·말씀·기도·나) */
+  /** 짧은 이름(이번 주·소식·우리 반·안내) */
   label: string;
-  /** 선택 상태에 따라 선/채움형으로 보여 줄 아이콘 */
-  icon: TabIconName;
+  icon: IconName;
 }
 
 export interface TabBarProps<K extends string = string> {
@@ -22,10 +21,16 @@ export interface TabBarProps<K extends string = string> {
   reselect?: boolean;
 }
 
-/** 하단 고정 탭 바. 하단 안전 영역을 비우고 각 탭은 최소 44px로 둔다. */
+/** 아래에 붙는 탭. 네 개 이하, 글자와 그림을 함께 보인다. 각 탭은 44px 이상. */
 export function TabBar<K extends string>({ items, current, onChange, label = '메뉴', reselect = false }: TabBarProps<K>) {
   const online = useOnline();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  function choose(key: K, i: number) {
+    onChange(key);
+    // 고른 탭의 그림이 고개를 까딱한다(화면 전환 대신 손에 답하는 움직임)
+    requestAnimationFrame(() => nod(refs.current[i]?.querySelector('svg') ?? null));
+  }
 
   function onKeyDown(e: KeyboardEvent, i: number) {
     const last = items.length - 1;
@@ -37,7 +42,7 @@ export function TabBar<K extends string>({ items, current, onChange, label = '�
     if (next < 0) return;
     e.preventDefault();
     refs.current[next]?.focus();
-    if (items[next].key !== current) onChange(items[next].key);
+    if (items[next].key !== current) choose(items[next].key, next);
   }
 
   return (
@@ -54,16 +59,15 @@ export function TabBar<K extends string>({ items, current, onChange, label = '�
               className={s.tab}
               aria-selected={selected}
               tabIndex={selected ? 0 : -1}
-              onClick={() => { if (!selected || reselect) onChange(it.key); }}
+              onClick={() => { if (!selected || reselect) choose(it.key, i); }}
               onKeyDown={(e) => onKeyDown(e, i)}
             >
-              <span className={s.icon} aria-hidden="true"><TabIcon name={it.icon} selected={selected} /></span>
+              <span className={s.icon} aria-hidden="true"><Icon name={it.icon} size={23} stroke={selected ? 2.35 : 1.9} /></span>
               {it.label}
             </button>
           );
         })}
       </div>
-      <ScreenThemeButton className={s.theme} />
     </nav>
   );
 }

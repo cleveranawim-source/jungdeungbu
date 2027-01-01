@@ -3,14 +3,17 @@
   align-items: center;
   gap: var(--space-3);
   min-height: var(--touch);
+  margin: var(--space-5) 0;
   color: var(--muted);
-  font-size: var(--text-sm);
-  padding: var(--space-5);
-  border-radius: var(--radius-lg);
-  background: var(--card);
+  font-size: 16px;
 }
+/* 붓이 오가듯 좌우로 숨 쉬는 짧은 획 */
 .dot {
-  width: 26px; height: 12px;
-  rotate: -9deg;
-  background: var(--tape-texture);
+  width: 26px;
+  height: 8px;
+  background: var(--accent-text);
+  transform: rotate(-8deg);
+  clip-path: polygon(4% 10%, 100% 0, 94% 90%, 0 100%);
+  animation: wait 1s ease-in-out infinite alternate;
 }
+@keyframes wait { from { opacity: .35; scale: .7 1; } to { opacity: 1; scale: 1 1; } }

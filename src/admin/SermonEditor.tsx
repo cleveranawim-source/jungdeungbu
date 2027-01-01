@@ -127,12 +127,12 @@ export function SermonEditor({ thisSunday }: { thisSunday: string }) {
           exists ? (
             <>
               <StateBadge tone="ok">저장됨</StateBadge>
-              <span>학생 말씀 탭에 보여요</span>
+              <span>말씀 화면에 보여요</span>
             </>
           ) : (
             <>
               <StateBadge tone="new">새 설교</StateBadge>
-              <span>저장하면 학생 말씀 탭에 보여요</span>
+              <span>저장하면 말씀 화면에 보여요</span>
             </>
           )
         }

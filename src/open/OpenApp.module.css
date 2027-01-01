@@ -1,16 +1,21 @@
-/* 주보 맨 아래의 조용한 한 줄: 관리자만 쓰는 길이라 눈에 띄지 않게 둔다 */
-.foot {
+/* 탭 위에 떠 있는 기도 제목 단추: 어느 화면에서든 한 번에 닿는다 */
+.ask {
+  position: relative;
   display: flex;
-  justify-content: center;
-  padding: var(--space-5) var(--space-4) var(--space-6);
-}
-.foot a {
-  display: inline-flex;
   align-items: center;
-  min-height: var(--touch-min);
-  padding-inline: var(--space-3);
-  color: var(--muted);
-  font-size: var(--text-sm);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  gap: 7px;
+  width: max-content;
+  height: 46px;
+  margin: 0 16px 12px auto;
+  padding: 0 17px;
+  /* 종이에 붙인 스티커처럼: 진한 테두리와 딱 떨어지는 아래 그림자 */
+  border: 1.4px solid var(--bubble-ink);
+  border-radius: var(--radius-pill);
+  background: var(--bubble);
+  color: var(--bubble-ink);
+  font-size: 16px;
+  font-weight: var(--weight-bold);
+  box-shadow: 0 2px 0 var(--bubble-ink), var(--shadow-float);
 }
+.issue { font-size: 15px; font-weight: var(--weight-regular); }
+@media (max-height: 640px) { .ask { margin-bottom: 8px; } }

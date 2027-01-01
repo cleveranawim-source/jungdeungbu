@@ -1,38 +1,25 @@
+/* 빈 목록·준비 중·안내: 옅은 면에 그림 하나와 다음에 할 일 */
 .empty {
   display: flex;
   gap: var(--space-4);
   align-items: flex-start;
-  padding: var(--space-6);
-  background: var(--section-soft);
-  color: var(--section-soft-ink);
-  border: 1.5px solid currentColor;
+  margin: var(--space-5) 0;
+  padding: var(--space-5);
   border-radius: var(--radius-lg);
+  background: var(--soft);
 }
 .mark {
   display: grid;
   place-items: center;
+  flex-shrink: 0;
   width: var(--touch);
   height: var(--touch);
-  flex-shrink: 0;
-  rotate: -5deg;
-  box-shadow: 2px 2px var(--pen);
-  background: var(--marker);
-  color: var(--pen);
+  border-radius: 50%;
+  background: var(--bubble);
+  color: var(--bubble-ink);
+  rotate: -6deg;
 }
-.text {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-width: 0;
-}
-.title {
-  font-size: var(--text-lg);
-  text-wrap: balance;
-}
-.body {
-  color: var(--muted);
-  font-size: var(--text-md);
-}
-.action {
-  margin-top: var(--space-3);
-}
+.text { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.title { font-size: var(--text-lg); text-wrap: balance; }
+.body { color: var(--muted); font-size: 16px; text-wrap: pretty; }
+.action { margin-top: var(--space-3); }

@@ -1,62 +1,37 @@
+/* 묶음 상자. 읽는 화면은 상자 없이 선으로 나누고, 상자는 일하는 화면(편집·관리)에서만 쓴다. */
 .card {
-  background: var(--card);
-  border: 1px solid var(--line);
   min-width: 0;
-  border-radius: 0;
-  box-shadow: var(--shadow-card);
   padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--card);
 }
-.accent {
-  background: var(--accent-soft);
-  border-color: transparent;
-  box-shadow: none;
-}
-.quiet {
-  background: transparent;
-  border-style: dashed;
-  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-sm) var(--radius-lg);
-  border-color: var(--line-strong);
-  box-shadow: none;
-}
+.accent { background: var(--accent-soft); border-color: transparent; }
+.quiet { background: transparent; border-style: dashed; border-color: var(--line-strong); }
 
-.title {
-  margin-bottom: var(--space-3);
+.title { display: flex; align-items: center; gap: 8px; margin-bottom: var(--space-3); font-size: 21px; }
+.title::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: .81em;
+  background: var(--accent-text);
+  transform: rotate(10deg);
+  clip-path: polygon(4% 0, 100% 4%, 84% 100%, 10% 95%);
 }
-.body > * + * {
-  margin-top: var(--space-3);
-}
-.work > .title {
-  background-image: var(--highlight); color: var(--ink);
-  width: fit-content; max-width: 100%;
-  padding-inline: 3px;
-  margin-bottom: var(--space-4);
-  font-size: var(--text-lg);
-}
+.body > * + * { margin-top: var(--space-3); }
+.work > .title { margin-bottom: var(--space-4); }
 
 .tint,
 .community,
-.feature {
-  padding: 0;
-  overflow: clip;
-}
+.feature { padding: 0; overflow: clip; }
 .tint > .title,
 .community > .title,
-.feature > .title {
-  padding: var(--space-5);
-  margin: 0;
-}
-.tint > .title {
-  background: var(--section-soft);
-  color: var(--section-soft-ink);
-}
-.community > .title {
-  background: var(--community-bg);
-  color: var(--community-ink);
-}
+.feature > .title { padding: var(--space-4) var(--space-5); margin: 0; }
+.tint > .title { background: var(--section-soft); color: var(--section-soft-ink); }
+.community > .title { background: var(--community-bg); color: var(--community-ink); }
+.feature > .title { background: var(--section-bg); color: var(--section-ink); }
+.feature > .title::before { background: currentColor; }
 .tint > .body,
 .community > .body,
-.feature > .body {
-  padding: var(--space-5);
-}
-
-.feature > .title { background: var(--section-bg); color: var(--section-ink); }
+.feature > .body { padding: var(--space-5); }

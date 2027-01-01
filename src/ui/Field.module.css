@@ -5,11 +5,10 @@
 .control {
   width: 100%;
   min-height: var(--touch);
-  padding: 8px;
-  background: var(--card-raised);
-  border: 0;
-  border-bottom: 1.5px solid var(--line-strong);
-  border-radius: var(--radius-sm);
+  padding: 9px 11px;
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-md);
   font-size: var(--text-md); /* 16px 이상이어야 iOS 가 확대하지 않는다 */
   line-height: 1.4;
   transition: border-color var(--dur-fast) var(--ease-out);

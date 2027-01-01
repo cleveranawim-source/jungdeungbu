@@ -164,7 +164,9 @@ test('학생 이름·생일을 고치면 명단에 바로 보이고, 로그인 �
   // 예전 개인 링크로 들어와도 공통 화면이 열리고, 학생 이름·생일은 어디에도 없다
   const { page: visitor } = await openVisitor(browser, '#/');
   await expect(visitor.getByRole('tablist', { name: '메뉴' })).toBeVisible();
-  await expect(visitor.getByText('어서 와요, 반가워요')).toBeVisible();
+  await expect(visitor.getByRole('tab', { name: '이번 주' })).toHaveAttribute('aria-selected', 'true');
+  await visitor.getByRole('tab', { name: '우리 반' }).click();
+  await expect(visitor.getByText('이번 주 명단이 아직 없어요')).toBeVisible();
   await expect(visitor.getByText(/김하람|김하늘|4월 12일/)).toHaveCount(0);
 });
 

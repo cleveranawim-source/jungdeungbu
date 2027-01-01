@@ -9,7 +9,7 @@ export function Sheet({ title, children }: { title: string; children: ReactNode 
     <>
       <h2 className={s.caption}>{title}</h2>
       <div className={s.frame}>
-        <section className={s.sheet} aria-label={title}>{children}</section>
+        <section className={s.sheet} data-paper aria-label={title}>{children}</section>
       </div>
     </>
   );

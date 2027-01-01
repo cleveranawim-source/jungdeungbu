@@ -14,23 +14,20 @@
   text-decoration: none;
   text-align: center;
   user-select: none;
-  transition:
-    background-color var(--dur-fast) var(--ease-out),
-    border-color var(--dur-fast) var(--ease-out),
-    scale var(--dur-base) cubic-bezier(.18,.9,.3,1.35);
+  /* 눌렀다 놓는 움직임은 base.css 가 모든 단추에 똑같이 준다 */
 }
 
 .btn:disabled { background: var(--section-soft); color: var(--muted); border-color: var(--line); }
 
 .block { display: flex; width: 100%; }
-.lg { min-height: 56px; font-size: var(--text-lg); border-radius: var(--radius-md); }
+.lg { min-height: 56px; font-size: var(--text-lg); }
 .sm { min-height: var(--touch-min); padding: 0 var(--space-4); font-size: var(--text-sm); }
 
 .primary { background: var(--accent); color: var(--accent-ink); }
 .primary:active:not(:disabled) { background: var(--accent-press); }
 
-.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
-.secondary:active:not(:disabled) { background: var(--accent-soft); }
+.secondary { background: var(--soft); color: var(--accent-text); }
+.secondary:active:not(:disabled) { background: var(--line); }
 
 .ghost { background: transparent; color: var(--accent-text); }
 .ghost:active:not(:disabled) { background: var(--accent-soft); }
@@ -40,7 +37,8 @@
 
 @media (hover: hover) {
   .primary:hover:not(:disabled) { background: var(--accent-press); }
-  .secondary:hover:not(:disabled), .ghost:hover:not(:disabled) { background: var(--accent-soft); }
+  .secondary:hover:not(:disabled) { background: var(--line); }
+  .ghost:hover:not(:disabled) { background: var(--accent-soft); }
 }
 
 .spinner {

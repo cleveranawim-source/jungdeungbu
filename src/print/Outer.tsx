@@ -1,8 +1,8 @@
 import type { BulletinContent, ChurchInfo, MemberInfo } from '../types';
-import cover from '../assets/cover.webp';
-import home from '../assets/home.webp';
-import { ArchMark } from '../ui/ArchMark';
-import { Lettering } from '../ui/Lettering';
+import cover from './cover.webp';
+import home from './home.webp';
+import { ArchMark } from './ArchMark';
+import { Lettering } from './Lettering';
 import { CHURCH, SELF_CHECK, servantsTables, WORSHIP_TIME } from './layout';
 import { Heading, Names, Panel, printedDate } from './Paper';
 import s from './PrintBulletin.module.css';

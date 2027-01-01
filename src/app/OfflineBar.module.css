@@ -1,7 +1,7 @@
 .sticky {
   position: sticky;
   top: 0;
-  z-index: var(--z-bar);
+  z-index: calc(var(--z-bar) + 1);
 }
 .bar {
   display: flex;
