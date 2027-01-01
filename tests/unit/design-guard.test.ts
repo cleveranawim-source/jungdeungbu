@@ -53,8 +53,8 @@ test('머리 그림은 넉 장, 꾸밈으로만 쓰고 이전 그림·글꼴은 
     expect(statSync(`src/assets/art/${scene}-small.webp`).size).toBeLessThan(65000);
     expect(statSync(`src/assets/art/${scene}.webp`).size).toBeLessThan(155000);
   }
-  // 예배 화면의 순서 그림 아홉 장: 넘길 때마다 한 장씩 받으므로 가볍게
-  for (const scene of ['praise', 'creed', 'pray', 'offer', 'word', 'listen', 'news', 'cheer', 'together']) {
+  // 예배 화면의 여는 말씀 그림과 순서 그림 아홉 장: 넘길 때마다 한 장씩 받으므로 가볍게
+  for (const scene of ['open', 'praise', 'creed', 'pray', 'offer', 'word', 'listen', 'news', 'cheer', 'together']) {
     expect(statSync(`src/assets/order/${scene}.webp`).size, scene).toBeLessThan(90000);
   }
   // 제목 글꼴은 한 굵기만 묶어 싣는다

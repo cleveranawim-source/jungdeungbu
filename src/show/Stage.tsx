@@ -1,5 +1,4 @@
 import type { CSSProperties, ReactNode } from 'react';
-import print from '../assets/art/print.webp';
 import walk from '../assets/art/walk.webp';
 import wall from '../assets/art/wall.webp';
 import cheer from '../assets/order/cheer.webp';
@@ -7,6 +6,7 @@ import creed from '../assets/order/creed.webp';
 import listen from '../assets/order/listen.webp';
 import news from '../assets/order/news.webp';
 import offer from '../assets/order/offer.webp';
+import open from '../assets/order/open.webp';
 import praise from '../assets/order/praise.webp';
 import pray from '../assets/order/pray.webp';
 import together from '../assets/order/together.webp';
@@ -20,6 +20,15 @@ import type { SlideImage } from './deckImages';
 import s from './Stage.module.css';
 
 /** 순서 장의 그림. 종이 바탕을 흰색으로 맞춰 둔 그림이라 무대 바탕과 곱해 섞는다(Stage.module.css의 .rowArt) */
+/** 여는 말씀 장의 그림 */
+export const OPENING_ART = open;
+
+/** 여는 말씀의 글자 크기: 그림 옆의 좁은 칸에 들어가게 길이에 따라 줄인다. 아주 길면 그림 없이 화면을 다 쓴다 */
+export function openingFit(text: string): 'short' | 'mid' | 'long' | 'longer' | 'full' {
+  const n = text.length;
+  return n <= 60 ? 'short' : n <= 90 ? 'mid' : n <= 130 ? 'long' : n <= 180 ? 'longer' : 'full';
+}
+
 export const ORDER_ART: Record<OrderScene, string> = { praise, creed, pray, offer, word, listen, news, cheer, together };
 
 /**
@@ -149,10 +158,10 @@ export function SlideFace({ slide, image, missed }: { slide: ShowSlide; image?: 
     case 'opening':
       return (
         <div className={s.word}>
-          {/* 짧은 말씀은 오른쪽이 비지 않게 작은 그림을 둔다. 긴 말씀은 글이 자리를 다 쓴다 */}
-          {slide.text.length <= 60 && <img className={s.sideArt} src={print} alt="" draggable={false} />}
+          {/* 오른쪽의 그림: 열린 문(순서 그림과 같은 결, 사람은 넣지 않는다). 아주 긴 말씀은 글이 자리를 다 쓴다 */}
+          {openingFit(slide.text) !== 'full' && <img className={s.rowArt} src={OPENING_ART} alt="" draggable={false} />}
           <p className={s.kicker}>여는 말씀</p>
-          <p className={s.verse} data-long={slide.text.length > 90 || undefined} data-short={slide.text.length <= 60 || undefined}>{slide.text}</p>
+          <p className={s.verse} data-fit={openingFit(slide.text)}>{slide.text}</p>
           {slide.ref && <p className={s.ref}>{slide.ref}</p>}
         </div>
       );
@@ -162,7 +171,7 @@ export function SlideFace({ slide, image, missed }: { slide: ShowSlide; image?: 
           {/* 오른쪽의 그림: 그 순서에 맞는 사물과 자리(기타·펼친 성경·봉헌 바구니…, 사람은 넣지 않는다). 장에 번호는 적지 않는다 */}
           <img className={s.rowArt} src={ORDER_ART[slide.scene]} alt="" draggable={false} />
           {/* 일어서는 순서는 화면 맨 위에서 먼저 알린다 */}
-          {slide.standing && <b className={s.standing}><Icon name="arrowUp" size={20} />일어서서</b>}
+          {slide.standing && <b className={s.standing}>일어서서</b>}
           <p className={s.type}><mark>{slide.type || '예배 순서'}</mark></p>
           {slide.title && <p className={s.rowTitle}>{slide.title}</p>}
           {slide.detail && <p className={s.rowFoot}>{slide.detail}</p>}
