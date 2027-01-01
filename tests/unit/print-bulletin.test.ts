@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { birthdayCalendar, community, lineStarts, servantsTables, servantWidths } from '../../src/print/layout';
+import { birthdayCalendar, community, lineStarts, servantRoleWidth, servantsTables } from '../../src/print/layout';
 
 test('일요일부터 5주·6주를 만들고 같은 날 세 명과 달의 빈칸을 보존한다', () => {
   const names = ['고하늘', '도나비', '안다솜'].map((name) => ({ name, day: 9, grade: '1-2' }));
@@ -70,11 +70,10 @@ test('위 표에 여러 분을 적은 줄은 적은 자리에서 한 줄 전체�
   expect(columns).toEqual([]);
 });
 
-test('직책과 이름은 세 칸의 폭을 넘지 않으며 짧은 직책에 7.3mm를 배정한다', () => {
-  const { role, block } = servantWidths(4.6, 15);
-  expect(role).toBe(7.3);
-  expect(block).toBeCloseTo(22.34);
-  expect(servantWidths(30, 60).block * 3).toBeCloseTo(116.5);
+test('직책 칸은 가장 긴 직책에 맞추되 짧아도 6.2mm, 길어도 한 칸의 45%를 넘지 않는다', () => {
+  expect(servantRoleWidth(4.6)).toBe(6.2);
+  expect(servantRoleWidth(10.6)).toBeCloseTo(10.7); // 「리조이스」만큼: 모든 줄의 이름이 같은 자리에서 시작한다
+  expect(servantRoleWidth(30)).toBeCloseTo((116.5 / 3) * 0.45);
 });
 
 test('가운뎃점까지 딱 맞는 줄을 채우고 새 줄에서 구분자를 빼며 긴 이름은 단독으로 둔다', () => {

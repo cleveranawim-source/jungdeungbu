@@ -339,14 +339,15 @@
   font-weight: 800;
   color: var(--print-muted);
 }
-.coverPeopleWrap { display: flex; flex-direction: column; gap: 3mm; }
+.coverPeopleWrap { display: flex; flex-direction: column; gap: 4.2mm; }
 .peopleSec h2 { font-size: max(6.5pt, 8.7pt - var(--print-reduction, 0pt)); }
 .peopleSec .secHead { margin-bottom: 0; padding-bottom: 0.75mm; }
 .servantsGrid { display: flex; flex-direction: column; width: 116.5mm; }
 .srvRow {
   display: grid;
-  grid-template-columns: repeat(3, var(--print-block, 33.33%));
-  justify-content: space-evenly;
+  /* 세 칸은 왼쪽 끝에서부터 같은 너비: 첫 칸의 직책이 한 줄을 다 쓰는 줄(리조이스 …)의 직책과 같은 자리에서 시작한다 */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 2mm;
   width: 116.5mm;
   padding: 0.9mm 0;
   border-bottom: 0.18mm solid var(--print-rule);
@@ -354,8 +355,10 @@
   line-height: 1.32;
   align-items: start;
 }
-.srvCell { display: grid; grid-template-columns: var(--print-role, 7.3mm) minmax(0, 1fr); min-width: 0; }
-.measuring .srvCell > span { width: max-content; }
+/* 직책 칸(--print-role)은 가장 긴 직책의 폭, 이름과의 사이는 어느 줄이나 같은 간격 */
+.srvCell { display: grid; grid-template-columns: var(--print-role, 7.3mm) minmax(0, 1fr); column-gap: 2.4mm; min-width: 0; }
+.measuring .srvCell > span, .measuring .wideLbl { width: max-content; }
+.measuring .srvWide { grid-template-columns: max-content minmax(0, 1fr); }
 .srvCell .pLbl {
   font-weight: 800;
   color: var(--print-muted);
@@ -365,8 +368,8 @@
 .srvCell .pVal { font-weight: 600; color: var(--pen); word-break: keep-all; }
 .srvWide {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  column-gap: 3mm;
+  grid-template-columns: minmax(var(--print-role, 7.3mm), max-content) minmax(0, 1fr);
+  column-gap: 2.4mm;
   align-items: start;
   width: 116.5mm;
   padding: 0.9mm 0;
@@ -514,9 +517,10 @@
 .rosterSec { flex-shrink: 0; }
 .rosterSec h2 { font-size: 9.8pt; }
 .rosterSec .secHead { margin-bottom: 0.8mm; padding-bottom: 0.6mm; }
-.aRoster col.rc1 { width: 10.4mm; }
+/* 반 칸: 「1-1」·「3학년」 같은 짧은 이름이 한 줄에 들어가는 폭(안쪽 여백 5.7mm 포함) */
+.aRoster col.rc1 { width: 14mm; }
 .aRoster col.rc2 { width: 20.7mm; }
-.aRoster col.rc3 { width: 85.9mm; }
+.aRoster col.rc3 { width: 82.3mm; }
 .aRoster th {
   font-size: max(6.5pt, 6.9pt - var(--print-reduction, 0pt));
   padding: 0.65mm 0;
@@ -528,7 +532,7 @@
 .aRoster th:nth-child(3), .aRoster td.rNames { text-align: left; padding-left: 0; padding-right: 3.0mm; }
 .aRoster td { padding-top: 0.82mm; padding-bottom: 0.82mm; vertical-align: middle; }
 .aRoster .rClass { font-size: max(6.5pt, 7.8pt - var(--print-reduction, 0pt)); }
-.aRoster .classNumber { white-space: nowrap; }
+.aRoster .classNumber, .aRoster .classShort { white-space: nowrap; }
 .aRoster .rTeacher { font-size: max(6.5pt, 6.9pt - var(--print-reduction, 0pt)); word-break: keep-all; letter-spacing: -0.025em; }
 .aRoster .tMain { font-weight: 600; color: var(--pen); }
 .aRoster .tSep { color: var(--print-teacher-dot); font-weight: 400; }
@@ -594,7 +598,8 @@
 .tight .vSpacer, .tight .wiSpacer { min-height: 0.7mm; }
 .tight .topRule, .tight .wiHead, .tight .wHead, .tight .openingVerse { margin-bottom: 1mm; }
 .tight .wiBody, .tight .coverFlow { padding-bottom: 1mm; }
-.tight .coverPeopleWrap { gap: 1mm; }
+/* 좁혀도 앞 구역의 마지막 줄과 다음 제목이 붙어 보이지 않을 만큼은 남긴다 */
+.tight .coverPeopleWrap { gap: 2.8mm; }
 .tight .newsItem { padding-block: 0.6mm; }
 .tight .newsItem:last-child { padding-bottom: 0; }
 

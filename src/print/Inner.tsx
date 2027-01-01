@@ -144,7 +144,7 @@ function Roster({ roster, newFriends }: Pick<Community, 'roster'> & { newFriends
         <tbody>
           {roster.map(({ name, teachers, students }, i) => (
             <tr key={i}>
-              <td className={s.rClass + (/^\d-\d$/.test(name) ? ' ' + s.classNumber : '')}>{name}</td>
+              <td className={s.rClass + (/^\d-\d$/.test(name) ? ' ' + s.classNumber : name.length <= 3 ? ' ' + s.classShort : '')}>{name}</td>
               <td className={s.rTeacher}>
                 <Names items={teachers} styles={teachers.map((_, j) => j ? s.tSub : s.tMain)} separator={s.tSep} />
               </td>
