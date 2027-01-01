@@ -14,6 +14,7 @@ import {
   writeBatch,
   type Firestore,
 } from 'firebase/firestore';
+import { byBulletinOrder } from '../lib/announcements';
 import { hasOfferingNames, pickOfferings } from '../lib/bulletin';
 import { weekContains } from '../lib/dates';
 import { isPermissionDenied } from './errors';
@@ -187,22 +188,19 @@ export async function listSermons(db: Firestore, max = 20): Promise<Sermon[]> {
 
 // ---------- 광고 ----------
 
-const byPinnedThenStart = (a: Announcement, b: Announcement) =>
-  Number(b.pinned) - Number(a.pinned) || (a.startDate < b.startDate ? 1 : a.startDate > b.startDate ? -1 : 0);
-
 /** 전체 광고, 시작일 내림차순. */
 export async function listAnnouncements(db: Firestore): Promise<WithId<Announcement>[]> {
   const snap = await getDocs(query(collection(db, 'announcements'), orderBy('startDate', 'desc')));
   return snap.docs.map((d) => ({ id: d.id, ...(d.data({ serverTimestamps: 'estimate' }) as Announcement) }));
 }
 
-/** dateId(주일)가 [startDate, endDate] 안에 드는 광고. 고정(pinned) 먼저, 그다음 시작일 내림차순. */
+/** dateId(주일)가 [startDate, endDate] 안에 드는 광고, 주보에 실리는 순서대로(byBulletinOrder). */
 export async function activeAnnouncements(db: Firestore, dateId: string): Promise<WithId<Announcement>[]> {
   const snap = await getDocs(query(collection(db, 'announcements'), where('endDate', '>=', dateId)));
   return snap.docs
     .map((d) => ({ id: d.id, ...(d.data({ serverTimestamps: 'estimate' }) as Announcement) }))
     .filter((a) => weekContains(dateId, a.startDate, a.endDate))
-    .sort(byPinnedThenStart);
+    .sort(byBulletinOrder);
 }
 
 /** 관리자. id가 null이면 새로 만들고(createdAt = 서버 시각) 아니면 덮어쓴다(createdAt 유지). id를 돌려준다. */
@@ -217,6 +215,13 @@ export async function saveAnnouncement(
   }
   await setDoc(doc(db, 'announcements', id), a, { merge: true });
   return id;
+}
+
+/** 관리자. ids 순서대로 자리(order = 0, 1, 2 …)를 한 번에 적는다. */
+export async function reorderAnnouncements(db: Firestore, ids: string[]): Promise<void> {
+  const batch = writeBatch(db);
+  ids.forEach((id, i) => batch.update(doc(db, 'announcements', id), { order: i }));
+  await batch.commit();
 }
 
 export async function deleteAnnouncement(db: Firestore, id: string): Promise<void> {

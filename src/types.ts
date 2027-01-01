@@ -70,7 +70,8 @@ export interface MemberInfo {
   contacts: { label: string; phone: string }[];
 }
 export interface Sermon { date: string; title: string; scripture: string; summary: string; body: string; questions: string[] }
-export interface Announcement { title: string; body: string; startDate: string; endDate: string; pinned: boolean; createdAt: Timestamp }
+/** order: 관리 → 광고에서 정한 자리(0부터, 작을수록 먼저). 손대지 않은 광고에는 없다. pinned 는 예전 「맨 위에 고정」 — order 가 없는 광고에만 쓰인다. */
+export interface Announcement { title: string; body: string; startDate: string; endDate: string; pinned: boolean; order?: number; createdAt: Timestamp }
 /** 예전 기도 글(개인 링크 시절의 「우리 반」·「선생님께만」). 새로 쓰지 않는다. */
 export interface Prayer { authorUid: string; studentName: string; text: string; createdAt: Timestamp; classId?: string }
 /** 기도함(prayerInbox): 누구나 쓰고 기도 읽는 사람만 읽는다. 이름은 비어 있을 수 있다. */

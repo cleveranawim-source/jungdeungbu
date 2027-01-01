@@ -218,6 +218,56 @@ test('광고 종료일이 지나면 주보 광고란에 없다', async ({ page, 
   await expect(student.getByText('지난 행사 광고')).toHaveCount(0);
 });
 
+test('광고 순서: 화살표로 옮긴 자리대로 주보에 실리고, 다시 열어도 그대로다', async ({ page, browser }) => {
+  await seed(async (db) => {
+    await setDoc(doc(db, 'bulletins', THIS_SUNDAY), {
+      date: THIS_SUNDAY, order: [{ type: '설교', title: SERMON, detail: '' }], hymns: [], scripture: '',
+      sermonTitle: SERMON, published: true, updatedBy: 'admin', updatedAt: serverTimestamp(),
+    });
+    const next = toDateId(addDays(SUNDAY, 7));
+    const ad = (title: string, weeksAgo: number) => ({
+      title, body: '', startDate: toDateId(addDays(SUNDAY, -7 * weeksAgo)), endDate: next, pinned: false,
+      createdAt: serverTimestamp(),
+    });
+    await setDoc(doc(db, 'announcements', 'ad1'), ad('수련회 신청', 2));
+    await setDoc(doc(db, 'announcements', 'ad2'), ad('찬양 연습', 1));
+    // 다음 주일부터 실릴 「예정」 광고도 미리 자리를 정할 수 있다
+    await setDoc(doc(db, 'announcements', 'ad3'), ad('새 가족 환영', -1));
+  });
+  await loginAsEmu(page, ADMIN, '관리자');
+  await openAdmin(page, '광고');
+
+  const rows = page.getByRole('list', { name: '광고 목록' }).getByRole('listitem');
+  const titles = () => rows.evaluateAll((els) => els.map((el) => el.querySelector('button[aria-expanded]')?.textContent?.match(/수련회 신청|찬양 연습|새 가족 환영/)?.[0]));
+  // 정하기 전: 최근에 시작한 것 먼저
+  await expect.poll(titles).toEqual(['새 가족 환영', '찬양 연습', '수련회 신청']);
+  await expect(page.getByRole('button', { name: /^새 가족 환영/ })).toContainText('예정');
+  // 맨 위는 더 올라가지 않고, 맨 아래는 더 내려가지 않는다
+  await expect(page.getByRole('button', { name: '위로 옮기기: 새 가족 환영' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: '아래로 옮기기: 수련회 신청' })).toBeDisabled();
+
+  // 수련회 신청을 맨 위로(두 번)
+  const up = page.getByRole('button', { name: '위로 옮기기: 수련회 신청' });
+  await up.click();
+  await expect.poll(titles).toEqual(['새 가족 환영', '수련회 신청', '찬양 연습']);
+  await expect(up).toBeFocused(); // 이어서 누를 수 있게 초점이 따라온다
+  await up.click();
+  await expect.poll(titles).toEqual(['수련회 신청', '새 가족 환영', '찬양 연습']);
+  await expect(page.getByRole('status').filter({ hasText: '옮겼어요' })).toHaveText('「수련회 신청」 광고를 1번째로 옮겼어요');
+  // 더 갈 곳이 없어 꺼진 단추 대신 반대쪽 단추가 초점을 받는다
+  await expect(up).toBeDisabled();
+  await expect(page.getByRole('button', { name: '아래로 옮기기: 수련회 신청' })).toBeFocused();
+
+  // 학생이 보는 주보도 같은 순서
+  const { page: student } = await openVisitor(browser, '#/');
+  const news = await storyPage(student, 'news');
+  await expect(news.getByRole('article')).toHaveText([/수련회 신청/, /찬양 연습/]); // 예정 광고는 아직 안 보인다
+
+  // 다시 열어도 그대로
+  await page.reload();
+  await expect.poll(titles).toEqual(['수련회 신청', '새 가족 환영', '찬양 연습']);
+});
+
 test('주보 편집: 저장 안 한 내용은 날짜·메뉴 이동 전에 묻고, 새로고침해도 복구된다', async ({ page }) => {
   await loginAsEmu(page, ADMIN, '관리자');
   await openAdmin(page, '주보 작성');

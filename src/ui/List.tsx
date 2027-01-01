@@ -21,9 +21,11 @@ export interface ListRowProps {
   children?: ReactNode;
   /** 줄(li)의 DOM id — 스크롤해 옮겨 갈 때 */
   id?: string;
+  /** 줄 오른쪽에 따로 서는 단추들(순서 옮기기 …). 펼침 버튼 밖에 놓인다. */
+  actions?: ReactNode;
 }
 
-export function ListRow({ title, meta, aside, open = false, onToggle, children, id }: ListRowProps) {
+export function ListRow({ title, meta, aside, open = false, onToggle, children, id, actions }: ListRowProps) {
   const panelId = useId();
   const head = (
     <>
@@ -35,15 +37,16 @@ export function ListRow({ title, meta, aside, open = false, onToggle, children, 
       {onToggle && <span className={s.chev} aria-hidden="true"><Icon name="chevronDown" size={20} /></span>}
     </>
   );
+  const headEl = onToggle ? (
+    <button type="button" className={s.head} aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={onToggle}>
+      {head}
+    </button>
+  ) : (
+    <div className={s.head}>{head}</div>
+  );
   return (
     <li id={id} className={[s.row, open && s.open].filter(Boolean).join(' ')}>
-      {onToggle ? (
-        <button type="button" className={s.head} aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={onToggle}>
-          {head}
-        </button>
-      ) : (
-        <div className={s.head}>{head}</div>
-      )}
+      {actions ? <div className={s.bar}>{headEl}<div className={s.actions}>{actions}</div></div> : headEl}
       {open && children && <div className={s.panel} id={panelId}>{children}</div>}
     </li>
   );
