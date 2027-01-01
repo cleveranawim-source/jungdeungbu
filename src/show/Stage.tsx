@@ -2,13 +2,25 @@ import type { CSSProperties, ReactNode } from 'react';
 import print from '../assets/art/print.webp';
 import walk from '../assets/art/walk.webp';
 import wall from '../assets/art/wall.webp';
+import cheer from '../assets/order/cheer.webp';
+import creed from '../assets/order/creed.webp';
+import listen from '../assets/order/listen.webp';
+import news from '../assets/order/news.webp';
+import offer from '../assets/order/offer.webp';
+import praise from '../assets/order/praise.webp';
+import pray from '../assets/order/pray.webp';
+import together from '../assets/order/together.webp';
+import word from '../assets/order/word.webp';
 import { BULLETIN_BRAND } from '../app/brand';
 import { formatBirthday, formatMonthDay } from '../lib/dates';
-import { markedWord, noticeFit, type ShowSlide } from '../lib/show';
+import { markedWord, noticeFit, type OrderScene, type ShowSlide } from '../lib/show';
 import type { DeckMade } from '../types';
 import { Icon } from '../ui/icons';
 import type { SlideImage } from './deckImages';
 import s from './Stage.module.css';
+
+/** 순서 장의 그림. 종이 바탕을 흰색으로 맞춰 둔 그림이라 무대 바탕과 곱해 섞는다(Stage.module.css의 .rowArt) */
+export const ORDER_ART: Record<OrderScene, string> = { praise, creed, pray, offer, word, listen, news, cheer, together };
 
 /**
  * 예배실에 띄우는 무대. 안의 모든 크기는 무대 크기에 비례한다(cq 단위) —
@@ -25,24 +37,20 @@ export function Stage({ children, label, dim }: { children: ReactNode; label?: s
 const PAD = 0.012;
 
 /** 곡·설교 자료의 한 장 */
-export function DeckFace({ image, missed, made, box, title, n, pages }: {
+export function DeckFace({ image, missed, made, box, title }: {
   image: SlideImage | null;
   /** 받다가 실패했다(조작 줄의 「다시 받기」로 다시 받는다) */
   missed?: boolean;
   made: DeckMade;
   box: number[] | null;
   title: string;
-  n: number;
-  pages: number;
 }) {
-  const count = pages > 1 && <span className={s.count}>{n + 1} / {pages}</span>;
   if (!image) return <div className={s.wait}>{missed ? '이 화면을 받지 못했어요' : '화면을 받는 중이에요'}</div>;
   // 올린 모습 그대로: 가운데에 맞춰 보인다
   if (image.mode === 'plain') {
     return (
       <div className={s.plain}>
         <img src={image.url} alt="" draggable={false} />
-        {count}
       </div>
     );
   }
@@ -52,7 +60,6 @@ export function DeckFace({ image, missed, made, box, title, n, pages }: {
       <div className={s.song}>
         <p className={s.songTitle}><Icon name="music" size={24} /><span>{title}</span></p>
         <div className={s.songBody}><img className={s.ink} src={image.url} alt="" draggable={false} /></div>
-        {count}
       </div>
     );
   }
@@ -71,7 +78,6 @@ export function DeckFace({ image, missed, made, box, title, n, pages }: {
         <img className={s.ink} src={image.url} alt="" draggable={false}
           style={{ width: `${100 / bw}%`, height: `${100 / bh}%`, left: `${(-x0 / bw) * 100}%`, top: `${(-y0 / bh) * 100}%` }} />
       </div>
-      {count}
     </div>
   );
 }
@@ -130,13 +136,13 @@ const lines = (text: string) => text.split('\n').map((line) => line.trim()).filt
 export function SlideFace({ slide, image, missed }: { slide: ShowSlide; image?: SlideImage | null; missed?: boolean }) {
   switch (slide.kind) {
     case 'deck':
-      return <DeckFace image={image ?? null} missed={missed} made={slide.made} box={slide.box} title={slide.title} n={slide.n} pages={slide.pages} />;
+      return <DeckFace image={image ?? null} missed={missed} made={slide.made} box={slide.box} title={slide.title} />;
     case 'cover':
       return <CoverFace slide={slide} />;
     case 'creed':
       return (
         <div className={s.creed}>
-          <p className={s.kicker}>{slide.title} <span>{slide.n + 1} / {slide.pages}</span></p>
+          <p className={s.kicker}>{slide.title}</p>
           <div className={s.creedLines}>{slide.lines.map((line) => <p key={line}>{line}</p>)}</div>
         </div>
       );
@@ -153,21 +159,19 @@ export function SlideFace({ slide, image, missed }: { slide: ShowSlide; image?: 
     case 'row':
       return (
         <div className={s.row}>
-          {/* 오른쪽의 큰 번호: 글만 있는 장이 왼쪽으로 쏠려 보이지 않게 */}
-          <span className={s.bigStep} data-wide={slide.step > 9 || undefined} aria-hidden="true">{slide.step}</span>
-          <p className={s.step}><b>{slide.step}</b><span>/ {slide.steps}</span></p>
+          {/* 오른쪽의 그림: 그 순서에 맞는 사물과 자리(기타·펼친 성경·봉헌 바구니…, 사람은 넣지 않는다). 장에 번호는 적지 않는다 */}
+          <img className={s.rowArt} src={ORDER_ART[slide.scene]} alt="" draggable={false} />
+          {/* 일어서는 순서는 화면 맨 위에서 먼저 알린다 */}
+          {slide.standing && <b className={s.standing}><Icon name="arrowUp" size={20} />일어서서</b>}
           <p className={s.type}><mark>{slide.type || '예배 순서'}</mark></p>
           {slide.title && <p className={s.rowTitle}>{slide.title}</p>}
-          <p className={s.rowFoot}>
-            {slide.detail && <span>{slide.detail}</span>}
-            {slide.standing && <b className={s.standing}><Icon name="arrowUp" size={20} />일어서서</b>}
-          </p>
+          {slide.detail && <p className={s.rowFoot}>{slide.detail}</p>}
         </div>
       );
     case 'notice':
       return (
         <div className={s.notice}>
-          <p className={s.kicker}>알려드려요 {slide.count > 1 && <span>{slide.nth} / {slide.count}</span>}</p>
+          <p className={s.kicker}>알려드려요</p>
           <p className={s.noticeTitle}>{slide.title}</p>
           {slide.body && (
             <div className={s.noticeBody} data-fit={noticeFit(slide.body)}>

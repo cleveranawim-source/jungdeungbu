@@ -9,7 +9,6 @@
 .stage mark { color: inherit; background: linear-gradient(transparent 58%, var(--bubble) 58%, var(--bubble) 94%, transparent 94%); padding: 0 .12em; margin: 0 -.12em; }
 
 .wait { position: absolute; inset: 0; display: grid; place-items: center; color: var(--cover-muted); font-size: 4cqh; font-weight: 700; }
-.count { position: absolute; right: 2.2cqw; bottom: 2cqh; font-size: 2.3cqh; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--cover-line); }
 
 /* 검은 잉크에 흰 외곽선: 어떤 배경 위에서도 가락과 가사가 또렷하다 */
 .ink {
@@ -96,7 +95,6 @@
 .word, .row, .creed, .notice, .celebrate { position: absolute; inset: 0; padding: 8cqh 7cqw; display: grid; align-content: center; gap: 3cqh; }
 .kicker { display: flex; align-items: center; gap: 1cqw; font-size: 4cqh; font-weight: 800; color: var(--cover-accent); }
 .kicker svg { width: 4.4cqh; height: 4.4cqh; flex: none; }
-.kicker span { color: var(--cover-line); font-variant-numeric: tabular-nums; }
 .verse { font-family: var(--font-display); font-size: 7.4cqh; line-height: 1.32; letter-spacing: -.035em; text-wrap: pretty; word-break: keep-all; }
 .verse[data-long] { font-size: 5.6cqh; }
 .verse[data-short] { font-size: 8.6cqh; max-width: 62cqw; text-wrap: balance; }
@@ -113,23 +111,23 @@
 /* 사도신경: 화면을 보고 함께 읽는다 — 한 장에 넉 줄, 숨 쉬는 자리에서 줄을 나눈다 */
 .creedLines { display: grid; gap: 1.5cqh; font-family: var(--font-display); font-size: 8.8cqh; line-height: 1.2; letter-spacing: -.04em; white-space: nowrap; align-content: start; min-height: calc(4.8em + 4.5cqh); }
 
-.row > :where(p) { position: relative; max-width: 66cqw; }
-.bigStep {
-  position: absolute; right: 5cqw; top: 50%; transform: translateY(-52%);
-  font-family: var(--font-display); font-size: 66cqh; line-height: 1; letter-spacing: -.06em; font-variant-numeric: tabular-nums;
-  color: var(--stage-outline); opacity: .62;
+/* 순서 이름은 어느 장에서나 같은 높이에서 시작한다: 제목·담당 줄이 있든 없든 넘길 때 이름이 위아래로 튀지 않게 */
+.row { align-content: start; padding-top: 35cqh; }
+.row > :where(p) { position: relative; max-width: 47cqw; }
+/* 순서 장의 그림: 오른쪽 가운데에. 종이를 흰색으로 맞춘 그림이라 곱해 섞으면 무대의 하늘빛이 그대로 비친다(무대는 밤에도 밝다) */
+.rowArt {
+  position: absolute; right: 4.5cqw; top: 50%; transform: translateY(-50%);
+  max-width: 40cqw; max-height: 70cqh; mix-blend-mode: multiply;
 }
-.bigStep[data-wide] { font-size: 50cqh; }
-.step { display: flex; align-items: baseline; gap: .8cqw; font-variant-numeric: tabular-nums; color: var(--cover-line); font-size: 3.6cqh; font-weight: 700; }
-.step b { font-family: var(--font-display); font-size: 6.4cqh; color: var(--cover-accent); }
 .type { font-family: var(--font-display); font-size: 17cqh; line-height: 1.04; letter-spacing: -.05em; word-break: keep-all; text-wrap: balance; }
 .rowTitle { font-size: 7cqh; font-weight: 800; letter-spacing: -.03em; word-break: keep-all; }
-.rowFoot { display: flex; flex-wrap: wrap; align-items: center; gap: 2cqw; font-size: 4.6cqh; font-weight: 600; color: var(--cover-muted); }
+.rowFoot { font-size: 4.6cqh; font-weight: 600; color: var(--cover-muted); }
 .standing {
-  display: inline-flex; align-items: center; gap: .6cqw; padding: .7cqh 1.6cqw .7cqh 1.1cqw; border-radius: var(--radius-pill);
-  background: var(--bubble); color: var(--bubble-ink); font-size: 4cqh; font-weight: 800;
+  position: absolute; left: 7cqw; top: 7cqh;
+  display: inline-flex; align-items: center; gap: .7cqw; padding: 1cqh 2cqw 1cqh 1.4cqw; border-radius: var(--radius-pill);
+  background: var(--bubble); color: var(--bubble-ink); font-size: 5.6cqh; font-weight: 800;
 }
-.standing svg { width: 4cqh; height: 4cqh; }
+.standing svg { width: 5.6cqh; height: 5.6cqh; stroke-width: 2.6; }
 
 .noticeTitle { font-family: var(--font-display); font-size: 9cqh; line-height: 1.12; letter-spacing: -.04em; word-break: keep-all; text-wrap: balance; }
 .noticeBody { display: grid; gap: 1.2cqh; font-size: 4.8cqh; font-weight: 500; line-height: 1.4; word-break: keep-all; max-width: 78cqw; }
