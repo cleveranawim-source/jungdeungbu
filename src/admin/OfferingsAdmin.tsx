@@ -6,6 +6,8 @@ import { listClasses } from '../data/classes';
 import { getOfferings, saveOfferings } from '../data/offerings';
 import { listStudents } from '../data/students';
 import { listTeachers } from '../data/teachers';
+import { getMemberInfo } from '../data/info';
+import { pastorNames, servantNames } from '../lib/servants';
 import { cleanNames, hasDigit, OFFERING_KINDS, OFFERING_NAME_MAX, pickOfferings } from '../lib/bulletin';
 import { classLabel } from '../lib/bulletinDisplay';
 import { classStaff } from '../lib/classTeachers';
@@ -57,8 +59,11 @@ export function OfferingsAdmin({ myUid, thisSunday, initialDate }: {
     return { date, mine, before };
   }, [date]));
   const people = useLoader(useCallback(async () => {
-    const [students, classes, teachers] = await Promise.all([listStudents(db), listClasses(db), listTeachers(db)]);
-    return { students, classes, teachers };
+    const [students, classes, teachers, info] = await Promise.all([
+      listStudents(db), listClasses(db), listTeachers(db),
+      getMemberInfo(db).catch(() => null), // 섬기는 분들을 읽지 못해도 나머지 명단은 보인다
+    ]);
+    return { students, classes, teachers, servants: servantNames(info?.servants), pastors: pastorNames(info?.servants) };
   }, []));
 
   const loaded = one.data?.date === date ? one.data : undefined;
@@ -70,10 +75,11 @@ export function OfferingsAdmin({ myUid, thisSunday, initialDate }: {
     setSaved(loaded.mine !== null);
   }, [loaded]);
 
-  // 명단에서 고를 이름: 반별 학생, 그리고 선생님(반에 적어 둔 담임·부담임과 초대받은 계정).
+  // 명단에서 고를 이름: 반별 학생, 그리고 선생님(반에 적어 둔 담임·부담임, 초대받은 계정,
+  // 「섬기는 분들」에 적힌 어른 — 부장·부감처럼 반을 맡지 않은 분도 고를 수 있게). 목사님은 뺀다.
   const groups = useMemo(() => {
     if (!people.data) return [];
-    const { students, classes, teachers } = people.data;
+    const { students, classes, teachers, servants, pastors } = people.data;
     const byClass = [...classes].sort((a, b) => a.order - b.order).map((c) => ({
       title: classLabel(c.name),
       names: cleanNames(students.filter((x) => x.active && x.classId === c.id).map((x) => x.name)
@@ -82,7 +88,8 @@ export function OfferingsAdmin({ myUid, thisSunday, initialDate }: {
     const staff = cleanNames([
       ...classes.flatMap((c) => { const { homeroom, assistant } = classStaff(c); return [...homeroom, ...assistant]; }),
       ...teachers.map((t) => t.name),
-    ].sort((a, b) => a.localeCompare(b, 'ko')));
+      ...servants,
+    ].filter((name) => !pastors.includes(name)).sort((a, b) => a.localeCompare(b, 'ko')));
     return [...byClass, { title: '선생님', names: staff }].filter((g) => g.names.length > 0);
   }, [people.data]);
 

@@ -37,11 +37,12 @@ export function servantsTables(servants: MemberInfo['servants']) {
   };
 }
 
-/** 단위 mm. 세 칸에 가장 긴 직책과 이름의 폭을 똑같이 주고 나머지는 네 간격으로 나눈다. */
-export function servantWidths(longestRole: number, longestName: number) {
-  const maxBlock = 116.5 / 3;
-  const role = Math.min(maxBlock * 0.45, Math.max(7.3, longestRole + 1.1));
-  return { role, block: Math.min(maxBlock, role + longestName + 0.04) };
+/**
+ * 단위 mm. 「섬기는 분들」의 직책 칸 폭: 가장 긴 직책에 맞추되(두 글자 직책만 있어도 6.2mm),
+ * 세 칸 가운데 한 칸의 45%를 넘지 않는다 — 이름 자리가 남게. 더 긴 직책은 그 줄에서만 칸이 늘어난다.
+ */
+export function servantRoleWidth(longestRole: number) {
+  return Math.min((116.5 / 3) * 0.45, Math.max(6.2, longestRole + 0.1));
 }
 
 /** 너비를 재는 일은 화면에 맡기고, 새 줄로 옮길 이름의 위치만 구한다. */

@@ -154,6 +154,61 @@ test('저장 전 편집본과 적어 둔 예물을 A4 가로 두 쪽에만 넣�
   expect(writes).toEqual([]);
 });
 
+// 2027-01-01 P가 인쇄본에서 짚은 세 곳: 반 이름이 두 줄로 갈림, 「섬기는 분들」 줄마다 시작 자리가 다름, 다음 구역 제목이 붙어 보임
+test('짧은 반 이름은 한 줄에, 섬기는 분들은 직책과 이름이 줄마다 같은 자리에서 시작하고, 다음 구역과 틈을 둔다', async ({ page }) => {
+  await seedPaper();
+  await seed(async (db) => {
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'classes/' + classId(8)), { name: '3학년' });
+    const one = (role: string, i: number, title: string) => ({ role, names: pupil(i) + ' ' + title, group: 'people' });
+    batch.set(doc(db, 'memberInfo/main'), {
+      servants: [
+        one('담당', 0, '목사'), one('부장', 1, '집사'), one('부감', 2, '집사'),
+        one('총무', 3, '선생님'), one('회계', 4, '선생님'), one('서기', 5, '선생님'),
+        one('부회계', 6, '선생님'), one('부서기', 7, '선생님'),
+        { role: '리조이스', names: [10, 11, 12, 13, 14].map((i) => pupil(i) + ' 선생님').join(', '), group: 'people' },
+        { role: '회장', names: pupil(20), group: 'teams' }, { role: '예배팀장', names: pupil(21) + ' · ' + pupil(22), group: 'teams' },
+      ],
+      contacts: [{ label: '담당', phone }],
+    });
+    await batch.commit();
+  });
+  await loginAsEmu(page, admin, '관리자');
+  await page.goto('#/t/admin/bulletin');
+  await page.getByRole('button', { name: '인쇄용 PDF 받기' }).click();
+  const dialog = page.getByRole('dialog', { name: '인쇄 준비' });
+  await expect(dialog.getByRole('button', { name: '인쇄하기' })).toBeEnabled();
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+
+  const lines = await dialog.getByRole('table', { name: '반별명단' }).getByRole('cell', { name: '3학년', exact: true }).evaluate((cell) => {
+    const range = document.createRange();
+    range.selectNodeContents(cell);
+    return range.getClientRects().length;
+  });
+  expect(lines).toBe(1);
+
+  const cover = dialog.getByRole('region', { name: /^바깥 장/ });
+  // 「담당」은 연락처 칸에도 있으니 「섬기는 분들」 구역 안에서만 찾는다
+  const people = cover.getByRole('heading', { name: '섬기는 분들' }).locator('xpath=../..');
+  const box = async (text: string) => (await people.getByText(text, { exact: true }).boundingBox())!;
+  // 왼쪽 칸의 직책(담당·총무·부회계)과 한 줄을 다 쓰는 직책(리조이스)이 같은 자리에서 시작한다
+  const roles = await Promise.all(['담당', '총무', '부회계', '리조이스'].map(box));
+  for (const r of roles) expect(Math.abs(r.x - roles[0].x)).toBeLessThan(0.6);
+  // 그 이름들도 같은 자리에서 시작한다
+  const names = await Promise.all([pupil(0) + ' 목사', pupil(3) + ' 선생님', pupil(6) + ' 선생님'].map(box));
+  const wide = await box(pupil(10) + ' 선생님');
+  for (const n of [...names, wide]) expect(Math.abs(n.x - names[0].x)).toBeLessThan(0.6);
+  // 가운데·오른쪽 칸도 줄마다 같은 자리
+  const [mid1, mid2, mid3, right1, right2] = await Promise.all(['부장', '회계', '부서기', '부감', '서기'].map(box));
+  expect(Math.abs(mid1.x - mid2.x)).toBeLessThan(0.6);
+  expect(Math.abs(mid1.x - mid3.x)).toBeLessThan(0.6);
+  expect(Math.abs(right1.x - right2.x)).toBeLessThan(0.6);
+  // 「섬기는 분들」의 마지막 줄과 「학생임원 및 팀장」 제목 사이: 글자 한 줄 높이보다 넓게
+  const last = roles[3];
+  const next = (await cover.getByRole('heading', { name: '학생임원 및 팀장' }).boundingBox())!;
+  expect(next.y - (last.y + last.height)).toBeGreaterThan(last.height * 1.1);
+});
+
 test('적어 둔 예물이 없으면 예물 칸 없이 인쇄하고, 어디서 적는지 알려 준다', async ({ page }) => {
   await editor(page);
   await page.getByRole('button', { name: '인쇄용 PDF 받기' }).click();

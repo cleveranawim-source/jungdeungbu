@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from 'react';
-import { lineStarts, servantWidths } from './layout';
+import { lineStarts, servantRoleWidth } from './layout';
 import s from './PrintBulletin.module.css';
 
 export const printedDate = (date: string) => date.replaceAll('-', '.');
@@ -73,15 +73,11 @@ function alignServants(box: HTMLElement) {
   if (!grid) return;
   grid.classList.add(s.measuring);
   const mmPerPx = 116.5 / width(grid);
-  const longest = (selector: string) => {
-    // 한 줄 전체를 쓰는 줄(찬양팀 등)은 세 칸의 폭을 정할 때 빼고 잰다.
-    const cells = Array.from(grid.querySelectorAll('.' + s.srvCell + ' .' + selector));
-    return Math.max(0, ...cells.map(width)) * mmPerPx;
-  };
-  const { role, block } = servantWidths(longest(s.pLbl), longest(s.pVal));
+  // 직책 칸은 한 줄을 다 쓰는 줄(리조이스 등)의 직책까지 함께 잰다: 모든 줄의 이름이 같은 자리에서 시작하게.
+  const labels = Array.from(grid.querySelectorAll('.' + s.srvCell + ' .' + s.pLbl + ', .' + s.wideLbl));
+  const role = servantRoleWidth(Math.max(0, ...labels.map(width)) * mmPerPx);
   grid.classList.remove(s.measuring);
   grid.style.setProperty('--print-role', role + 'mm');
-  grid.style.setProperty('--print-block', block + 'mm');
 }
 
 export function fitPages(preview: HTMLElement) {
