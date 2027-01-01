@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useState } from 'react';
 import { clearLegacyStudentLink } from '../lib/deviceData';
 import { OpenApp } from '../open/OpenApp';
 import { TeacherApp } from '../teacher/TeacherApp';
-import { interceptHistory } from './leaveGuard';
+import { interceptHistory, linksTo } from './leaveGuard';
 import { storyRouteChanged } from './storyOrigin';
 import { canonicalHash, parseHash, type Route } from './router';
 import { ToastProvider } from './Toast';
@@ -42,9 +42,11 @@ function useRoute(): Route {
     const y = history.state?.tabScrollY;
     if (typeof y !== 'number') return;
     const focus: unknown = history.state?.tabFocus;
+    const nth: unknown = history.state?.tabFocusNth;
     const rest = { ...history.state };
     delete rest.tabScrollY;
     delete rest.tabFocus;
+    delete rest.tabFocusNth;
     history.replaceState(rest, '');
     if (!y && typeof focus !== 'string') return;
     let scrolled = !y;
@@ -58,7 +60,8 @@ function useRoute(): Route {
       }
       // 떠날 때 누른 링크가 다시 그려지면 초점을 돌려준다(높이는 건드리지 않는다).
       if (typeof focus === 'string') {
-        const link = Array.from(document.querySelectorAll<HTMLAnchorElement>('a[href]')).find(a => a.getAttribute('href') === focus);
+        const links = linksTo(focus);
+        const link = links[typeof nth === 'number' ? nth : 0] ?? links[0];
         if (!link) return;
         link.focus({ preventScroll: true });
       }

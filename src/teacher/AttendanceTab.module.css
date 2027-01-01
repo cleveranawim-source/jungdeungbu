@@ -1,29 +1,47 @@
-.roll { min-width: 0; }
-.head { display: flex; flex-direction: row-reverse; align-items: baseline; justify-content: space-between; gap: 12px; }
-.count { font-family: var(--font-body); font-size: var(--text-md); font-weight: 620; font-variant-numeric: tabular-nums; }
-.number { font-size: 28px; font-weight: 900; color: var(--accent-text); }
-.className { font-size: 20px; font-weight: 820; }
-.hint { color: var(--muted); font-size: var(--text-sm); margin-block: 4px 14px; }
-.fill { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 14px; font-size: var(--text-sm); color: var(--muted); }
-.grid { list-style: none; padding: 0; display: grid; gap: 8px; }
+/* 출석: 이름을 누르면 도장이 찍힌다 */
+.roll { padding-top: 6px; }
+.head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 22px 0 6px; }
+.count { display: flex; align-items: baseline; gap: 6px; font-size: 21px; font-variant-numeric: tabular-nums; }
+.number { display: inline-block; color: var(--accent-text); font-size: 34px; animation: tick 240ms var(--ease-release); }
+@keyframes tick { from { transform: translateY(4px) scale(.9); } }
+.className { color: var(--muted); font-size: 16px; }
+.hint { color: var(--muted); font-size: 16px; }
+.fill { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 14px; color: var(--muted); font-size: 15px; }
+
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin: 16px 0 0; padding: 0; list-style: none; }
 .student {
-  display: flex; align-items: center; gap: 9px; width: 100%; min-height: 62px; padding: 6px 12px;
-  border: 1px solid; border-radius: var(--radius-md); background: var(--paper); color: var(--ink);
-  text-align: left; user-select: none; touch-action: manipulation;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 59px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  color: var(--ink);
 }
-.student:active { scale: none; }
-.student[aria-pressed='true'] { background: var(--accent-soft); border-color: var(--accent-text); }
-.tick { flex: 0 0 2ch; font-size: var(--text-sm); color: var(--muted); font-weight: 800; font-variant-numeric: tabular-nums; }
-.student[aria-busy='true'] .tick { outline: 2px dotted var(--line-strong); outline-offset: 2px; }
-.name { font-size: var(--text-lg); font-weight: 800; min-width: 0; }
-.marks, .state { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); font-size: var(--text-xs); }
-.state { margin-left: auto; min-width: 60px; padding: 3px; justify-content: center; font-weight: 800; font-size: var(--text-sm); }
-.student[aria-pressed='true'] .state { background: var(--ink); color: var(--paper); rotate: -3deg; }
-@media (max-height: 720px) {
-  .grid { gap: 5px; }
-  .student { min-height: 50px; }
-  .hint { margin-bottom: 8px; }
+.name { min-width: 0; overflow-wrap: anywhere; font-size: 16px; }
+/* 생일 주간 표시는 모서리에: 이름 자리를 빼앗지 않는다 */
+.cake { position: absolute; top: 3px; left: 5px; display: grid; color: var(--accent-text); }
+.stamp {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 23px;
+  height: 23px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  color: var(--bg);
+  transform: rotate(-8deg);
 }
-@media (min-width: 700px) {
-  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
+.stamp svg { opacity: 0; }
+.student[aria-pressed='true'] { border-color: var(--accent-text); background: var(--soft); font-weight: var(--weight-bold); }
+.student[aria-pressed='true'] .stamp { border-color: var(--accent-text); background: var(--accent-text); }
+.student[aria-pressed='true'] .stamp svg { opacity: 1; }
+.student[aria-busy='true'] .stamp { opacity: .6; }
+
+@media (max-width: 335px) { .grid { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 700px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

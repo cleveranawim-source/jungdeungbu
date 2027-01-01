@@ -5,12 +5,12 @@
 /* 세 칸을 한 묶음으로: 저장하는 동안 한꺼번에 잠근다 */
 .kinds { display: grid; gap: var(--space-5); margin: 0; padding: 0; border: 0; min-width: 0; }
 .lead { font-size: var(--text-sm); color: var(--muted); text-wrap: pretty; }
-.lead strong { color: var(--ink); background-image: var(--highlight); padding-inline: 2px; }
+.lead strong { color: var(--ink); background: var(--mark); padding-inline: 2px; }
 .note b { font-weight: 800; color: var(--ink); }
 /* 칸으로 가기: 이름 수가 함께 보이는 세 갈래 */
-.jump { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 2px solid; background: var(--paper); }
+.jump { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-radius: var(--radius-md); background: var(--soft); }
 .jump button {
-  display: flex; align-items: baseline; justify-content: center; gap: 6px; min-height: var(--touch-min); padding: 4px 6px;
+  display: flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--touch-min); padding: 4px 6px;
   border: 0; background: none; color: var(--ink); font: inherit; font-size: var(--text-sm); font-weight: 800; cursor: pointer;
 }
 .jump button + button { border-left: 1px solid var(--line); }
@@ -19,7 +19,7 @@
 
 /* 「칸으로 가기」로 옮겨 올 때만 초점을 받는다(테두리는 그리지 않는다) */
 .kind:focus { outline: none; }
-.kind { scroll-margin-top: calc(var(--sheet-top) + 12px); display: grid; gap: var(--space-3); padding: var(--space-4) var(--space-4) var(--space-3); background: var(--paper); border: 2px solid; }
+.kind { scroll-margin-top: calc(var(--compact-h) + 12px); display: grid; gap: var(--space-3); padding: var(--space-4) var(--space-4) var(--space-3); background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); }
 .kindTitle { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); font-family: var(--font-display); font-size: 22px; font-weight: 900; letter-spacing: -.035em; }
 .count { font-family: var(--font-body); font-size: var(--text-md); font-weight: 800; font-variant-numeric: tabular-nums; color: var(--accent-text); letter-spacing: 0; }
 .names { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }

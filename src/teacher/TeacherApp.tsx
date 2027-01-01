@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { withTitle } from '../lib/korean';
 import { AdminTab } from '../admin/AdminTab';
 import { findAdminSection } from '../admin/sections';
 import { EmuLogin } from '../app/EmuLogin';
-import { LeaveGuardProvider, useTabNavigate } from '../app/leaveGuard';
+import { LeaveGuardProvider, rememberScrollOnLink, useGuardedLinkClick, useTabNavigate } from '../app/leaveGuard';
 import { openHref, teacherHref } from '../app/router';
 import { TabBar, type TabItem } from '../app/TabBar';
 import { describeError, useToast } from '../app/Toast';
@@ -17,8 +17,10 @@ import { EmptyState } from '../ui/EmptyState';
 import { Field } from '../ui/Field';
 import { Icon } from '../ui/icons';
 import { Loading } from '../ui/Loading';
-import { Screen } from '../ui/Screen';
-import { InkArt } from '../ui/InkArt';
+import { formatMonthDay, isDateId } from '../lib/dates';
+import { Mast } from '../ui/Mast';
+import { BULLETIN_BRAND } from '../app/brand';
+import { Shell } from '../ui/Shell';
 import { BulletinTab } from './BulletinTab';
 import { ClassTab } from './ClassTab';
 import type { TeacherTabProps } from './types';
@@ -37,7 +39,7 @@ export type TeacherTab = 'bulletin' | 'class' | 'admin';
 const BULLETIN: TabItem<TeacherTab> = { key: 'bulletin', label: '주보', icon: 'bulletin' };
 const TABS: readonly TabItem<TeacherTab>[] = [
   BULLETIN,
-  { key: 'class', label: '출석', icon: 'class' },
+  { key: 'class', label: '출석', icon: 'attendance' },
   { key: 'admin', label: '관리', icon: 'admin' },
 ];
 /** 예전 주소(홈·출석·기도)도 지금의 탭으로 이어 준다. 기도 제목은 관리 → 기도 제목에 있다. */
@@ -48,9 +50,9 @@ export function TeacherApp({ tab, sub }: TeacherAppProps) {
 
   if (role.status === 'loading') {
     return (
-      <Screen title="관리자">
+      <Gate title="관리자">
         <Loading>로그인을 확인하는 중이에요</Loading>
-      </Screen>
+      </Gate>
     );
   }
   if (role.error) return <AuthError message={role.error} onSignOut={role.signOut} />;
@@ -75,6 +77,21 @@ export function TeacherApp({ tab, sub }: TeacherAppProps) {
 }
 
 type SignOut = (force?: boolean) => Promise<'unsynced' | void>;
+
+/**
+ * 로그인 전후의 안내 화면. 탭 없이 종이 한 장이고, 맨 위에 주보로 돌아가는 길을 둔다.
+ * 본문에 이미 「주보 보기」 단추가 있는 화면(plain)은 머리에 부서 이름만 둔다(같은 길을 두 번 두지 않는다).
+ */
+function Gate({ title, plain, children }: { title: string; plain?: boolean; children: ReactNode }) {
+  const back = plain
+    ? <span>{BULLETIN_BRAND.label}</span>
+    : <a href={openHref()}><Icon name="back" size={20} />주보 보기</a>;
+  return (
+    <Shell view={`gate:${title}`} mast={<Mast art="walk" lead={back} title={title} />} compact={<>{back}<span>{title}</span></>}>
+      <div className={s.gate}>{children}</div>
+    </Shell>
+  );
+}
 
 const UNSYNCED = '아직 저장되지 않은 출석이 있어요. 연결된 뒤 다시 로그아웃해 주세요';
 
@@ -193,12 +210,11 @@ function SignIn({
   // 카카오톡 등 앱 안 브라우저에서는 Google 이 로그인을 막는다 → 버튼 대신 바깥 브라우저로 여는 법
   const [inApp] = useState(() => inAppBrowser(navigator.userAgent));
   return (
-    <Screen title="관리자 로그인" sub="초대받은 Google 계정으로 들어와요" layout="reading">
+    <Gate title="관리자 로그인">
       <div className={s.loginLayout}>
         <section className={s.loginPage}>
           <h2>함께 돌보는 중등부</h2>
-          <InkArt scene="teacher" />
-          <p>아이들의 예배와 한 주를 함께 준비해요.</p>
+          <p>초대받은 Google 계정으로 들어와요. 아이들의 예배와 한 주를 함께 준비해요.</p>
         </section>
         <div className={s.loginActions}>
           {inApp ? (
@@ -216,7 +232,7 @@ function SignIn({
           <EmuLogin onSignIn={onEmu} />
         </div>
       </div>
-    </Screen>
+    </Gate>
   );
 }
 
@@ -275,7 +291,7 @@ function InAppNotice({ kakao }: { kakao: boolean }) {
 
 function NotInvited({ email, onSignOut }: { email: string; onSignOut: SignOut }) {
   return (
-    <Screen title="관리자 로그인">
+    <Gate title="관리자 로그인" plain>
       <EmptyState
         icon="mail"
         title="관리자로 초대되지 않은 계정이에요"
@@ -291,18 +307,17 @@ function NotInvited({ email, onSignOut }: { email: string; onSignOut: SignOut })
         주보는 로그인하지 않아도 볼 수 있어요. 주보를 쓰거나 출석을 찍어야 한다면 관리자에게 이메일을 알려 주세요.
         {email && <span className={s.email}>{email}</span>}
       </EmptyState>
-    </Screen>
+    </Gate>
   );
 }
 
 /** 예전에 초대받은 반 선생님 계정. 권한은 없고, 주보는 로그인 없이 본다. */
 function ViewOnly({ onSignOut }: { onSignOut: SignOut }) {
   return (
-    <Screen title="로그인 안내" layout="reading">
+    <Gate title="로그인 안내" plain>
       <div className={s.loginLayout}>
         <section className={s.loginPage}>
           <h2>이제 로그인하지 않아도 돼요</h2>
-          <InkArt scene="teacher" />
           <p>주보와 중등부 소식은 누구나 바로 볼 수 있게 바뀌었어요. 출석과 주보 작성은 관리자 몇 분이 맡아요.</p>
         </section>
         <div className={s.loginActions}>
@@ -314,13 +329,13 @@ function ViewOnly({ onSignOut }: { onSignOut: SignOut }) {
           </div>
         </div>
       </div>
-    </Screen>
+    </Gate>
   );
 }
 
 function AuthError({ message, onSignOut }: { message: string; onSignOut: SignOut }) {
   return (
-    <Screen title="관리자 로그인">
+    <Gate title="관리자 로그인">
       <EmptyState
         icon="alert"
         title="로그인을 확인하지 못했어요"
@@ -340,7 +355,7 @@ function AuthError({ message, onSignOut }: { message: string; onSignOut: SignOut
       >
         {message}
       </EmptyState>
-    </Screen>
+    </Gate>
   );
 }
 
@@ -371,6 +386,7 @@ function Ready({
   const { sunday: thisSunday, sundayLabel } = useChurchDay();
   const props: TeacherTabProps = { uid: user.uid, teacher, thisSunday, sub };
   const navigate = useTabNavigate();
+  const guarded = useGuardedLinkClick();
 
   let body;
   if (current.key === 'admin')
@@ -384,13 +400,29 @@ function Ready({
       />
     );
   else if (current.key === 'class') body = <ClassTab key={user.uid} {...props} />;
-  else body = <BulletinTab {...props} name={teacherName} sundayLabel={sundayLabel} />;
+  else body = <BulletinTab {...props} />;
+
+  // 머리: 편집 화면에서는 「관리 메뉴」로, 지난 주보에서는 이번 주 주보로 돌아가는 길. 그 밖에는 인사.
+  const pastDate = isBulletin && sub && isDateId(sub) && sub !== thisSunday ? sub : undefined;
+  const lead = section
+    ? <a href={teacherHref('admin')} onClick={guarded}><Icon name="back" size={20} />관리 메뉴</a>
+    : pastDate
+      ? <a href={teacherHref()}><Icon name="back" size={20} />이번 주 주보</a>
+      : <span>{teacherName}, 반가워요</span>;
+  const title = section?.label ?? (pastDate ? formatMonthDay(pastDate) : current.label);
+  const view = `${current.key}/${current.key === 'admin' ? section?.key ?? '' : isBulletin ? pastDate ?? '' : ''}`;
 
   return (
-    <Screen
-      landscape
-      layout={section ? 'admin' : current.key === 'admin' ? 'adminMenu' : 'teacher'}
-      title={isBulletin ? undefined : section?.label ?? current.label}
+    <Shell
+      view={view}
+      onClickCapture={rememberScrollOnLink}
+      // 작성 화면(주보·안내)은 목차·본문·미리보기를 나란히 두게 넓게, 그 밖의 일하는 화면은 조금만 넓게
+      wide={section ? (section.key === 'bulletin' || section.key === 'info' ? true : 'article') : false}
+      mast={
+        <Mast variant={section ? 'plain' : 'short'} art={current.key === 'class' ? 'print' : current.key === 'admin' ? 'walk' : 'hang'}
+          lead={lead} title={title} date={isBulletin ? (pastDate ? '지난 주보' : sundayLabel) : undefined} />
+      }
+      compact={section || pastDate ? <>{lead}<span>{title}</span></> : <><strong>{title}</strong><span>관리자</span></>}
       tabBar={
         <TabBar
           items={TABS}
@@ -409,6 +441,6 @@ function Ready({
           <SignOutButton variant="ghost" onSignOut={onSignOut} onUnsynced={() => setUnsynced(true)} />
         </footer>
       )}
-    </Screen>
+    </Shell>
   );
 }

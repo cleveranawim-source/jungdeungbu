@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { teacherHref } from '../app/router';
 import { useToast } from '../app/Toast';
 import { useLoader } from '../app/useLoader';
@@ -6,10 +6,10 @@ import { listAttendanceByDate } from '../data/attendance';
 import { listStudents } from '../data/students';
 import { formatMonthDay, isBirthdayWeek, shiftDateId } from '../lib/dates';
 import { db } from '../lib/firebase';
-import { listStreak } from '../lib/streak';
 import { Button, LinkButton } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
 import { Icon } from '../ui/icons';
+import { stamp } from '../ui/motion';
 import { LoadError } from '../ui/LoadError';
 import { Loading } from '../ui/Loading';
 import type { AttendanceMarks } from './useAttendanceMarks';
@@ -21,13 +21,11 @@ export function Roll({
   classId,
   className,
   dateId,
-  thisSunday,
 }: {
   marks: AttendanceMarks;
   classId: string;
   className?: string;
   dateId: string;
-  thisSunday: string;
 }) {
   const students = useLoader(useCallback(() => listStudents(db, classId), [classId]));
   // useLoader 는 다시 불러오는 동안 앞 값을 그대로 두므로, 어느 날짜의 값인지 함께 들고 다닌다
@@ -109,9 +107,8 @@ export function Roll({
         </div>
       )}
       <ul className={s.grid}>
-        {rows.map(({ st, on }, index) => {
+        {rows.map(({ st, on }) => {
           const busy = marks.pending(dateId, st.id);
-          const streak = listStreak({ ...st, ...marks.streak(st.id) }, thisSunday);
           const birthday = st.birthday !== null && isBirthdayWeek(st.birthday, dateId);
           return (
             <li key={st.id}>
@@ -129,29 +126,29 @@ export function Roll({
                   marks.toggle(dateId, st.id, on);
                 }}
               >
-                <span className={s.tick} aria-hidden="true">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
                 <span className={s.name}>{st.name}</span>
-                {(streak > 0 || birthday) && (
-                  <span className={s.marks}>
-                    {birthday && <Icon name="cake" size={16} label="생일 주간" />}
-                    {streak > 0 && (
-                      <span>
-                        <span aria-hidden="true">{streak}주 연속</span>
-                        <span className="sr-only">{streak}주 연속 출석</span>
-                      </span>
-                    )}
-                  </span>
-                )}
-                <span className={s.state} aria-hidden="true">
-                  {on && <Icon name="check" size={16} />}{on ? '출석' : '미표시'}
-                </span>
+                {birthday && <span className={s.cake}><Icon name="cake" size={13} label="생일 주간" /></span>}
+                <Stamp on={on} />
               </button>
             </li>
           );
         })}
       </ul>
     </section>
+  );
+}
+
+/** 출석 도장. 누르는 순간 도장을 찍듯 커졌다가 자리 잡는다(처음 그릴 때는 움직이지 않는다). */
+function Stamp({ on }: { on: boolean }) {
+  const mark = useRef<HTMLSpanElement>(null);
+  const before = useRef(on);
+  useEffect(() => {
+    if (on && !before.current) stamp(mark.current);
+    before.current = on;
+  }, [on]);
+  return (
+    <span ref={mark} className={s.stamp} aria-hidden="true">
+      <Icon name="check" size={15} stroke={2.6} />
+    </span>
   );
 }

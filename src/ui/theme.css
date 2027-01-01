@@ -1,12 +1,18 @@
-/* 주일 낙서부 · 모눈과 종이는 앱에서 고른 화면에 맞추고 펜화가 올라가는 면은 밝게 둔다. */
+/*
+ * 같이 그린 날 · 하늘
+ * 하늘색 종이에 파란 잉크, 노란 햇빛. 색은 모두 여기서만 정하고 모듈 CSS는 토큰만 쓴다.
+ * 머리 그림이 놓이는 면(--cover-*)은 그림이 밝아서 밤에도 밝게 둔다.
+ */
+@font-face {
+  font-family: "SUITE";
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+  src: url("../assets/fonts/SUITE-ExtraBold.woff2") format("woff2");
+}
+
 :root {
   color-scheme: light;
-  --pen: #172529;
-  --white: #FFFEF8;
-  --sky: #76DDFF;
-  --mint: #A3F2EE;
-  --lemon: #F3FF86;
-  --marker: #F1FF53;
   /* 인쇄 미리보기와 종이는 화면 테마와 무관하게 밝은 색으로 고정한다. */
   --print-pure: #FFFFFF;
   --print-sky-soft: #F2FAFD;
@@ -21,83 +27,66 @@
   --print-teacher-dot: #9FB2B9;
   --print-friends-rule: #8BA7B2;
   --print-fold: #17252957;
-  --stamp: #F5FF4F;
-  --tape: #05A4C8;
-  --underlay: #1399B4;
-  --pencil: #008BAA;
-  --coral: #FF5247;
-  --curl: #A8DFEF;
-  --edge: #AFCCDA;
-  --dot: #036A922E;
-  --grid-line: #367DAE21;
-  --grid: linear-gradient(to right, var(--grid-line) 1px, transparent 1px) center / 22px 22px,
-          linear-gradient(var(--grid-line) 1px, transparent 1px) center / 22px 22px;
-  --letter-outline: 0;
-  --underline: var(--marker);
-  --highlight: linear-gradient(transparent 48%, var(--underline) 48% 95%, transparent 95%);
-  --tape-texture: repeating-linear-gradient(0deg, #EEEEFF50 0 1px, transparent 1px 3px), var(--tape);
-  --sheet-shadow: 4px 7px 12px #31173438;
-  --cut-shadow: 2px 4px 6px #35183447;
-  --paper: #FFFEF8;
-  --bg: #F0FAFF;
-  --card: var(--paper);
+  --edge: #66739A;
+  --underline: #F5B400;
+  --sheet-shadow: 0 10px 30px #10214F1F;
+  --paper: #FBFDFF;
+  --desk: #DFE8F8;
+  --bg: #FBFDFF;
+  --card: #FFFFFF;
   --card-raised: #FFFFFF;
-  --ink: var(--pen);
-  --muted: #33505A;
-  --line: #80B7C5;
-  --line-strong: #436876;
-  --accent: #0B4048;
-  --accent-press: #072E34;
+  --soft: #EDF3FF;
+  --mark: #FFEC8F;
+  --ink: #10214F;
+  --muted: #46527A;
+  --line: #D3DDF0;
+  --line-strong: #66739A;
+  --accent: #1B45CF;
+  --accent-press: #1637A8;
   --accent-ink: #FFFFFF;
-  --accent-text: #005867;
-  --accent-soft: #CFF5FA;
-  --ok: #186143;
-  --ok-soft: #DEF7E5;
-  --danger: #9A1841;
-  --danger-soft: #FFE9E6;
+  --accent-text: #1B45CF;
+  --accent-soft: #EDF3FF;
+  --bubble: #FFE45C;
+  --bubble-ink: #10214F;
+  --ok: #14683F;
+  --ok-soft: #E1F6E8;
+  --danger: #B3173B;
+  --danger-soft: #FFE9EC;
   --danger-ink: #FFFFFF;
   --notice-bg: var(--ink);
   --notice-ink: var(--card);
-  /* 밤에도 밝은 그림 종이는 같은 초점색을 쓴다. */
-  --focus-art: #9A1841;
-  --focus: var(--focus-art);
-  /* 입력칸 초점: 낮에는 오류색(--danger)과 같아 보이지 않게 강조색으로 */
+  --scrim: #0A102659;
+  --focus: #1B45CF;
   --focus-field: var(--accent);
-  --cover-bg: var(--bg);
-  --cover-ink: var(--ink);
-  --cover-muted: var(--muted);
-  --cover-line: var(--line-strong);
-  --cover-focus: var(--focus);
+  --cover-bg: #E3EEFF;
+  --cover-ink: #10214F;
+  --cover-muted: #3D4A73;
+  --cover-line: #66739A;
+  --cover-focus: #10214F;
+  --cover-accent: #1B45CF;
+  --cover-fade: #E3EEFFEF;
+  --cover-fade-soft: #E3EEFF00;
+  /* 큰 단추 안쪽에 한 번 더 긋는 가는 테두리 */
+  --action-inline: #FFF6DF55;
   --section-bg: var(--accent);
   --section-ink: var(--accent-ink);
-  --section-soft: #E2F3F6;
+  --section-soft: #EDF3FF;
   --section-soft-ink: var(--ink);
-  --community-bg: #EDF7CD;
-  --community-ink: var(--ink);
-  --selected-bg: var(--accent-soft);
-  --selected-ink: var(--accent-text);
-  --selected-mark: var(--ink);
-  --selected-mark-ink: var(--card);
+  --community-bg: #FFF6C9;
+  --community-ink: #10214F;
   --font-body: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
-  --font-display: var(--font-body);
+  --font-display: "SUITE", var(--font-body);
   --text-xs: 13px;
   --text-sm: 15px;
   --text-md: 17px;
   --text-lg: 20px;
-  --text-xl: 28px;
-  --text-2xl: 34px;
-  --text-display: 64px;
-  --text-cover: 44px;
-  --text-cover-small: 39px;
-  --text-cover-wide: 56px;
+  --text-xl: 27px;
   --leading-body: 1.55;
-  --leading-tight: 1.25;
+  --leading-tight: 1.22;
   --weight-regular: 400;
   --weight-medium: 500;
-  --weight-semibold: 600;
   --weight-bold: 700;
-  --weight-heading: 850;
-  --weight-display: 900;
+  --weight-heading: 800;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -106,88 +95,103 @@
   --space-6: 24px;
   --space-7: 32px;
   --space-8: 48px;
-  --gutter: var(--space-4);
-  /* 주보 한 장의 안쪽 여백: 쓰는 자리(주보 container)의 폭을 따른다 */
-  --sheet-pad: clamp(16px, 5.5cqw, 36px);
+  /* 첫 화면 표어에서 가장 긴 줄의 글자 수(Mast 가 표어에 맞춰 덮어쓴다) */
+  --letters: 5;
+  /* 종이 한 장의 좌우 여백과 구역 사이 */
+  --pad: clamp(18px, 5.4vw, 32px);
+  --gap: clamp(26px, 7vw, 35px);
+  --gutter: var(--pad);
+  /* 종이 폭: 읽는 화면은 휴대폰 한 장, 관리 화면은 넓게 */
+  --paper-max: 600px;
   --content-max: 640px;
   --article-layout-max: 820px;
-  --admin-menu-max: 960px;
-  --page-layout-max: 1060px;
-  --reading-layout-max: 1080px;
   --admin-layout-max: 1248px;
-  --radius-sm: 3px;
-  --radius-md: 5px;
-  --radius-lg: 6px;
-  --radius-cover: 2px;
-  --radius-pill: 999px; /* 얇은 통계 막대의 끝 */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 9px;
+  --radius-sheet: 24px;
+  --radius-pill: 999px;
   --touch: 48px;
   --touch-min: 44px;
   --icon-sm: 18px;
   --icon-md: 24px;
-  --tabbar-h: 66px;
-  /* 주보의 면 이름표가 붙는 높이: 좁은 화면은 맨 위, 900px부터는 위로 올라간 탭 아래 */
-  --sheet-top: 0px;
-  /* 주보에서 지금 펼친 면의 높이: BulletinView 가 재서 종이에 적는다(그 전에는 제한 없음) */
-  --face-h: none;
-  /* 「직책 — 이름」 목록에서 직책 칸의 폭(목록마다 덮어쓴다) */
-  --role-w: 2.3em;
+  --tabbar-h: 70px;
+  /* 떠 있는 기도 단추가 차지하는 높이(탭 위) */
+  --ask-h: 58px;
+  /* 접힌 머리줄 높이 */
+  --compact-h: 48px;
   --nav-bottom: var(--tabbar-h);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --shadow-card: 2px 5px 12px #3D1F4B12;
-  --shadow-float: 0 4px 12px rgb(20 60 54 / 0.10), 0 16px 40px -16px rgb(20 60 54 / 0.30);
+  --shadow-float: 0 4px 14px #14112525;
+  /* 움직임: 화면 전환은 짧고 단순하게, 손과 스크롤에 답하는 곳은 넉넉하게 */
   --arrival: arrive;
-  --travel: 13px;
-  --tile-step: 200ms;
-  --tile-land: 380ms;
-  --dur-press: 90ms;
+  --travel: 5px;
+  --dur-press: 75ms;
   --dur-fast: 160ms;
-  --dur-base: 240ms;
-  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-base: 200ms;
+  --ease-out: cubic-bezier(0.22, 0.7, 0.2, 1);
+  --ease-release: cubic-bezier(0.22, 1.32, 0.3, 1);
+  --push: 0.965;
   --z-bar: 10;
   --z-toast: 30;
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #202120;
-  --paper: #2B2B29;
-  --card-raised: #373836;
-  --ink: #FFFEF8;
-  --muted: #D1D3CF;
-  --line: #626561;
-  --line-strong: #ABAEA9;
-  --accent: #95E6FA;
-  --accent-press: #C2F6FF;
-  --accent-ink: var(--pen);
-  --accent-text: #A3F2EE;
-  --accent-soft: #284445;
-  --ok: #BCE9B4;
-  --ok-soft: #2C4032;
-  --danger: #FFB8BD;
-  --danger-soft: #4A3033;
-  --danger-ink: #321B20;
-  --focus: #FAFF79;
-  --focus-field: #FAFF79;
-  --section-soft: #343938;
-  --community-bg: #3B3E2C;
-  --grid-line: #FFFFFF10;
-  --letter-outline: 14;
-  --underline: #65691F;
+  --paper: #0E1836;
+  --desk: #0A1129;
+  --bg: #0E1836;
+  --card: #132043;
+  --card-raised: #18244A;
+  --soft: #18244A;
+  --mark: #2B3F86;
+  --ink: #EEF3FF;
+  --muted: #BCC6E0;
+  --line: #2C3A63;
+  --line-strong: #8492B8;
+  --accent: #FFE45C;
+  --accent-press: #FFF0A0;
+  --accent-ink: #10214F;
+  --accent-text: #9DB8FF;
+  --action-inline: #10214F55;
+  --accent-soft: #18244A;
+  --ok: #A6E5BD;
+  --ok-soft: #173A2B;
+  --danger: #FFB3C0;
+  --danger-soft: #4A1F2B;
+  --danger-ink: #3A0E1B;
+  --focus: #FFE45C;
+  --focus-field: #FFE45C;
+  --section-soft: #18244A;
+  --community-bg: #3A3512;
+  --community-ink: #EEF3FF;
+  --edge: #8492B8;
+  --scrim: #02061299;
   --shadow-float: 0 12px 32px -12px #0009;
+}
+
+/* 인쇄용 주보의 종이는 승인된 색과 글꼴 그대로 둔다(화면 색과 따로). 종이 요소에 data-paper 를 붙인다. */
+[data-paper] {
+  --pen: #172529;
+  --white: #FFFEF8;
+  --sky: #76DDFF;
+  --mint: #A3F2EE;
+  --marker: #F1FF53;
+  --pencil: #008BAA;
+  --letter-outline: 0;
+  --font-display: var(--font-body);
+  --weight-heading: 850;
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root {
     --travel: 0px;
-    --tile-land: 1ms;
-    --tile-step: 0ms;
     --dur-press: 1ms;
     --dur-fast: 1ms;
     --dur-base: 1ms;
   }
 }
 
-@media (min-width: 900px) { :root { --nav-bottom: 0px; --sheet-top: var(--tabbar-h); } }
-
-@media (max-height: 720px) and (max-width: 899px) { :root { --tabbar-h: 58px; } }
+@media (min-width: 480px) { :root { --paper-max: 544px; } }
+@media (max-height: 640px) { :root { --tabbar-h: 61px; --ask-h: 54px; } }

@@ -1,12 +1,12 @@
 {
   "name": "명지대학교교회 중등부",
   "short_name": "중등부",
-  "description": "주보와 말씀, 우리 반 기도 제목을 함께 봐요",
+  "description": "이번 주 주보와 소식, 우리 반을 함께 봐요",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#F0FAFF",
-  "theme_color": "#0B4048",
+  "background_color": "#E3EEFF",
+  "theme_color": "#E3EEFF",
   "lang": "ko",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },

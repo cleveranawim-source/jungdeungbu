@@ -9,7 +9,6 @@ export function Disclosure({
   level = 3,
   children,
   defaultOpen = false,
-  tone = 'default',
   open,
   onOpenChange,
 }: {
@@ -18,7 +17,6 @@ export function Disclosure({
   level?: 2 | 3;
   children: ReactNode;
   defaultOpen?: boolean;
-  tone?: 'default' | 'cover';
   open?: boolean;
   onOpenChange?(open: boolean): void;
 }) {
@@ -31,7 +29,7 @@ export function Disclosure({
     onOpenChange?.(!expanded);
   }
   return (
-    <div className={[s.disclosure, tone === 'cover' && s.onCover].filter(Boolean).join(' ')}>
+    <div className={s.disclosure}>
       <Heading className={s.title}>
         <button
           className={s.trigger}

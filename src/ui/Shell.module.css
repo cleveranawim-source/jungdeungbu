@@ -1,0 +1,75 @@
+/* 종이 한 장. 휴대폰에서는 화면 가득, PC에서는 가운데 한 장. */
+.paper {
+  position: relative;
+  max-width: var(--paper-max);
+  min-height: 100dvh;
+  margin: 0 auto;
+  background: var(--bg);
+  box-shadow: 0 0 0 1px var(--line);
+  overflow: clip;
+}
+@media (min-width: 900px) {
+  .wide { max-width: var(--admin-layout-max); }
+  .mid { max-width: var(--article-layout-max); }
+}
+
+/* 글자·그림 크기의 기준(cqw)은 본문 쪽에만 둔다. 화면에 붙는 줄(접힌 머리줄·아래 탭)의 조상에 두면
+   예전 사파리에서 그 줄이 화면이 아니라 종이 끝에 붙는다. */
+.screen {
+  container-type: inline-size;
+  overflow-x: clip;
+  padding-bottom: calc(var(--nav-bottom) + var(--ask-h) + var(--safe-bottom) + 18px);
+  animation: var(--arrival) var(--dur-base) var(--ease-out);
+}
+.bare .screen { padding-bottom: calc(var(--safe-bottom) + 48px); }
+.main { display: flow-root; }
+
+/* 접힌 머리줄: 화면 이름과 돌아가는 길을 잃지 않게 */
+.compact,
+.dock {
+  position: fixed;
+  left: 50%;
+  translate: -50% 0;
+  width: min(100%, var(--paper-max));
+  z-index: var(--z-bar);
+}
+@media (min-width: 900px) {
+  .wide .compact, .wide .dock { width: min(100%, var(--admin-layout-max)); }
+  .mid .compact, .mid .dock { width: min(100%, var(--article-layout-max)); }
+}
+.compact {
+  /* 오프라인 띠가 떠 있으면 그 아래에 붙는다(OfflineBar 가 높이를 적어 둔다) */
+  top: var(--offline-h, 0px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: calc(var(--compact-h) + var(--safe-top));
+  padding: calc(2px + var(--safe-top)) var(--pad) 2px;
+  /* 그림이 없는 한 줄이라 화면 색을 따른다(밤에는 어둡게). 그림이 있는 큰 머리만 밤에도 밝다 */
+  color: var(--ink);
+  background: var(--soft);
+  box-shadow: 0 1px var(--line);
+  animation: snapin .17s ease-out;
+}
+.compact[hidden] { display: none; }
+.compactText { min-width: 0; flex: 1; display: flex; align-items: center; gap: 12px; }
+.compactText strong { font-size: 18px; white-space: nowrap; }
+.compactText span { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.compactText a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--touch-min);
+  font-size: 16px;
+  font-weight: var(--weight-bold);
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.compactMode { margin-right: -7px; }
+.compact :focus-visible { outline: 3px double var(--focus); outline-offset: -5px; box-shadow: none; }
+@keyframes snapin { from { transform: translateY(-5px); } }
+
+/* 아래에 붙는 탭과 기도 단추. 단추 옆으로는 본문이 그대로 보이고 눌린다(단추만 떠 있다) */
+.dock { bottom: 0; pointer-events: none; }
+.dock > * { pointer-events: auto; }

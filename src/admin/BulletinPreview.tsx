@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { BULLETIN_BRAND } from '../app/brand';
 import type { Announcement, ChurchInfo, MemberInfo, PublicOfferings, Sermon, WithId } from '../types';
-import { BulletinView } from '../ui/BulletinView';
+import { FullSheet } from '../sheet/FullSheet';
+import { sheetModel } from '../sheet/model';
 import { Disclosure } from '../ui/Disclosure';
 import type { readForm } from './bulletinEditorForm';
 import s from './BulletinEditor.module.css';
@@ -54,17 +54,14 @@ export function BulletinPreview({
         ) : (
           <>
             <div className={s.previewRead} ref={reader}>
-              <BulletinView
-                embedded
-                church={info?.church}
-                memberInfo={info?.members}
-                bulletin={{ date, ...read.doc }}
-                sermon={sermon}
-                members={{ ...read.members, offerings }}
-                announcements={announcements}
-                coverLabel={BULLETIN_BRAND.label}
-                coverDescription={BULLETIN_BRAND.description}
-              />
+              <FullSheet level={3} m={sheetModel({
+                bulletin: { date, ...read.doc },
+                sermon,
+                announcements,
+                members: { ...read.members, offerings },
+                church: info?.church,
+                memberInfo: info?.members,
+              })} />
             </div>
           </>
         ))}

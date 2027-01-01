@@ -7,7 +7,6 @@ import { getStudent } from '../data/students';
 import { formatBirthday, isBirthdayWeek, semesterStart } from '../lib/dates';
 import { db } from '../lib/firebase';
 import { activeStreak } from '../lib/streak';
-import { AttendanceDoor } from '../ui/AttendanceDoor';
 import { AttendanceCalendar } from '../ui/AttendanceCalendar';
 import { LinkButton } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -105,7 +104,6 @@ export function StudentDetail({ token, thisSunday }: StudentDetailProps) {
         </dl>
       </Card>
 
-      <AttendanceDoor weeks={streak} lastPresent={student.lastPresent} />
       <Card title="이번 학기 출석" tone="tint">
         {att.data === undefined ? (
           att.error ? (

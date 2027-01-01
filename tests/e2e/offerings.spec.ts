@@ -128,7 +128,7 @@ test('드린 예물: 지난주 명단이 채워진 채로 열리고, 더하고 �
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
 
-test('적어 둔 이름은 주보를 게시할 때 3면에 실리고, 게시한 뒤에 고쳐도 바로 실린다. 인쇄용 주보에도 채워진다', async ({ page, browser }) => {
+test('적어 둔 이름은 주보를 게시할 때 「우리 반」에 실리고, 게시한 뒤에 고쳐도 바로 실린다. 인쇄용 주보에도 채워진다', async ({ page, browser }) => {
   await seed((db) => setDoc(doc(db, 'offerings', GIFT_SUNDAY), {
     date: GIFT_SUNDAY, tithe: ['문새봄'], thanks: [], weekly: ['은물결', '라온누리'], updatedBy: 'seed', updatedAt: new Date(),
   }));
@@ -151,8 +151,8 @@ test('적어 둔 이름은 주보를 게시할 때 3면에 실리고, 게시한 
 
   const { page: visitor } = await openVisitor(browser, '#/');
   const gifts = await storyPage(visitor, 'offerings');
-  await expect(gifts.getByRole('heading', { name: /하나님께 드린 예물/ })).toContainText(formatMonthDay(GIFT_SUNDAY));
-  await expect(gifts.locator('dl > div')).toHaveText(['십일조문새봄', '감사헌금—', '주일헌금은물결, 라온누리']);
+  await expect(gifts).toContainText(`하나님께 드린 예물${formatMonthDay(GIFT_SUNDAY)}`);
+  await expect(gifts.locator('[data-row]:has(h3)')).toHaveText(['십일조문새봄', '감사헌금—', '주일헌금은물결, 라온누리']);
 
   // 인쇄용 주보: 붙여 넣지 않아도 저장된 이름이 들어와 있다
   await page.getByRole('button', { name: '인쇄용 PDF 받기' }).click();
@@ -178,7 +178,7 @@ test('적어 둔 이름은 주보를 게시할 때 3면에 실리고, 게시한 
   await expectToast(page, `저장했어요. 게시된 ${formatMonthDay(THIS_SUNDAY)} 주보에도 실었어요`);
 
   await visitor.reload();
-  await expect((await storyPage(visitor, 'offerings')).locator('dl > div'))
+  await expect((await storyPage(visitor, 'offerings')).locator('[data-row]:has(h3)'))
     .toHaveText(['십일조문새봄', '감사헌금한이레', '주일헌금은물결']);
   // 주보의 다른 덧붙임(명단·새 친구)은 건드리지 않는다
   const after = (await readRaw(`bulletins/${THIS_SUNDAY}/members/main`))!;

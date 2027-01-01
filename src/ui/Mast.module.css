@@ -1,0 +1,161 @@
+/* 머리 그림. 그림이 밝아서 밤에도 밝게 둔다(--cover-*). */
+.mast {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  padding: calc(8px + var(--safe-top)) var(--pad) 0;
+  color: var(--cover-ink);
+  background: var(--cover-bg);
+}
+.art {
+  position: absolute;
+  z-index: -3;
+  pointer-events: none;
+  display: none;
+}
+.loaded .art { display: block; }
+
+/* 종이 결 */
+.mast::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='156' height='156'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.52' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='.32' d='M0 0h156v156H0z'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+  opacity: .5;
+}
+/* 글자가 놓이는 위쪽과 왼쪽은 종이색으로 덮어 그림이 글자 밑으로 들어오지 않게 한다 */
+.loaded::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+}
+
+.topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--touch-min);
+  font-size: 16px;
+  font-weight: var(--weight-bold);
+  letter-spacing: -.03em;
+}
+.lead { min-width: 0; display: flex; align-items: center; }
+.lead a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--touch-min);
+  color: inherit;
+  text-decoration: none;
+}
+.mode { margin-right: -7px; }
+.mast :focus-visible { outline: 3px double var(--cover-focus); outline-offset: -5px; box-shadow: none; }
+
+.headline { transform-origin: 0 100%; }
+.headline h1 { position: relative; width: fit-content; max-width: 100%; }
+.line { display: block; white-space: nowrap; }
+.em { position: relative; font-style: normal; color: var(--cover-accent); }
+.underline { position: absolute; pointer-events: none; overflow: visible; width: 110%; height: 24%; left: -6%; bottom: -.19em; }
+.ink { stroke: var(--underline); }
+.date {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 15px;
+  font-weight: var(--weight-bold);
+  letter-spacing: -.012em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 이번 주: 그림이 머리를 가득 채운다 ---------- */
+.cover {
+  height: calc(74cqw + var(--safe-top));
+  min-height: 257px;
+  max-height: calc(410px + var(--safe-top));
+}
+.cover .art { inset: auto 0 0; width: 100%; height: auto; min-height: 100%; object-fit: cover; object-position: 100% 100%; }
+.cover.loaded::after {
+  background:
+    linear-gradient(180deg, var(--cover-bg) 0%, var(--cover-fade) 13%, var(--cover-fade-soft) 23%),
+    linear-gradient(90deg, var(--cover-bg) 0%, var(--cover-fade) 47%, var(--cover-fade-soft) 62%);
+}
+.cover h1 {
+  /* 가장 긴 줄이 머리 왼쪽 절반 남짓에 들어오게(글자 수가 많은 표어는 작게) */
+  font-size: min(11.35cqw, calc(62cqw / var(--letters, 5)));
+  line-height: 1.08;
+  letter-spacing: -.083em;
+  word-spacing: -.045em;
+  margin: 4.4cqw 0 3.25cqw -.035em;
+  transform: rotate(-3deg);
+}
+.cover .line + .line { margin-top: 2px; }
+.cover .date { flex-direction: column; align-items: flex-start; gap: 0; font-size: clamp(15px, 4cqw, 18px); line-height: 1.32; }
+
+/* ---------- 그 밖의 화면: 그림은 오른쪽 아래 ---------- */
+.short { padding-bottom: 24px; min-height: calc(176px + var(--safe-top)); }
+.short .art {
+  right: 0;
+  bottom: 0;
+  width: min(58%, 245px);
+  height: 73%;
+  object-fit: cover;
+  object-position: 100% 100%;
+  /* 그림의 위와 왼쪽 가장자리는 종이에 스미듯 흐린다(잘린 모서리가 보이지 않게) */
+  -webkit-mask-image: linear-gradient(transparent, black 22%), linear-gradient(90deg, transparent, black 18%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(transparent, black 22%), linear-gradient(90deg, transparent, black 18%);
+  mask-composite: intersect;
+}
+.short.loaded::after {
+  background:
+    linear-gradient(var(--cover-bg) 24%, var(--cover-fade-soft) 39%),
+    linear-gradient(90deg, var(--cover-bg) 43%, var(--cover-fade) 48%, var(--cover-fade-soft) 66%);
+}
+.short h1 {
+  /* 긴 제목은 그림 앞에서 줄을 바꾼다(그림 위로 글자가 올라가지 않게) */
+  max-width: 57%;
+  word-break: keep-all;
+  text-wrap: balance;
+  line-height: 1.1;
+  font-size: clamp(37px, 11cqw, 56px);
+  margin: 14px 0 10px;
+  transform: rotate(-2deg);
+  transform-origin: 0 100%;
+}
+
+/* ---------- 일하는 화면: 그림 없이 낮게 ---------- */
+.plain { padding-bottom: 14px; }
+.plain h1 { font-size: clamp(27px, 7.6cqw, 34px); margin: 4px 0 2px; }
+
+@media (min-width: 480px) {
+  .cover { height: calc(64cqw + var(--safe-top)); }
+  .cover .art { bottom: -9cqw; }
+  .cover h1 { font-size: min(10.6cqw, calc(58cqw / var(--letters, 5))); }
+}
+@media (min-width: 555px) { .cover h1 { margin-top: 24px; margin-bottom: 26px; } }
+@media (max-width: 379px) {
+  .cover h1 { margin-top: 2.9cqw; }
+  /* 좁고 낮은 화면에서도 첫 화면에 「오늘 말씀 읽기」가 기도 단추에 걸리지 않게 머리를 조금 낮춘다 */
+  .cover { height: calc(67cqw + var(--safe-top)); min-height: 236px; }
+}
+@media (max-width: 330px) { .cover .date { font-size: 14px; } .short .art { width: 52%; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* 읽어 내려가면 머리 글자가 살짝 가라앉는다(--fold 는 Shell 이 잰다) */
+  .headline {
+    transform-origin: 50% 100%;
+    transform: translateY(calc(var(--fold, 0) * 9px)) scale(calc(1 - var(--fold, 0) * .1));
+  }
+  .live .art { animation: print .62s ease-out; }
+  .live .line, .live.short h1 { animation: settle .45s var(--ease-release) backwards; }
+  .live .line + .line { animation-delay: 55ms; }
+  .live .ink { stroke-dasharray: 1; animation: draw .52s ease-out .32s backwards; }
+}
+@keyframes print { from { transform: translateY(4px); opacity: .75; } }
+@keyframes settle { from { transform: translateY(5px) rotate(-1.5deg); opacity: .97; } }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }

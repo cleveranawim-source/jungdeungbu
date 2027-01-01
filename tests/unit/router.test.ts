@@ -19,6 +19,24 @@ test('공통 화면: 지난 주보·말씀·기도', () => {
   // 기도에는 안쪽 화면이 없다
   expect(parseHash('#/prayer/anything')).toEqual({ kind: 'open', tab: 'prayer' });
 });
+test('아래 탭 넷: 이번 주·소식·우리 반·안내, 안내 안쪽은 지난 주보 목록뿐', () => {
+  expect(parseHash('#/news')).toEqual({ kind: 'open', tab: 'news' });
+  expect(parseHash('#/class')).toEqual({ kind: 'open', tab: 'class' });
+  expect(parseHash('#/guide')).toEqual({ kind: 'open', tab: 'guide' });
+  expect(parseHash('#/guide/archive')).toEqual({ kind: 'open', tab: 'guide', sub: 'archive' });
+  // 탭 안쪽 화면이 없는 주소는 탭으로 모은다(반 이름·학생을 주소에 싣는 길을 두지 않는다)
+  expect(parseHash('#/news/anything')).toEqual({ kind: 'open', tab: 'news' });
+  expect(parseHash('#/class/anything')).toEqual({ kind: 'open', tab: 'class' });
+  expect(parseHash('#/guide/anything')).toEqual({ kind: 'open', tab: 'guide' });
+  expect(canonicalHash(parseHash('#/class/anything'))).toBe('#/class');
+  expect(canonicalHash(parseHash('#/guide/archive'))).toBe('#/guide/archive');
+  expect(openHref('news')).toBe('#/news');
+  expect(openHref('class')).toBe('#/class');
+  expect(openHref('guide')).toBe('#/guide');
+  expect(openHref('guide', 'archive')).toBe('#/guide/archive');
+  // 예전 개인 링크에 새 탭 이름이 붙어 와도 토큰은 버린다
+  expect(canonicalHash(parseHash('#/s/' + T + '/class'))).toBe('#/class');
+});
 test('예전 개인 링크는 같은 공통 화면으로 열리고 토큰은 버린다', () => {
   expect(parseHash('#/s/' + T)).toEqual({ kind: 'open', tab: 'bulletin' });
   expect(parseHash('#/s/' + T + '/')).toEqual({ kind: 'open', tab: 'bulletin' });

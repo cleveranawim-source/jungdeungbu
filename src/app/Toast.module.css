@@ -4,6 +4,8 @@
   right: 0;
   /* --toast-lift: 화면 아래에 붙은 저장 줄(EditorBar) 높이만큼 올려 그 버튼을 가리지 않는다 */
   bottom: calc(var(--nav-bottom) + var(--safe-bottom) + var(--space-3) + var(--toast-lift, 0px));
+  max-width: var(--paper-max);
+  margin: 0 auto;
   z-index: var(--z-toast);
   display: flex;
   flex-direction: column;
@@ -28,7 +30,7 @@
   font-weight: var(--weight-medium);
   line-height: 1.45;
   animation: var(--arrival) var(--dur-base) var(--ease-out) both;
-  border-radius: 22px 22px 22px 6px;
+  border-radius: 18px;
 }
 .error {
   background: var(--danger);
@@ -60,3 +62,6 @@
 }
 
 dialog .region { position: absolute; bottom: calc(100% + var(--safe-bottom) + var(--touch-min) + 22px); }
+
+/* 기도 제목 단추가 떠 있는 화면에서는 그 위로 올린다(Shell 이 표시한다) */
+:global(html[data-ask]) .region { bottom: calc(var(--nav-bottom) + var(--ask-h) + var(--safe-bottom) + var(--space-3) + var(--toast-lift, 0px)); }

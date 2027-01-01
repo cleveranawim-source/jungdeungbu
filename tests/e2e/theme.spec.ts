@@ -22,7 +22,8 @@ async function expectTheme(page: Page, theme: 'light' | 'dark') {
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
   await expect(page.locator('html')).toHaveCSS('color-scheme', theme);
   await expect(page.locator('meta[name=color-scheme]')).toHaveAttribute('content', theme);
-  await expect(page.locator('meta[name=theme-color]')).toHaveAttribute('content', theme === 'dark' ? '#202120' : '#F0FAFF');
+  // 주소창 색은 머리 그림 면의 색: 그림이 밝아서 밤에도 그대로다
+  await expect(page.locator('meta[name=theme-color]')).toHaveAttribute('content', '#E3EEFF');
   await expect(toggle(page)).toHaveAccessibleName(theme === 'dark' ? lighten : darken);
   await expect(toggle(page)).toHaveAccessibleDescription('');
 }
@@ -33,7 +34,7 @@ async function expectOneButton(page: Page) {
   await expect(button).toBeInViewport({ ratio: 1 });
   await expect(button).toHaveCSS('width', '44px');
   await expect(button).toHaveCSS('height', '44px');
-  await expect(button.locator('svg')).toHaveCSS('width', '30px');
+  await expect(button.locator('svg')).toHaveCSS('width', '22px');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
 }
 
@@ -60,33 +61,34 @@ test('기기가 어두워도 밝게 시작하고 키보드로 고른 화면을 �
   await expectTheme(page, 'light');
 });
 
-test('넓은 화면에서 그림과 화면 버튼이 겹치지 않아요', async ({ page }) => {
-  await page.goto('#/prayer');
+test('넓은 화면에서도 화면 버튼은 종이 기둥의 머리 안 오른쪽 위에 있어요', async ({ page }) => {
+  await page.goto('#/');
   for (const width of [720, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     await expectOneButton(page);
-    const art = (await page.locator('main [data-ink="prayer"]').boundingBox())!;
+    const mast = (await page.locator('[data-mast]').boundingBox())!;
     const button = (await toggle(page).boundingBox())!;
-    const apart = art.x + art.width <= button.x || button.x + button.width <= art.x
-      || art.y + art.height <= button.y || button.y + button.height <= art.y;
-    expect(apart, `${width}px`).toBe(true);
+    expect(button.x, `${width}px`).toBeGreaterThan(mast.x + mast.width / 2);
+    expect(button.x + button.width, `${width}px`).toBeLessThanOrEqual(mast.x + mast.width);
+    expect(button.y + button.height, `${width}px`).toBeLessThanOrEqual(mast.y + 80);
   }
 });
 
-test('폭이 900px 경계를 오가면 초점이 화면 버튼을 따라가요', async ({ page }) => {
+test('화면 폭이 바뀌어도 초점은 화면 버튼에 남아요', async ({ page }) => {
   await clear();
   await seedAdmin('theme-resize@example.com');
   await page.setViewportSize({ width: 860, height: 844 });
   await loginAsEmu(page, 'theme-resize@example.com', '관리자');
   for (const name of ['주보', '관리']) {
     await page.getByRole('tab', { name, exact: true }).click();
-    const header = page.locator('header').getByRole('button', { name: darken });
-    await header.focus();
-    await expect(header).toBeFocused();
-    await page.setViewportSize({ width: 1000, height: 844 });
-    await expect(page.locator('nav').getByRole('button', { name: darken })).toBeFocused();
-    await page.setViewportSize({ width: 860, height: 844 });
-    await expect(header).toBeFocused();
+    const button = page.locator('[data-mast]').getByRole('button', { name: darken });
+    await button.focus();
+    await expect(button).toBeFocused();
+    for (const width of [1000, 390, 860]) {
+      await page.setViewportSize({ width, height: 844 });
+      await expect(button).toBeFocused();
+      await expectOneButton(page);
+    }
   }
 });
 
@@ -106,7 +108,7 @@ test('저장소 접근이 막혀도 같은 탭에서 화면을 오가며 바꿀 
   await expectAnnouncement(page, '밝은 화면으로 바뀌었어요');
 });
 
-test('390×844 첫 화면에서 화면을 바꾸면 주보 종이도 함께 바뀌고 바로 이어 누를 수 있어요', async ({ page }) => {
+test('390×844 첫 화면에서 화면을 바꾸면 종이도 함께 바뀌고 바로 이어 누를 수 있어요', async ({ page }) => {
   await clear();
   const sunday = toDateId(nearestSunday(new Date()));
   await seed(async db => {
@@ -121,8 +123,10 @@ test('390×844 첫 화면에서 화면을 바꾸면 주보 종이도 함께 바�
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('#/');
-  const sheet = page.locator('[data-bulletin]');
-  await expect(sheet).toContainText('함께 지어져 가는 우리');
+  // 종이 한 장(머리 아래 본문이 놓이는 면)
+  const sheet = page.locator('[data-view]').locator('..');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('함께 지어져 가는 우리');
+  await expect(page.getByRole('main')).toContainText('함께 지어 가는 우리');
   await page.evaluate(() => document.fonts.ready);
   const paper = () => sheet.evaluate(el => getComputedStyle(el).backgroundColor);
   const light = await paper();
@@ -130,13 +134,13 @@ test('390×844 첫 화면에서 화면을 바꾸면 주보 종이도 함께 바�
   await expectTheme(page, 'dark');
   await expect.poll(paper).not.toBe(light);
   // 자동 스크롤이나 재시도 없이 지금 보이는 탭 한가운데를 누른다.
-  const prayer = page.getByRole('tab', { name: '기도' });
-  const box = await prayer.boundingBox();
+  const news = page.getByRole('tab', { name: '소식' });
+  const box = await news.boundingBox();
   await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
-  await expect(page).toHaveURL('#/prayer');
+  await expect(page).toHaveURL('#/news');
 });
 
-test('누구나 보는 두 탭과 말씀 화면에 버튼이 하나씩 있고 주보를 읽다 바꿔도 읽던 자리가 유지돼요', async ({ page }) => {
+test('누구나 보는 네 탭과 말씀 화면에 버튼이 하나씩 있고 주보를 읽다 바꿔도 읽던 자리가 유지돼요', async ({ page }) => {
   await clear();
   const sunday = toDateId(nearestSunday(new Date()));
   await seed(async db => {
@@ -151,8 +155,8 @@ test('누구나 보는 두 탭과 말씀 화면에 버튼이 하나씩 있고 �
   });
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto('#/');
-  await expect(page.getByRole('tab')).toHaveText(['주보', '기도']);
-  for (const name of ['기도', '주보']) {
+  await expect(page.getByRole('tab')).toHaveText(['이번 주', '소식', '우리 반', '안내']);
+  for (const name of ['소식', '우리 반', '안내', '이번 주']) {
     await page.getByRole('tab', { name, exact: true }).click();
     await expect(page.getByRole('tab', { name, exact: true })).toHaveAttribute('aria-selected', 'true');
     await expectOneButton(page);
@@ -161,10 +165,11 @@ test('누구나 보는 두 탭과 말씀 화면에 버튼이 하나씩 있고 �
   await expectOneButton(page);
   await page.goto('#/');
   await storyPage(page, 'order');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('dialog')).toBeHidden();
+  // 읽어 내려가 머리가 접혀도 화면 읽기와 키보드에는 버튼이 하나(머리의 것)뿐이다. 접힌 머리줄의 것은 눈과 손가락 전용이다
   await expect(toggle(page)).toHaveCount(1);
   await page.evaluate(() => document.fonts.ready);
-  // 화면 버튼은 맨 위에 있다: 키보드로 바꾼 뒤 읽던 자리로 돌아와도 내용과 길이가 그대로다
+  // 키보드로 바꾼 뒤에도 내용과 길이가 그대로다
   const height = await page.evaluate(() => document.documentElement.scrollHeight);
   await toggle(page).focus();
   await page.keyboard.press('Enter');
@@ -178,6 +183,13 @@ test('누구나 보는 두 탭과 말씀 화면에 버튼이 하나씩 있고 �
     const box = row.getBoundingClientRect();
     return row.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
   })).toBe(true);
+
+  // 접힌 머리줄의 단추는 손가락으로 눌리지만, 화면 읽기에서 숨긴 그 줄 안으로 초점이 들어가지는 않는다
+  const folded = page.locator('[data-compact]');
+  await expect(folded).toBeVisible();
+  await folded.locator('button').click();
+  await expectTheme(page, 'light');
+  expect(await page.evaluate(() => document.activeElement?.closest('[data-compact]') === null)).toBe(true);
 });
 
 test('관리자 화면과 관리 메뉴, 넓은 편집기에서 화면 버튼이 한 번만 보여요', async ({ page }) => {
@@ -191,14 +203,14 @@ test('관리자 화면과 관리 메뉴, 넓은 편집기에서 화면 버튼이
     await expect(page.getByRole('tab', { name, exact: true })).toHaveAttribute('aria-selected', 'true');
     await expectOneButton(page);
   }
-  await expect(page.locator('[data-ink]').first()).toBeVisible();
+  await expect(page.locator('[data-mast] img')).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 844 });
   await page.goto('#/t/admin/bulletin');
   const issue = page.getByLabel('호수', { exact: true });
   await issue.fill('견본 호수');
-  await expect(page.locator('header:has(h1) [data-ink]')).toHaveCount(0);
+  // 일하는 화면의 머리는 그림 없이 낮다
+  await expect(page.locator('[data-mast] img')).toHaveCount(0);
   await expectOneButton(page);
-  await expect(page.locator('nav').getByRole('button', { name: darken })).toBeVisible();
   const preview = page.locator('#editor-preview [data-bulletin]');
   await expect(preview).toBeVisible();
   await expect(preview.getByRole('button', { name: /화면으로 바꾸기/ })).toHaveCount(0);

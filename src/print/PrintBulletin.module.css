@@ -3,12 +3,12 @@
   position: fixed;
   inset: 0;
   z-index: calc(var(--z-toast) + 1);
-  background: var(--grid), var(--bg);
+  background: var(--bg);
   overflow: auto;
   overscroll-behavior: contain;
 }
-.layer > div { max-width: var(--admin-layout-max); }
-.layer main > .work { animation: none; }
+.layerPage { max-width: var(--admin-layout-max); margin: 0 auto; padding: calc(var(--safe-top) + var(--space-4)) var(--pad) var(--space-8); }
+.layerHead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-5); }
 .work { display: grid; gap: var(--space-6); align-items: start; grid-template-columns: minmax(0, 1fr); }
 .controls { display: grid; gap: var(--space-4); min-width: 0; }
 .controls textarea { max-height: 7lh; }

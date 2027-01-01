@@ -1,4 +1,4 @@
-// 디자인 점검: 360×740·390×844 낮/밤, 1280×844 낮에서 누구나 보는 화면과 관리자 화면을 찍어요.
+// 디자인 점검: 360×740·390×844 낮/밤, 1280×844 낮에서 누구나 보는 화면(네 탭과 안쪽 화면)과 관리자 화면을 찍어요.
 // 준비: `npm run emu` 와 `VITE_USE_EMULATOR=1 npm run dev` 를 켠 상태에서
 //   node scripts/shots.mjs <저장할 폴더> [앱 주소, 기본 http://localhost:5173/]
 // 에뮬레이터 Firestore 를 비우고 보기 좋은 시드를 넣은 뒤 찍는다(운영 데이터와 무관).
@@ -173,14 +173,7 @@ async function seedAll() {
   await env.cleanup();
 }
 
-const settle = async (p) => { await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(300); };
-
-async function waitForDoor(page, weeks) {
-  const door = page.getByRole('region', {name:'함께 지어 가는 돌문'});
-  await door.getByRole('heading', {name: weeks ? `함께 쌓은 ${weeks}주` : '언제나 네 자리', exact:true}).waitFor();
-  // 각 돌의 지연 시간까지 넘겨 완성한 그림을 찍는다.
-  await door.evaluate(el => el.getAnimations({subtree:true}).forEach(animation => animation.finish()));
-}
+const settle = async (p) => { await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(350); };
 
 async function teacherPage(browser, opts) {
   const context = await browser.newContext(opts);
@@ -193,248 +186,255 @@ async function teacherPage(browser, opts) {
   await t.getByRole('tablist', { name: '관리자 메뉴' }).waitFor();
   return { context, t };
 }
+// 누구나 보는 화면: [이름, 주소, 기다릴 것]
+const openRoutes = [
+  ['open-week', '#/', '[data-part="order"]'],
+  ['open-news', '#/news', '[data-part="news"]'],
+  ['open-class', '#/class', '[data-part="roster"]'],
+  ['open-guide', '#/guide', '[data-part="contacts"]'],
+  ['open-archive', '#/guide/archive', 'main a'],
+  ['open-past', `#/bulletin/${ago(1)}`, '[data-bulletin]'],
+  ['open-sermons', '#/sermon', 'main a'],
+  ['open-sermon', `#/sermon/${SUN}`, 'main h2'],
+];
 const teacherRoutes = [
- ['admin-home-bulletin', '#/t'],
- ['admin-class', '#/t/class'], ['admin-student-detail', `#/t/class/${STUDENT}`],
- ['admin-menu', '#/t/admin'], ['admin-prayers', '#/t/admin/prayers'],
- ['admin-bulletin-editor', '#/t/admin/bulletin'], ['admin-info', '#/t/admin/info'],
- ['admin-roster', '#/t/admin/roster'], ['admin-stats', '#/t/admin/attendance'], ['admin-offerings', '#/t/admin/offerings'],
- ['admin-classes-teachers', '#/t/admin/classes'], ['admin-announcements', '#/t/admin/announcements'],
- ['admin-sermon-editor', '#/t/admin/sermon'],
+  ['admin-bulletin', '#/t'],
+  ['admin-class', '#/t/class'], ['admin-student-detail', `#/t/class/${STUDENT}`],
+  ['admin-menu', '#/t/admin'], ['admin-prayers', '#/t/admin/prayers'],
+  ['admin-bulletin-editor', '#/t/admin/bulletin'], ['admin-info', '#/t/admin/info'],
+  ['admin-roster', '#/t/admin/roster'], ['admin-stats', '#/t/admin/attendance'], ['admin-offerings', '#/t/admin/offerings'],
+  ['admin-classes-teachers', '#/t/admin/classes'], ['admin-announcements', '#/t/admin/announcements'],
+  ['admin-sermon-editor', '#/t/admin/sermon'],
 ];
 // 캡처에만 가명을 적용하고 즉시 복원해요. 시드·저장 자료와 화면 동작은 그대로예요.
 const anonymousCapture = () => {
- const redact = value => value.replaceAll('이승열', '고하람').replaceAll('김형준', '문새봄').replaceAll('김하늘', '서가온').replace(/0\d{1,2}-\d{3,4}-\d{4}/g, '010-0000-0000');
- const restore = [];
- const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
- let node;
- while ((node = walker.nextNode())) {
-  if (node.parentElement?.closest('script,style')) continue;
-  const before = node.textContent, after = redact(before);
-  if (before !== after) { const target = node; restore.push(() => { target.textContent = before; }); target.textContent = after; }
- }
- for (const input of document.querySelectorAll('input,textarea')) {
-  const before = input.value, after = redact(before);
-  if (before !== after) { restore.push(() => { input.value = before; }); input.value = after; }
- }
- window.__restoreCapture = () => { restore.forEach(fn => fn()); delete window.__restoreCapture; };
+  const redact = value => value.replaceAll('이승열', '고하람').replaceAll('김형준', '문새봄').replaceAll('김하늘', '서가온').replace(/0\d{1,2}-\d{3,4}-\d{4}/g, '010-0000-0000');
+  const restore = [];
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())) {
+    if (node.parentElement?.closest('script,style')) continue;
+    const before = node.textContent, after = redact(before);
+    if (before !== after) { const target = node; restore.push(() => { target.textContent = before; }); target.textContent = after; }
+  }
+  for (const input of document.querySelectorAll('input,textarea')) {
+    const before = input.value, after = redact(before);
+    if (before !== after) { restore.push(() => { input.value = before; }); input.value = after; }
+  }
+  window.__restoreCapture = () => { restore.forEach(fn => fn()); delete window.__restoreCapture; };
 };
 const checks = [];
 await seedAll();
 const browser = await chromium.launch();
 try {
- for (const scheme of ['light', 'dark']) {
-  for (const width of [390,360,1280]) {
-   if (width === 1280 && scheme === 'dark') continue;
-   // 기기 색 설정 대신 앱이 처음 읽는 선택값을 준비한다.
-   const opts = {
-    viewport:{width,height:width === 360 ? 740 : 844}, deviceScaleFactor:1, baseURL:base,
-    storageState:{cookies:[], origins:[{origin:new URL(base).origin, localStorage:[{name:'jd-theme',value:scheme}]}]},
-   };
-   const shot = async (p, name) => {
-    await settle(p);
-    if (await p.locator('html').getAttribute('data-theme') !== scheme) throw new Error(name + ' 화면 색을 확인해 주세요.');
-    await p.mouse.move(0,0);
-    const check = await p.evaluate(ids => ({
-     width:innerWidth, scrollWidth:document.documentElement.scrollWidth,
-     h1:(document.querySelector('dialog[open]') ?? document).querySelectorAll('h1').length,
-     classIdsInDom: ids.some(id => document.documentElement.outerHTML.includes(id)),
-    }), CLASSES.map(([id]) => id));
-    if (name === 'open-bulletin' || name.startsWith('bulletin-height-')) {
-     // 열자마자: 네 면의 이름표와 앞표지의 표어가 누르지 않아도 첫 화면 안에 들어온다
-     check.facesVisible = await p.locator('[data-bulletin]').evaluate(sheet => {
-      const menu = document.querySelector('[role=tablist]').getBoundingClientRect();
-      const inView = el => {
-       const box = el.getBoundingClientRect();
-       return box.width > 0 && box.left>=0 && box.right<=innerWidth && (innerWidth >= 900
-        ? box.top>=menu.bottom && box.bottom<=innerHeight
-        : box.top>=0 && box.bottom<=menu.top);
+  for (const scheme of ['light', 'dark']) {
+    for (const width of [390, 360, 1280]) {
+      if (width === 1280 && scheme === 'dark') continue;
+      // 기기 색 설정 대신 앱이 처음 읽는 선택값을 준비한다.
+      const opts = {
+        viewport: { width, height: width === 360 ? 740 : 844 }, deviceScaleFactor: 1, baseURL: base,
+        storageState: { cookies: [], origins: [{ origin: new URL(base).origin, localStorage: [{ name: 'jd-theme', value: scheme }] }] },
       };
-      const tabs = [...sheet.querySelectorAll('nav button')];
-      // 앞표지의 날짜 줄(「○월 ○일 주일예배」)까지 첫 화면에 들어온다
-      return tabs.length === 4 && tabs.every(inView) && inView(sheet.querySelector('[data-face="cover"] p[id]'));
-     });
-    }
-    if (name === 'part-order') {
-     Object.assign(check, await p.getByRole('table',{name:'예배 순서'}).evaluate(table => {
-      const rows = table.tBodies[0].rows;
-      const frame = table.getBoundingClientRect();
-      const aligned = [...rows].every(row => {
-       const [name, title, person] = row.cells;
-       const box = title.getBoundingClientRect();
-       return getComputedStyle(name).textAlign === 'left' && getComputedStyle(title).textAlign === 'center'
-        && getComputedStyle(person).textAlign === 'right' && Math.abs(box.left+box.width/2 - (frame.left+frame.width/2))<1
-        && [...row.cells].every(c => c.scrollWidth <= c.clientWidth + 1);
-      });
-      return {stops:rows.length, aligned};
-     }));
-    }
-    const file=`${name}-${width}-${scheme}.png`;
-    checks.push({file,...check});
-    await p.evaluate(anonymousCapture);
-    try { await p.screenshot({path:`${outDir}/${file}`}); }
-    finally { await p.evaluate(() => window.__restoreCapture?.()); }
-   };
-   // 누구나 보는 화면: 로그인 없이 주소만 연다
-   const anon=await browser.newContext(opts); const a=await anon.newPage();
-   await a.clock.setFixedTime(sunday);
-   await a.goto('#/t'); await shot(a,'login');
-   for (const tab of ['bulletin','sermon','prayer']) {
-    await a.goto(tab === 'bulletin' ? '#/' : `#/${tab}`);
-    if (tab === 'bulletin') await a.locator('[data-bulletin]').waitFor();
-    await shot(a, `open-${tab}`);
-    if (tab === 'prayer' && width !== 360) {
-     await a.getByLabel('기도 제목').fill('이번 주 친구와 화해할 수 있게 기도해 주세요.');
-     await a.getByLabel('이름').fill('하람');
-     await shot(a,'open-prayer-filled');
-     if (scheme === 'light') {
-      await a.getByRole('button',{name:'목사님께 보내기'}).click();
-      await a.getByRole('heading',{name:'목사님께 전했어요'}).waitFor();
-      await shot(a,'open-prayer-sent');
-     }
-    }
-    if (tab !== 'bulletin') continue;
-    if (width < 900) {
-     for (const height of width === 360 ? [640] : [760]) {
-      await a.setViewportSize({width,height});
-      await shot(a,'bulletin-height-' + height);
-     }
-     await a.setViewportSize(opts.viewport);
-    }
-    // 네 면을 차례로 넘기며: 면의 머리, 그리고 구역마다 화면 위로 올려 찍는다
-    const faces = await a.locator('[data-face]').evaluateAll(list => list.map(face => face.dataset.face));
-    for (const [i, face] of faces.entries()) {
-     await a.getByRole('navigation',{name:'주보 면'}).getByRole('button').nth(i).click();
-     await a.locator(`[data-face="${face}"]:not([inert])`).waitFor();
-     await a.waitForTimeout(450);
-     await a.evaluate(() => window.scrollTo(0,0));
-     await shot(a,'face-' + face);
-     for (const key of await a.locator(`[data-face="${face}"] [data-part]`).evaluateAll(parts => parts.map(part => part.dataset.part))) {
-      await a.locator('[data-part="' + key + '"]').evaluate(part => part.scrollIntoView({block:'start'}));
-      await shot(a,'part-' + key);
-     }
-    }
-    await a.getByRole('navigation',{name:'주보 면'}).getByRole('button').first().click();
-    await a.locator('[data-face="cover"]:not([inert])').waitFor();
-    await a.waitForTimeout(450);
-    const archive = a.getByRole('button',{name:'지난 주보'});
-    await archive.click();
-    await archive.evaluate(button => button.scrollIntoView({block:'start'}));
-    await shot(a,'open-bulletin-archive');
-    await archive.click();
-    // 맨 아래: 관리자가 들어가는 조용한 한 줄
-    await a.getByRole('link',{name:'관리자 로그인'}).evaluate(link => link.scrollIntoView({block:'end'}));
-    await shot(a,'open-bulletin-foot');
-    await a.evaluate(() => window.scrollTo(0,0));
-   }
-   await a.clock.setFixedTime(addDays(sunday,2));
-   await a.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-   await a.goto('#/');
-   await a.locator('[data-bulletin]').waitFor();
-   await shot(a,'open-bulletin-weekday');
-   await a.goto(`#/sermon/${SUN}`); await shot(a,'open-sermon-detail');
-   if(width===390) {
-    await anon.setOffline(true); await shot(a,'state-offline'); await anon.setOffline(false);
-    await a.goto('#/sermon/2000-01-02'); await shot(a,'state-empty');
-   }
-   await anon.close();
-   const {context:teacher,t}=await teacherPage(browser,opts);
-   for(const [name,hash] of teacherRoutes) {
-    await t.goto(hash);
-    if (name === 'admin-bulletin-editor') await t.getByLabel('호수', {exact:true}).waitFor();
-    if (name === 'admin-student-detail') await waitForDoor(t, 8);
-    if (name === 'admin-prayers') {
-     // 처음 한 번: 읽는 사람을 정하는 화면 → 정한 뒤의 기도함 → 접어 둔 예전 글
-     const claim = t.getByRole('button',{name:'내가 읽을게요'});
-     await t.getByRole('heading',{name:/기도 제목을 읽을 한 사람|보내온 기도 제목/}).first().waitFor();
-     if (await claim.count()) {
-      await shot(t,'admin-prayers-claim');
-      await claim.click();
-      await t.getByRole('button',{name:/계정으로 정하기$/}).click();
-     }
-     await t.getByRole('heading',{name:'보내온 기도 제목'}).waitFor();
-    }
-    await shot(t,name);
-    if (name === 'admin-prayers' && width !== 360) {
-     await t.getByRole('button',{name:/예전 기도 제목/}).click();
-     await t.getByRole('list',{name:'예전 기도 제목'}).waitFor();
-     await t.locator('button[aria-expanded]').filter({hasText:'예전 기도 제목'}).evaluate(el => el.scrollIntoView({block:'start'}));
-     await shot(t,'admin-prayers-old');
-     continue;
-    }
-    if (name === 'admin-offerings') {
-     await t.getByRole('heading',{name:/십일조/}).waitFor();
-     // 「명단에서 고르기」를 펼친 모습
-     await t.getByRole('button',{name:/명단에서 고르기/}).first().click();
-     await shot(t,'admin-offerings-pick');
-     // 금액을 곁들여 적었을 때: 받지 않고 그 자리에서 알린다(입력칸이 줄어들지 않아야 한다)
-     const typed = t.getByLabel('명단에 없는 이름').first();
-     await t.getByRole('button',{name:/명단에서 고르기/}).first().click();
-     await typed.fill('손님 5만');
-     await typed.evaluate(el => el.scrollIntoView({ block: 'center' }));
-     await shot(t,'admin-offerings-amount');
-     await typed.fill('');
-    }
-    if (name === 'admin-class') {
-     const roll = t.locator('button[aria-pressed]').filter({has:t.locator('span')}).last();
-     const before = await roll.getAttribute('aria-pressed');
-     await roll.click();
-     await t.waitForFunction(() => !document.querySelector('button[aria-busy="true"]'));
-     if (await roll.getAttribute('aria-pressed') === before) throw new Error('출석 누름이 반영되지 않았어요.');
-     await shot(t,'admin-class-changed');
-     await roll.click();
-     await t.waitForFunction(() => !document.querySelector('button[aria-busy="true"]'));
-    }
-    if (name === 'admin-bulletin-editor') {
-     const issue = t.getByLabel('호수',{exact:true}), original = await issue.inputValue();
-     await issue.fill(original + ' 수정');
-     await t.getByRole('button',{name:'게시',exact:true}).click();
-     await t.getByRole('button',{name:'지금 게시하기'}).waitFor();
-     await shot(t, 'admin-confirm');
-     await t.getByRole('group',{name:'게시',exact:true}).getByRole('button',{name:'취소'}).click();
-     await issue.fill(original);
-    }
-    if (name === 'admin-bulletin-editor') {
-     const toggle = t.getByRole('button',{name:/좁은 미리보기/});
-     if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
-     const preview = t.locator('#editor-preview [data-bulletin]');
-     await preview.waitFor();
-     await preview.evaluate(el => el.scrollIntoView({block:'start'}));
-     await shot(t,'admin-preview');
-    }
+      /** full = 화면 전체를 한 장으로(길게). 아니면 지금 보이는 곳만. */
+      const shot = async (p, name, full = false) => {
+        await settle(p);
+        if (await p.locator('html').getAttribute('data-theme') !== scheme) throw new Error(name + ' 화면 색을 확인해 주세요.');
+        await p.mouse.move(0, 0);
+        const check = await p.evaluate(ids => ({
+          width: innerWidth, scrollWidth: document.documentElement.scrollWidth,
+          // 화면 제목은 하나(열린 창이 있으면 그 안은 h2)
+          h1: document.querySelectorAll('h1').length,
+          classIdsInDom: ids.some(id => document.documentElement.outerHTML.includes(id)),
+        }), CLASSES.map(([id]) => id));
+        if (name === 'open-week') {
+          // 열자마자: 표어와 날짜, 언제·어디서, 오늘 말씀 제목이 첫 화면 안에 들어온다
+          check.firstScreen = await p.evaluate(() => {
+            const dock = document.querySelector('[role=tablist]').getBoundingClientRect();
+            const inView = el => { const box = el?.getBoundingClientRect(); return Boolean(box) && box.width > 0 && box.top >= 0 && box.bottom <= dock.top; };
+            return inView(document.querySelector('[data-mast] h1')) && inView(document.querySelector('[data-part="when"]'))
+              && inView(document.querySelector('[data-part="word"] h2 + p'));
+          });
+          Object.assign(check, await p.getByRole('table', { name: '예배 순서' }).evaluate(table => {
+            const rows = table.tBodies[0].rows;
+            const frame = table.getBoundingClientRect();
+            const aligned = [...rows].every(row => {
+              const [name, title, person] = row.cells;
+              const box = title.getBoundingClientRect();
+              return getComputedStyle(name).textAlign === 'left' && getComputedStyle(title).textAlign === 'center'
+                && getComputedStyle(person).textAlign === 'right' && Math.abs(box.left + box.width / 2 - (frame.left + frame.width / 2)) < 1
+                && [...row.cells].every(c => c.scrollWidth <= c.clientWidth + 1);
+            });
+            return { stops: rows.length, aligned };
+          }));
+        }
+        const file = `${name}-${width}-${scheme}.png`;
+        checks.push({ file, ...check });
+        await p.evaluate(anonymousCapture);
+        try { await p.screenshot({ path: `${outDir}/${file}`, fullPage: full }); }
+        finally { await p.evaluate(() => window.__restoreCapture?.()); }
+      };
 
-   }
-   if(width===390) {
-    await t.goto('#/t/admin/roster'); await settle(t);
-    await t.getByRole('button',{name:/한빛나/}).click(); await shot(t,'admin-roster-expanded');
-    await t.goto('#/t/admin/classes'); await settle(t);
-    await t.getByRole('button',{name:/고하람 목사님.*나/}).click(); await shot(t,'admin-teacher-profile');
-   }
-   await teacher.close();
-   if(width===390) {
-    const denied=await browser.newContext(opts); const d=await denied.newPage();
-    await d.goto('#/t'); await d.getByLabel('이메일').fill('shots-uninvited@example.com'); await d.getByLabel('이름').fill('문로운');
-    await d.getByRole('button',{name:'에뮬레이터 로그인'}).click();
-    await d.getByText('관리자로 초대되지 않은 계정이에요').waitFor(); await shot(d,'uninvited'); await denied.close();
-    const old=await browser.newContext(opts); const o=await old.newPage();
-    await o.goto('#/t'); await o.getByLabel('이메일').fill(OLD_TEACHER); await o.getByLabel('이름').fill('강다은');
-    await o.getByRole('button',{name:'에뮬레이터 로그인'}).click();
-    await o.getByText('이제 로그인하지 않아도 돼요').waitFor(); await shot(o,'view-only'); await old.close();
-    const inApp=await browser.newContext({...opts,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 KAKAOTALK 10.4.0'});
-    const k=await inApp.newPage(); await k.goto('#/t'); await shot(k,'login-in-app'); await inApp.close();
-    const broken=await browser.newContext(opts); const b=await broken.newPage();
-    let hold=true; const held=[];
-    await b.route('**/google.firestore.v1.Firestore/Listen/**',route=>hold ? held.push(route) : route.abort());
-    await b.goto('#/'); await shot(b,'state-loading');
-    hold=false; await Promise.all(held.map(route=>route.abort()));
-    await b.getByText('불러오지 못했어요').waitFor({timeout:25000}); await shot(b,'state-load-error'); await broken.close();
-   }
+      // ---- 누구나 보는 화면: 로그인 없이 주소만 연다
+      const anon = await browser.newContext(opts); const a = await anon.newPage();
+      await a.clock.setFixedTime(sunday);
+      await a.goto('#/t'); await shot(a, 'login');
+      for (const [name, hash, ready] of openRoutes) {
+        await a.goto(hash);
+        await a.locator(ready).first().waitFor();
+        await shot(a, name);
+        // 네 탭은 위에서 아래까지 한 장으로도 남긴다(구역 사이 간격과 순서를 한눈에 본다)
+        if (['open-week', 'open-news', 'open-class', 'open-guide'].includes(name)) {
+          await shot(a, name + '-full', true);
+        }
+        if (name === 'open-week') {
+          // 읽어 내려가면 머리가 접힌 한 줄로 바뀐다
+          await a.locator('[data-part="order"]').evaluate(el => el.scrollIntoView({ block: 'start' }));
+          await a.locator('[data-compact]').waitFor();
+          await shot(a, 'open-week-folded');
+          if (width === 360) {
+            await a.setViewportSize({ width, height: 640 });
+            await a.evaluate(() => window.scrollTo(0, 0));
+            await shot(a, 'open-week-short');
+            await a.setViewportSize(opts.viewport);
+          }
+        }
+        if (name === 'open-class') {
+          // 다른 반을 고른 모습
+          const rooms = a.locator('[data-part="roster"]').getByRole('group', { name: '반' }).getByRole('button');
+          if (await rooms.count() > 1) { await rooms.nth(1).click(); await shot(a, 'open-class-picked'); }
+        }
+      }
+      // 기도 제목: 어느 화면에서나 떠 있는 단추로 연다
+      await a.goto('#/');
+      await a.getByRole('button', { name: '기도 제목' }).click();
+      const sheet = a.getByRole('dialog');
+      await sheet.getByRole('button', { name: '목사님께 보내기' }).waitFor();
+      await shot(a, 'open-prayer');
+      if (width !== 360) {
+        await sheet.getByRole('textbox', { name: '기도 제목' }).fill('이번 주 친구와 화해할 수 있게 기도해 주세요.');
+        await sheet.getByLabel('이름').fill('하람');
+        await shot(a, 'open-prayer-filled');
+        if (scheme === 'light') {
+          await sheet.getByRole('button', { name: '목사님께 보내기' }).click();
+          await sheet.getByRole('heading', { name: '함께 기도할게요' }).waitFor();
+          await shot(a, 'open-prayer-sent');
+        }
+      }
+      await sheet.getByRole('button', { name: '닫기' }).click();
+      // 주중: 지난 주일의 주보가 그대로 「이번 주」
+      await a.clock.setFixedTime(addDays(sunday, 2));
+      await a.goto('about:blank'); await a.goto('#/');
+      await a.locator('[data-part="order"]').waitFor();
+      await shot(a, 'open-week-weekday');
+      if (width === 390) {
+        await anon.setOffline(true); await shot(a, 'state-offline'); await anon.setOffline(false);
+        await a.goto('#/sermon/2000-01-02'); await shot(a, 'state-empty');
+      }
+      await anon.close();
+
+      // ---- 관리자 화면
+      const { context: teacher, t } = await teacherPage(browser, opts);
+      for (const [name, hash] of teacherRoutes) {
+        await t.goto(hash);
+        if (name === 'admin-bulletin') await t.locator('[data-bulletin]').waitFor();
+        if (name === 'admin-bulletin-editor') await t.getByLabel('호수', { exact: true }).waitFor();
+        if (name === 'admin-student-detail') await t.getByRole('heading', { name: '서가온', exact: true }).waitFor();
+        if (name === 'admin-prayers') {
+          // 처음 한 번: 읽는 사람을 정하는 화면 → 정한 뒤의 기도함 → 접어 둔 예전 글
+          const claim = t.getByRole('button', { name: '내가 읽을게요' });
+          await t.getByRole('heading', { name: /기도 제목을 읽을 한 사람|보내온 기도 제목/ }).first().waitFor();
+          if (await claim.count()) {
+            await shot(t, 'admin-prayers-claim');
+            await claim.click();
+            await t.getByRole('button', { name: /계정으로 정하기$/ }).click();
+            // 알림 쪽지(3.5초)가 다음 화면들의 캡처에 남지 않게 기다린다
+            await t.waitForTimeout(3800);
+          }
+          await t.getByRole('heading', { name: '보내온 기도 제목' }).waitFor();
+        }
+        await shot(t, name);
+        if (name === 'admin-prayers' && width !== 360) {
+          await t.getByRole('button', { name: /예전 기도 제목/ }).click();
+          await t.getByRole('list', { name: '예전 기도 제목' }).waitFor();
+          await t.locator('button[aria-expanded]').filter({ hasText: '예전 기도 제목' }).evaluate(el => el.scrollIntoView({ block: 'start' }));
+          await shot(t, 'admin-prayers-old');
+          continue;
+        }
+        if (name === 'admin-offerings') {
+          await t.getByRole('heading', { name: /십일조/ }).waitFor();
+          // 「명단에서 고르기」를 펼친 모습
+          await t.getByRole('button', { name: /명단에서 고르기/ }).first().click();
+          await shot(t, 'admin-offerings-pick');
+          // 금액을 곁들여 적었을 때: 받지 않고 그 자리에서 알린다(입력칸이 줄어들지 않아야 한다)
+          const typed = t.getByLabel('명단에 없는 이름').first();
+          await t.getByRole('button', { name: /명단에서 고르기/ }).first().click();
+          await typed.fill('손님 5만');
+          await typed.evaluate(el => el.scrollIntoView({ block: 'center' }));
+          await shot(t, 'admin-offerings-amount');
+          await typed.fill('');
+        }
+        if (name === 'admin-class') {
+          // 이름을 눌러 출석을 바꾼 모습(도장), 그리고 지난 주일로 옮긴 모습(날짜 줄이 따라 내려온다)
+          const roll = t.locator('main button[aria-pressed]').last();
+          const before = await roll.getAttribute('aria-pressed');
+          await roll.click();
+          await t.waitForFunction(() => !document.querySelector('button[aria-busy="true"]'));
+          if (await roll.getAttribute('aria-pressed') === before) throw new Error('출석 누름이 반영되지 않았어요.');
+          await shot(t, 'admin-class-changed');
+          await roll.click();
+          await t.waitForFunction(() => !document.querySelector('button[aria-busy="true"]'));
+          await t.getByRole('button', { name: '지난 주일' }).click();
+          await t.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+          await shot(t, 'admin-class-past');
+        }
+        if (name === 'admin-bulletin-editor') {
+          const issue = t.getByLabel('호수', { exact: true }), original = await issue.inputValue();
+          await issue.fill(original + ' 수정');
+          await shot(t, 'admin-editor-dirty');
+          await t.getByRole('button', { name: '게시', exact: true }).click();
+          await t.getByRole('button', { name: '지금 게시하기' }).waitFor();
+          await shot(t, 'admin-confirm');
+          await t.getByRole('group', { name: '게시', exact: true }).getByRole('button', { name: '취소' }).click();
+          await issue.fill(original);
+          const toggle = t.getByRole('button', { name: /좁은 미리보기/ });
+          if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
+          const preview = t.locator('#editor-preview [data-bulletin]');
+          await preview.waitFor();
+          await preview.evaluate(el => el.scrollIntoView({ block: 'start' }));
+          await shot(t, 'admin-preview');
+        }
+      }
+      if (width === 390) {
+        await t.goto('#/t/admin/roster'); await settle(t);
+        await t.getByRole('button', { name: /한빛나/ }).click(); await shot(t, 'admin-roster-expanded');
+        await t.goto('#/t/admin/classes'); await settle(t);
+        await t.getByRole('button', { name: /고하람 목사님.*나/ }).click(); await shot(t, 'admin-teacher-profile');
+      }
+      await teacher.close();
+      if (width === 390) {
+        const denied = await browser.newContext(opts); const d = await denied.newPage();
+        await d.goto('#/t'); await d.getByLabel('이메일').fill('shots-uninvited@example.com'); await d.getByLabel('이름').fill('문로운');
+        await d.getByRole('button', { name: '에뮬레이터 로그인' }).click();
+        await d.getByText('관리자로 초대되지 않은 계정이에요').waitFor(); await shot(d, 'uninvited'); await denied.close();
+        const old = await browser.newContext(opts); const o = await old.newPage();
+        await o.goto('#/t'); await o.getByLabel('이메일').fill(OLD_TEACHER); await o.getByLabel('이름').fill('강다은');
+        await o.getByRole('button', { name: '에뮬레이터 로그인' }).click();
+        await o.getByText('이제 로그인하지 않아도 돼요').waitFor(); await shot(o, 'view-only'); await old.close();
+        const inApp = await browser.newContext({ ...opts, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 KAKAOTALK 10.4.0' });
+        const k = await inApp.newPage(); await k.goto('#/t'); await shot(k, 'login-in-app'); await inApp.close();
+        const broken = await browser.newContext(opts); const b = await broken.newPage();
+        let hold = true; const held = [];
+        await b.route('**/google.firestore.v1.Firestore/Listen/**', route => hold ? held.push(route) : route.abort());
+        await b.goto('#/'); await shot(b, 'state-loading');
+        hold = false; await Promise.all(held.map(route => route.abort()));
+        await b.getByText('불러오지 못했어요').waitFor({ timeout: 25000 }); await shot(b, 'state-load-error'); await broken.close();
+      }
+    }
   }
- }
 } finally {
- await browser.close();
- writeFileSync(`${outDir}/layout-checks.json`,JSON.stringify(checks,null,2));
+  await browser.close();
+  writeFileSync(`${outDir}/layout-checks.json`, JSON.stringify(checks, null, 2));
 }
 console.log(`찍었어요: ${outDir} (${checks.length}장)`);
-const failures=checks.filter(x=>x.scrollWidth>x.width || x.h1!==1 || x.classIdsInDom || x.facesVisible===false || ('stops' in x && (x.stops!==12 || !x.aligned)));
-if(failures.length) { console.error('확인할 화면:',failures); process.exitCode=1; }
+const failures = checks.filter(x => x.scrollWidth > x.width || x.h1 !== 1 || x.classIdsInDom || x.firstScreen === false || ('stops' in x && (x.stops !== 12 || !x.aligned)));
+if (failures.length) { console.error('확인할 화면:', failures); process.exitCode = 1; }

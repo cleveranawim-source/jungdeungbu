@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { addDays, nearestSunday, toDateId } from '../../src/lib/dates';
-import { storyPage, closeVisitors, expectToast, loginAsEmu, openVisitor } from './helpers';
+import { storyPage, closeVisitors, expectToast, loginAsEmu, openVisitor, openTab } from './helpers';
 import { clear, seed, seedAdmin } from './seed';
 
 const ADMIN = 'admin@example.com';
@@ -70,9 +70,8 @@ test('학생이 이번 주 주보·설교·광고를 본다', async ({ page }) =
 
   await page.goto('#/');
 
-  // 첫 화면이 곧 주보: 앞표지에서 시작해 2면에 설교 제목과 광고까지 실린다
-  await expect(page.getByRole('tab', { name: '주보' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('navigation', { name: '주보 면' }).getByRole('button').first()).toHaveAttribute('aria-current', 'true');
+  // 첫 화면이 곧 이번 주: 오늘 말씀과 예배 순서, 소식 제목까지 한 화면에 이어진다
+  await expect(page.getByRole('tab', { name: '이번 주' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByText(/게시 종료/)).toHaveCount(0);
 
   // 세 칸 순서표(순서 | 내용 | 맡은 사람)와 찬양
@@ -88,20 +87,23 @@ test('학생이 이번 주 주보·설교·광고를 본다', async ({ page }) =
   // 오늘 말씀에서 요약을 읽고 같은 설교 상세로 들어갈 수 있다.
   const word = await storyPage(page, 'word');
   await expect(word.getByRole('heading', { name: '오늘 말씀' })).toBeVisible();
-  // 순서표에 성경봉독 줄이 없는 주보라 본문은 「오늘 말씀」에 적힌다
   await expect(word).toContainText('마가복음 4:35-41');
   await expect(word).toContainText(SUMMARY);
-  const detail = word.getByRole('link', { name: '말씀 자세히 보기' });
+  const detail = word.getByRole('link', { name: '오늘 말씀 읽기' });
   await expect(detail).toBeVisible();
   await expect(detail).toHaveAttribute('href', `#/sermon/${THIS_SUNDAY}`);
+  // 이번 주 화면에는 소식 제목만, 자세한 글은 「소식」 탭에
+  await expect(await storyPage(page, 'news-preview')).toContainText(ANNOUNCEMENT);
   const news = await storyPage(page, 'news');
   await expect(news).toContainText(ANNOUNCEMENT);
+  await expect(news).toContainText('12월 7일까지 반 선생님께 신청해 주세요.');
   await expect(news).not.toContainText('게시 종료');
 
-  // 말씀: 주보 맨 아래 「지난 말씀 다시 읽기」 → 목록 → 상세(요약·적용 질문). 탭은 주보에 머문다.
+  // 말씀: 「안내」 맨 아래 「지난 말씀 다시 읽기」 → 목록 → 상세(요약·나눔 질문). 말씀은 「이번 주」 아래의 화면이다.
+  await openTab(page, '안내');
   await page.getByRole('link', { name: '지난 말씀 다시 읽기' }).click();
-  await expect(page.getByRole('tab', { name: '주보' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('tab')).toHaveText(['주보', '기도']);
+  await expect(page.getByRole('tab', { name: '이번 주' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab')).toHaveText(['이번 주', '소식', '우리 반', '안내']);
   await expect(page.getByRole('link', { name: new RegExp(SERMON_TITLE) })).toHaveAccessibleName(
     new RegExp(`${SUNDAY.getMonth() + 1}월 ${SUNDAY.getDate()}\\s*일`),
   );
@@ -113,7 +115,7 @@ test('학생이 이번 주 주보·설교·광고를 본다', async ({ page }) =
 test('주보 없는 주 안내', async ({ page }) => {
   await page.goto('#/');
   await expect(page.getByText('이번 주 주보가 아직 없어요')).toBeVisible();
-  await expect(page.getByRole('tab', { name: '주보' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: '이번 주' })).toHaveAttribute('aria-selected', 'true');
 });
 
 // ---------- 관리자 편집 (주보·설교·광고) ----------
@@ -156,7 +158,7 @@ test('관리자가 주보를 게시하면 학생 첫 화면에 보인다', async
   await storyPage(student, 'order');
   await expect(student.getByRole('table', { name: '예배 순서' }).getByText(SERMON, { exact: true })).toBeVisible();
   await expect(student.getByText(HYMN)).toBeVisible();
-  await student.getByRole('link', { name: '말씀 자세히 보기' }).click();
+  await student.getByRole('link', { name: '오늘 말씀 읽기' }).click();
   await expect(student.getByText('이번 주 누구를 격려할까요?')).toBeVisible();
 });
 
@@ -171,8 +173,8 @@ test('임시저장 주보는 학생에게 안 보인다', async ({ page, browser
   const { page: student } = await openVisitor(browser, '#/');
   await expect(student.getByText('이번 주 주보가 아직 없어요')).toBeVisible();
   await expect(student.getByText('아직 비밀인 제목')).toHaveCount(0);
-  await student.getByRole('tab', { name: '주보' }).click();
-  await expect(student.getByText('이번 주 주보가 아직 없어요')).toBeVisible();
+  await student.getByRole('tab', { name: '우리 반' }).click();
+  await expect(student.getByText('아직 비밀인 제목')).toHaveCount(0);
 
   // 새 계약: 관리자 작성 화면에서 초안을 다시 열고, 읽기 탭에는 아직 나오지 않는다.
   await page.reload();
@@ -181,6 +183,8 @@ test('임시저장 주보는 학생에게 안 보인다', async ({ page, browser
   await page.getByRole('tab', { name: '주보' }).click();
   await expect(page.getByText('이번 주 주보가 아직 없어요')).toBeVisible();
   await expect(page.getByText('아직 비밀인 제목')).toHaveCount(0);
+  // 쓰던 초안으로 돌아가는 길이 바로 위에 있다
+  await expect(page.getByRole('link', { name: '이번 주 주보 쓰기' })).toHaveAttribute('href', '#/t/admin/bulletin');
 });
 
 test('광고 종료일이 지나면 주보 광고란에 없다', async ({ page, browser }) => {

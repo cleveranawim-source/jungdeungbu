@@ -57,38 +57,34 @@ export async function openRoster(page: Page): Promise<void> {
   if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
 }
 
-const FACE_KEYS = ['cover', 'worship', 'people', 'guide'];
+/** 누구나 보는 화면에서 주보의 구역이 놓인 탭. 관리자 화면과 지난 주보는 모든 구역을 한 장에 이어 보인다. */
+const PART_TAB: Record<string, string> = {
+  when: '이번 주', word: '이번 주', order: '이번 주', opening: '이번 주', 'news-preview': '이번 주', servers: '이번 주',
+  news: '소식', birthdays: '소식', newfriends: '소식',
+  attendance: '우리 반', roster: '우리 반', counts: '우리 반', offerings: '우리 반', servants: '우리 반', teams: '우리 반',
+  motto: '안내', place: '안내', etiquette: '안내', selfcheck: '안내', contacts: '안내',
+};
 
-/**
- * 넘기는 움직임이 끝나 그 면이 종이에 딱 맞을 때까지 기다린다. 움직이는 도중에 면 안의 것을 누르면
- * Playwright 가 그 요소를 화면에 들이려고 종이를 옆으로 밀어 다른 면으로 넘어가 버린다.
- */
-export async function faceSettled(page: Page, face: string): Promise<void> {
-  const sheet = page.locator('[data-bulletin]:visible');
-  const target = sheet.locator(`[data-face="${face}"]`);
-  await expect(target).not.toHaveAttribute('inert');
-  await expect.poll(() => target.evaluate((el) =>
-    Math.abs(el.getBoundingClientRect().left - el.parentElement!.getBoundingClientRect().left))).toBeLessThan(1);
+/** 누구나 보는 화면의 탭으로 간다(이번 주·소식·우리 반·안내). */
+export async function openTab(page: Page, name: string): Promise<void> {
+  const tab = page.getByRole('tablist', { name: '메뉴', exact: true }).getByRole('tab', { name, exact: true });
+  await tab.click();
+  await expect(tab).toHaveAttribute('aria-selected', 'true');
 }
 
 /**
- * 주보는 네 면(cover·worship·people·guide)을 옆으로 넘겨 본다. 보려는 면, 또는 그 안의 구역
- * (order·word·news·servers·attendance·birthdays·roster·offerings·contacts·servants 등)이 든 면으로 넘긴 뒤
- * 그 면(구역)을 돌려준다. 다른 면의 내용은 넘기기 전에는 누를 수 없다(inert).
+ * 주보의 구역(order·word·news·servers·attendance·birthdays·roster·offerings·contacts·servants 등)을 돌려준다.
+ * 누구나 보는 화면에서는 그 구역이 놓인 탭으로 먼저 간다. 관리자 화면·미리보기·지난 주보처럼
+ * 모든 구역이 한 장에 이어진 곳에서는 그대로 찾는다.
  */
 export async function storyPage(page: Page, target: string) {
-  const sheet = page.locator('[data-bulletin]:visible');
-  await expect(sheet).toBeVisible();
-  const key = target;
-  const isFace = FACE_KEYS.includes(key);
-  const part = isFace ? sheet.locator(`[data-face="${key}"]`) : sheet.locator(`[data-part="${key}"]`);
-  await expect(part).toHaveCount(1);
-  const face = isFace ? key : await part.evaluate((el) => el.closest<HTMLElement>('[data-face]')!.dataset.face!);
-  const tabs = sheet.getByRole('navigation', { name: '주보 면' });
-  // 미리보기(네 면을 아래로 이어 보이는 곳)에는 이름표가 없다
-  if (await tabs.count()) {
-    await tabs.getByRole('button').nth(FACE_KEYS.indexOf(face)).click();
-    await faceSettled(page, face);
+  const part = page.locator(`[data-part="${target}"]:visible`);
+  await expect(page.getByRole('tablist').first()).toBeVisible();
+  const tabs = page.getByRole('tablist', { name: '메뉴', exact: true });
+  const name = PART_TAB[target];
+  if (name && await tabs.count() && !(await part.count())) {
+    const tab = tabs.getByRole('tab', { name, exact: true });
+    if (await tab.getAttribute('aria-selected') !== 'true') await tab.click();
   }
   await expect(part).toBeVisible();
   await part.scrollIntoViewIfNeeded();

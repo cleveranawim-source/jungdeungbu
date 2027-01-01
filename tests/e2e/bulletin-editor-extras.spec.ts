@@ -3,7 +3,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { doc, setDoc } from 'firebase/firestore';
 import { addDays, nearestSunday, toDateId } from '../../src/lib/dates';
-import { storyPage, closeVisitors, expectToast, loginAsEmu, openVisitor } from './helpers';
+import { storyPage, closeVisitors, expectToast, loginAsEmu, openVisitor, openTab } from './helpers';
 import { clear, readRaw, seed, seedAdmin } from './seed';
 
 const ADMIN = 'admin@example.com';
@@ -110,15 +110,15 @@ test('불러오기 → 고치기 → 게시하면 학생에게 보인다', async
 
   const { page: student } = await openVisitor(browser, '#/');
   await expect(await storyPage(student, 'opening')).toContainText('요 4:24');
-  await storyPage(student, 'order');
-  await expect(student.getByText('인도: 정한결 선생님')).toBeVisible();
+  await expect(await storyPage(student, 'order')).toContainText('인도 정한결 선생님');
   await expect(await storyPage(student, 'servers')).toContainText('한가람 학생');
   const attendance = await storyPage(student, 'attendance');
-  await expect(attendance).toContainText('2 / 3명');
-  await expect(attendance).toContainText('13 / 15명');
+  await expect(attendance).toContainText('학생 3명 가운데');
+  await expect(attendance.locator('strong')).toHaveText('2명');
+  await expect(attendance).toContainText('교사 13 / 15명');
   const roster = await storyPage(student, 'roster');
   await expect(roster.getByRole('list', { name: '1학년 1반 학생' }).getByRole('listitem')).toHaveText(['가 출석', '새봄 출석', '나']); // 종이 주보처럼 온 학생을 앞에
-  await expect(roster.getByRole('list', { name: '새 친구' })).toContainText('새봄');
+  await expect((await storyPage(student, 'newfriends')).getByRole('list', { name: '새 친구' })).toContainText('새봄');
   await expect(await storyPage(student, 'birthdays')).toContainText('새봄');
 });
 
@@ -207,12 +207,11 @@ test('다시 열어도 그대로이고, 출석 지우기로 뺄 수 있다', asy
   // 출석을 지우면 반별 명단도 함께 빠지고, 새 친구만 남는다
   expect((await readRaw(`bulletins/${THIS_SUNDAY}/members/main`))?.roster).toBeNull();
   const { page: student } = await openVisitor(browser, '#/');
-  const roster = await storyPage(student, 'roster');
-  await expect(roster.getByRole('list', { name: '새 친구' })).toContainText('새봄');
-  await expect(roster.getByRole('list', { name: '1학년 1반 학생' })).toHaveCount(0);
-  await expect(student.getByText('지난 주 출석')).toHaveCount(0);
-  await storyPage(student, 'order');
-  await expect(student.getByText('인도: 정한결 선생님')).toBeVisible();
+  await expect((await storyPage(student, 'newfriends')).getByRole('list', { name: '새 친구' })).toContainText('새봄');
+  await openTab(student, '우리 반');
+  await expect(student.getByText('이번 주 명단이 아직 없어요')).toBeVisible();
+  await expect(student.locator('[data-part="roster"], [data-part="attendance"]')).toHaveCount(0);
+  await expect(await storyPage(student, 'order')).toContainText('인도 정한결 선생님');
 });
 
 // 이 기능 전에 게시된 주보(출석 숫자만 있고 반별 명단이 없는 것)는 그대로 둔다:

@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { parseHash } from './router';
 import { Icon } from '../ui/icons';
 import s from './OfflineBar.module.css';
@@ -65,11 +65,26 @@ export function OfflineBar({ saving }: { saving: boolean }) {
   // 쓰는 화면은 관리자 쪽과 기도 보내기뿐이다.
   const canWrite = route.kind === 'teacher' || route.tab === 'prayer';
   const queued = useQueuedWrites(!online && canWrite && !saving);
+  // 띠의 높이를 적어 둔다: 위에 붙는 다른 줄(접힌 머리줄)이 띠를 덮지 않고 그 아래에 붙는다
+  const bar = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = bar.current;
+    if (online || !el) return;
+    const root = document.documentElement;
+    const measure = () => root.style.setProperty('--offline-h', `${el.offsetHeight}px`);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty('--offline-h');
+    };
+  }, [online]);
   // 알림 영역(role=status)은 늘 두고 안의 띠만 넣고 빼야 화면 읽기가 바뀜을 읽어 준다.
   return (
     <div role="status" className={online ? undefined : s.sticky}>
       {!online && (
-        <div className={s.bar}>
+        <div ref={bar} className={s.bar}>
           <Icon name="offline" size={18} />
           지금은 오프라인이에요{(saving || queued) && '. 연결되면 저장돼요'}
         </div>

@@ -1,56 +1,43 @@
+/* 아래 탭. Shell 의 dock 안에 놓인다(스스로 붙지 않는다). */
 .bar {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: var(--z-bar);
-  background: var(--card);
-  border-top: 2px solid var(--ink);
-  padding-bottom: var(--safe-bottom);
+  position: relative;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+  padding: 0 6px var(--safe-bottom);
 }
 .list {
   display: flex;
-  max-width: var(--content-max);
+  max-width: var(--paper-max);
   height: var(--tabbar-h);
   margin: 0 auto;
-  padding: 0 var(--space-2);
 }
 .tab {
-  position: relative;
   flex: 1 1 0;
   min-width: var(--touch-min);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 4px;
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--muted);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-  line-height: 1.2;
-  transition: color var(--dur-fast), scale var(--dur-base) var(--ease-out);
+  font-size: 14px;
+  line-height: 1.16;
+  letter-spacing: -.025em;
 }
-.tab:focus-visible { outline-offset: -3px; border-radius: var(--radius-md); }
+.tab:focus-visible { outline-offset: -4px; border-radius: var(--radius-md); }
+.icon { position: relative; display: grid; place-items: center; width: 50px; height: 27px; }
 
 .tab[aria-selected='true'] { color: var(--accent-text); font-weight: var(--weight-bold); }
-.tab .icon { padding: 2px 10px; border-radius: 48% 40% 55% 46%; }
-.tab[aria-selected='true'] .icon { color: var(--pen); background: var(--marker); rotate: -7deg; }
-
-.icon { display: grid; transition: transform var(--dur-press) var(--ease-out); }
-
-/* 제목 줄로 옮겨지는 순간까지 탭 높이와 버튼 초점을 유지한다. display:none은 초점을 먼저 잃는다. */
-@media (width < 900px) {
-  .bar .theme { position: absolute; opacity: 0; pointer-events: none; }
-}
-
-@media (min-width: 900px) {
-  .bar { display: grid; align-items: center; position: sticky; top: 0; bottom: auto; border-top: 0; border-bottom: 1px solid var(--line-strong); padding-bottom: 0; }
-  .list { grid-area: 1 / 1; width: 100%; max-width: 730px; padding-inline: var(--space-7); }
-  .theme { grid-area: 1 / 1; justify-self: end; margin-right: max(24px, calc((100% - 1192px) / 2)); }
-  .tab { flex-direction: row; gap: var(--space-2); font-size: var(--text-sm); }
-  /* 오프라인이면 그 안내가 위에 붙고 메뉴는 자연스럽게 스크롤된다. */
-  .bar[data-offline] { position: static; }
+/* 고른 탭: 그림 아래에 손으로 그은 듯 기울어진 짧은 선 */
+.tab[aria-selected='true'] .icon::after {
+  content: "";
+  position: absolute;
+  top: 28px;
+  width: 60%;
+  height: 2px;
+  background: currentColor;
+  transform: rotate(-4deg);
 }

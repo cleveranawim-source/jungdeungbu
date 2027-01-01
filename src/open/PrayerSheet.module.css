@@ -1,0 +1,62 @@
+/* 아래에서 올라오는 기도 제목 쓰기 */
+.sheet {
+  margin: auto auto 0;
+  padding: 0;
+  width: min(100%, var(--paper-max));
+  max-width: 100%;
+  max-height: 94dvh;
+  border: 0;
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  background: var(--bg);
+  color: var(--ink);
+  overscroll-behavior: contain;
+}
+.sheet::backdrop { background: var(--scrim); }
+.sheet[open] { animation: lift .21s ease-out; }
+@keyframes lift { from { transform: translateY(48px); opacity: .7; } }
+
+.letter, .sent { padding: 16px var(--pad) calc(24px + var(--safe-bottom)); }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.head h2 { display: flex; align-items: center; gap: 8px; }
+.head h2::before {
+  content: "";
+  width: 7px;
+  height: .81em;
+  background: var(--accent-text);
+  transform: rotate(10deg);
+  clip-path: polygon(4% 0, 100% 4%, 84% 100%, 10% 95%);
+}
+.close {
+  display: grid;
+  place-items: center;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  margin-right: -10px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+}
+.privacy { margin-bottom: 16px; padding: 15px; border-radius: var(--radius-lg); background: var(--soft); font-size: 16px; }
+.privacy b { color: var(--accent-text); }
+.fields { display: grid; gap: 14px; min-inline-size: 0; margin: 0 0 18px; padding: 0; border: 0; }
+/* 보내지 못했을 때: 단추 바로 위에 적는다 */
+.failed { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 14px; padding: 12px 14px; border-radius: var(--radius-md); background: var(--danger-soft); color: var(--danger); font-size: 16px; font-weight: var(--weight-bold); }
+.failed svg { flex: none; margin-top: 2px; }
+.sent:focus { outline: none; }
+
+.sent { padding-block: 48px calc(28px + var(--safe-bottom)); text-align: center; }
+.stamp {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 18px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  transform: rotate(-8deg);
+}
+.sent p { margin-top: 8px; color: var(--muted); }
+.after { display: flex; gap: 10px; justify-content: center; margin-top: 24px; }
+.after > * { flex: 1; max-width: 190px; }

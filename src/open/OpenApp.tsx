@@ -1,64 +1,131 @@
-// 누구나 보는 화면: 로그인 없이 주보 한 장을 읽고, 기도 제목을 보낸다.
-import type { ReactNode } from 'react';
-import { useTabNavigate } from '../app/leaveGuard';
-import { openHref, teacherHref, type OpenTab } from '../app/router';
+// 누구나 보는 화면: 로그인 없이 이번 주 주보를 읽고, 기도 제목을 보낸다.
+// 구성은 종이 주보의 ‘면’이 아니라 내용 종류다 — 아래 탭 넷: 이번 주 · 소식 · 우리 반 · 안내.
+import { useState, type ReactNode } from 'react';
+import { BULLETIN_BRAND } from '../app/brand';
+import { rememberScrollOnLink, useTabNavigate } from '../app/leaveGuard';
+import { openHref, type OpenTab } from '../app/router';
 import { TabBar, type TabItem } from '../app/TabBar';
 import { useChurchDay } from '../app/useTodaySunday';
-import { Screen } from '../ui/Screen';
-import { BulletinTab } from './BulletinTab';
-import { PrayerTab } from './PrayerTab';
-import { SermonTab } from './SermonTab';
-import type { OpenTabProps } from './types';
+import { formatMonthDay, isDateId } from '../lib/dates';
+import { Icon } from '../ui/icons';
+import { Lettered, Mast, splitMotto, type MastArt } from '../ui/Mast';
+import { Shell } from '../ui/Shell';
+import { PastBulletin } from './PastBulletin';
+import { PrayerSheet } from './PrayerSheet';
+import { ArchiveScreen, ClassScreen, GuideScreen, NewsScreen, WeekScreen } from './screens';
+import { SermonScreen } from './SermonScreen';
 import { useSharedSignOut } from './useSharedSignOut';
+import { useWeek } from './useWeek';
 import s from './OpenApp.module.css';
 
 export interface OpenAppProps {
   tab: OpenTab;
-  /** 화면 안의 날짜(지난 주보·말씀). 라우터가 넘긴다 */
+  /** 화면 안의 날짜(지난 주보·말씀)나 안쪽 화면 이름. 라우터가 넘긴다 */
   sub?: string;
 }
 
-// 첫 화면이 곧 주보다. 말씀은 탭 없이 주보 안에서 들어간다.
-type Shown = 'bulletin' | 'prayer';
+type Shown = 'bulletin' | 'news' | 'class' | 'guide';
 const TABS: readonly TabItem<Shown>[] = [
-  { key: 'bulletin', label: '주보', icon: 'bulletin' },
-  { key: 'prayer', label: '기도', icon: 'prayer' },
+  { key: 'bulletin', label: '이번 주', icon: 'week' },
+  { key: 'news', label: '소식', icon: 'megaphone' },
+  { key: 'class', label: '우리 반', icon: 'people' },
+  { key: 'guide', label: '안내', icon: 'info' },
 ];
+const ART: Record<Shown, MastArt> = { bulletin: 'wall', news: 'hang', class: 'print', guide: 'walk' };
+const NAME: Record<Shown, string> = { bulletin: '이번 주', news: '소식', class: '우리 반', guide: '안내' };
 
 export function OpenApp({ tab, sub }: OpenAppProps) {
   const navigate = useTabNavigate();
   useSharedSignOut();
   // "이번 주" = 가장 가까운 주일. 날이 바뀌거나 화면이 다시 보일 때만 다시 계산
-  const { sunday: sundayId, sundayLabel } = useChurchDay();
-  const shown: Shown = tab === 'prayer' ? 'prayer' : 'bulletin';
-  const props: OpenTabProps = { sundayId, sub };
-  const body: Record<OpenTab, ReactNode> = {
-    bulletin: <BulletinTab sundayLabel={sundayLabel} {...props} />,
-    sermon: <SermonTab {...props} />,
-    prayer: <PrayerTab />,
-  };
-  const title: Partial<Record<OpenTab, string>> = { sermon: '말씀', prayer: '기도' };
+  const { sunday: sundayId } = useChurchDay();
+  const week = useWeek(sundayId, sundayId);
+  // `#/prayer` 로 들어오면 이번 주 화면 위에 기도 제목 쓰기를 연다
+  // 단추로 연 창은 그 화면에 있는 동안만 열려 있다: 뒤로 가기 등으로 화면이 바뀌면 함께 닫힌다(적던 글도 지워진다).
+  const here = `${tab}/${sub ?? ''}`;
+  const [askedAt, setAskedAt] = useState<string | null>(null);
+  const prayerOpen = askedAt === here || tab === 'prayer';
+  function closePrayer() {
+    setAskedAt(null);
+    if (tab === 'prayer') location.replace(openHref());
+  }
+
+  const date = sub && isDateId(sub) ? sub : undefined;
+  const past = tab === 'bulletin' && date !== undefined && date !== sundayId;
+  const shown: Shown = tab === 'news' || tab === 'class' || tab === 'guide' ? tab : 'bulletin';
+  const home = <span>{BULLETIN_BRAND.label}</span>;
+  const back = (href: string, label: string) => (
+    <a href={href}><Icon name="back" size={20} />{label}</a>
+  );
+  const sunday = `${formatMonthDay(week.shown)} 주일`;
+
+  let view: string = shown;
+  let mast: ReactNode;
+  let compact: ReactNode;
+  let body: ReactNode;
+  // 고른 탭 아래의 다른 화면에 있으면 같은 탭을 다시 눌러 탭의 처음으로 간다
+  let inner = false;
+
+  if (past) {
+    view = `bulletin/${date}`;
+    inner = true;
+    mast = <Mast art="wall" lead={back(openHref(), '이번 주')} title={formatMonthDay(date)} date="지난 주보" />;
+    compact = <>{back(openHref(), '이번 주')}<span>{formatMonthDay(date)} 주보</span></>;
+    body = <PastBulletin date={date} sundayId={sundayId} church={week.church} />;
+  } else if (tab === 'sermon') {
+    view = `sermon/${date ?? ''}`;
+    inner = true;
+    const from = date && date !== week.shown ? back(openHref('sermon'), '지난 말씀') : back(openHref(), '이번 주');
+    // 「오늘」은 실제 이번 주일의 말씀에만 붙인다(지난 주보를 대신 보여 주는 동안의 지난주 말씀은 그냥 「말씀」)
+    const title = date ? (date === sundayId ? '오늘 말씀' : '말씀') : '지난 말씀';
+    mast = <Mast art="print" lead={from} title={title} date={date ? `${formatMonthDay(date)} 주일` : undefined} />;
+    compact = <>{from}<span>{title}</span></>;
+    body = <SermonScreen date={date} sundayId={sundayId} />;
+  } else if (tab === 'guide' && sub === 'archive') {
+    view = 'guide/archive';
+    inner = true;
+    mast = <Mast art="walk" lead={back(openHref('guide'), '안내')} title="지난 주보" />;
+    compact = <>{back(openHref('guide'), '안내')}<span>지난 주보</span></>;
+    body = <ArchiveScreen sundayId={sundayId} shown={week.shown} />;
+  } else if (shown === 'bulletin') {
+    // 첫 화면의 머리는 올해 표어다. 안내가 도착하기 전에는 비워 두었다가(자리 높이는 그대로) 한 번에 그린다.
+    const motto = week.church?.motto.title.trim() || (week.churchReady ? BULLETIN_BRAND.label : '');
+    const issue = week.loaded?.bulletin?.issue?.trim();
+    mast = (
+      <Mast variant="cover" art="wall" lead={home} letters={splitMotto(motto).longest || undefined}
+        title={motto ? <Lettered text={motto} /> : <span className="sr-only">{BULLETIN_BRAND.label}</span>}
+        date={<><span>{sunday}</span>{issue && <span className={s.issue}>{issue}</span>}</>} />
+    );
+    compact = <><strong>이번 주</strong><span>{sunday}</span></>;
+    body = <WeekScreen week={week} sundayId={sundayId} />;
+  } else {
+    mast = <Mast art={ART[shown]} lead={home} title={NAME[shown]} date={shown === 'guide' ? undefined : sunday} />;
+    compact = <><strong>{NAME[shown]}</strong>{shown !== 'guide' && <span>{sunday}</span>}</>;
+    body = shown === 'news' ? <NewsScreen week={week} />
+      : shown === 'class' ? <ClassScreen week={week} />
+      : <GuideScreen week={week} sundayId={sundayId} />;
+  }
+
   return (
-    <Screen
-      title={title[tab]}
-      landscape
-      layout="article"
-      tabBar={
-        <TabBar
-          items={TABS}
-          current={shown}
-          reselect={tab === 'sermon' || (shown === 'bulletin' && sub !== undefined)}
-          onChange={(k) => navigate(openHref(k))}
-          label="메뉴"
-        />
-      }
-    >
-      {body[tab]}
-      {tab === 'bulletin' && sub === undefined && (
-        <footer className={s.foot}>
-          <a href={teacherHref()}>관리자 로그인</a>
-        </footer>
-      )}
-    </Screen>
+    <>
+      <Shell
+        view={view}
+        onClickCapture={rememberScrollOnLink}
+        mast={mast}
+        compact={compact}
+        ask={
+          <button type="button" className={s.ask} onClick={() => setAskedAt(here)}>
+            <Icon name="write" size={19} />기도 제목
+          </button>
+        }
+        tabBar={
+          <TabBar items={TABS} current={shown} reselect={inner} label="메뉴"
+            onChange={(k) => navigate(openHref(k))} />
+        }
+      >
+        {body}
+      </Shell>
+      <PrayerSheet open={prayerOpen} onClose={closePrayer} />
+    </>
   );
 }

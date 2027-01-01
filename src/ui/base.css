@@ -10,15 +10,16 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  scroll-padding-bottom: calc(var(--nav-bottom) + var(--safe-bottom) + var(--space-4));
-  scrollbar-color: var(--line-strong) var(--bg);
+  /* 접힌 머리줄 아래, 탭과 기도 단추 위로 초점과 닻이 오게 */
+  scroll-padding: calc(var(--compact-h) + var(--safe-top) + var(--space-3)) 0 calc(var(--nav-bottom) + var(--ask-h) + var(--safe-bottom) + var(--space-4));
+  scrollbar-color: var(--line-strong) var(--desk);
 }
 
 body {
   margin: 0;
   min-height: 100dvh;
-  background: var(--grid), var(--bg);
-  letter-spacing: -.02em;
+  background: var(--desk);
+  letter-spacing: -.023em;
   color: var(--ink);
   font-family: var(--font-body);
   font-size: var(--text-md);
@@ -29,6 +30,7 @@ body {
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
+body:has(dialog[open]) { overflow: hidden; }
 
 h1,
 h2,
@@ -37,7 +39,11 @@ h4,
 p,
 ul,
 ol,
-figure {
+dl,
+dd,
+figure,
+blockquote,
+fieldset {
   margin: 0;
 }
 h1,
@@ -46,22 +52,20 @@ h3,
 h4 {
   line-height: var(--leading-tight);
 }
-h1 {
-  font-family: var(--font-display);
-  /* 가변 글꼴의 실제 굵기를 사용해요. */
-  font-weight: var(--weight-heading);
-  font-synthesis: none;
-  font-size: var(--text-xl);
-}
+h1,
 h2 {
   font-family: var(--font-display);
-  font-size: var(--text-lg);
   font-weight: var(--weight-heading);
   font-synthesis: none;
+  letter-spacing: -0.05em;
+  text-wrap: balance;
 }
+h1 { font-size: var(--text-xl); }
+h2 { font-size: clamp(22px, 6.2vw, 27px); }
 h3 {
-  font-size: var(--text-md);
+  font-size: 19px;
   font-weight: var(--weight-bold);
+  letter-spacing: -0.04em;
 }
 
 a {
@@ -79,23 +83,25 @@ select {
 }
 button {
   cursor: pointer;
+  touch-action: manipulation;
 }
+a { touch-action: manipulation; }
 button:disabled {
   cursor: not-allowed;
 }
 
-/* 초점 고리: 키보드로 옮길 때만, 2px 띄워 3px 두께 */
+/* 초점 고리: 키보드로 옮길 때만 */
 :focus-visible {
   outline: 3px solid var(--focus);
-  outline-offset: 2px;
-  box-shadow: 0 0 0 5px var(--card);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--bg);
 }
 :focus:not(:focus-visible) {
   outline: none;
 }
 
 ::selection {
-  background: var(--accent-soft);
+  background: var(--mark);
   color: var(--ink);
 }
 
@@ -116,40 +122,35 @@ button:disabled {
   border: 0;
 }
 
+input,
+textarea {
+  caret-color: var(--accent-text);
+}
+
+/*
+ * 손에 답하기: 누르는 동안 살짝 들어가고, 놓으면 튀어 돌아온다(ui/press.ts 가 .pressed 를 붙인다).
+ * 화면 전환보다 이쪽을 넉넉하게 쓴다.
+ */
+:where(button, a[href], summary, label[data-press]) {
+  transition: transform 320ms var(--ease-release), background-color var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
+}
+:where(button:not(:disabled), a[href], summary, label[data-press]).pressed {
+  transition: transform var(--dur-press) ease-out;
+  transform: translateY(1px) scale(var(--push));
+}
+
+@keyframes arrive {
+  from { opacity: .975; transform: translateY(var(--travel)); }
+  to { opacity: 1; transform: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    animation-duration: 1ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 1ms !important;
+    animation: none !important;
+    transition: none !important;
     scroll-behavior: auto !important;
   }
-}
-input,
-textarea {
-  caret-color: var(--accent);
-}
-h1,
-h2 {
-  letter-spacing: -0.03em;
-  text-wrap: balance;
-}
-
-@media (min-width: 900px) { html { scroll-padding-top: calc(var(--tabbar-h) + var(--space-4)); } }
-
-:where(button, a[href], summary, [role="tab"]) {
-  transition: scale var(--dur-base) cubic-bezier(.18,.9,.3,1.35), background-color var(--dur-fast);
-}
-:where(button:not(:disabled), a[href], summary, [role="tab"]):active {
-  scale: .982;
-  transition-duration: var(--dur-press);
-}
-@keyframes arrive {
-  from { opacity: .35; transform: translateY(var(--travel)); }
-  to { opacity: 1; transform: translateY(0); }
-}
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
-  :where(button, a[href], summary, [role="tab"]):active { scale: 1; }
+  :where(button, a[href], summary, label[data-press]).pressed { transform: none; }
 }

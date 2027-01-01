@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '../ui/Button';
-import { Screen } from '../ui/Screen';
 import s from './PrintBulletin.module.css';
 
 export function usePrintScale(preview: RefObject<HTMLDivElement | null>, sheetClass: string, loaded = true) {
@@ -37,11 +36,15 @@ export function PrintLayer({ onClose, children }: { onClose(): void; children: R
   return createPortal(
     <div ref={layer} className={s.layer} role="dialog" aria-label="인쇄 준비" aria-modal="true" tabIndex={-1}
       onKeyDown={(e) => { if (e.key === 'Escape' && !e.nativeEvent.isComposing) onClose(); }}>
-      <Screen title="인쇄 준비" actions={<Button variant="secondary" size="sm" onClick={onClose}>닫기</Button>}>
-        <div className={s.work}>
+      <div className={s.layerPage}>
+        <header className={s.layerHead}>
+          <h1>인쇄 준비</h1>
+          <Button variant="secondary" size="sm" onClick={onClose}>닫기</Button>
+        </header>
+        <main className={s.work}>
           {children}
-        </div>
-      </Screen>
+        </main>
+      </div>
     </div>,
     document.body,
   );

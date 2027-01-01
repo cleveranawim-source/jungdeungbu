@@ -53,8 +53,8 @@
   max-width: 360px;
 }
 .streak {
-  color: var(--accent-text);
-  font-weight: var(--weight-bold);
+  color: var(--muted);
+  font-size: var(--text-sm);
 }
 
 .edit {
