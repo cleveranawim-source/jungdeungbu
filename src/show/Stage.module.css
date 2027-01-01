@@ -118,9 +118,10 @@
   max-width: 40cqw; max-height: 70cqh; mix-blend-mode: multiply;
 }
 .type { font-family: var(--font-display); font-size: 17cqh; line-height: 1.04; letter-spacing: -.05em; word-break: keep-all; text-wrap: balance; }
-.rowTitle { font-size: 7cqh; font-weight: 800; letter-spacing: -.03em; word-break: keep-all; }
-/* 맡은 이의 이름: 맨 뒷줄에서도 읽히게 크고 진하게(제목보다는 한 단계 가볍게) */
-.rowFoot { margin-top: .6cqh; font-size: 6.4cqh; font-weight: 700; letter-spacing: -.02em; word-break: keep-all; color: var(--cover-ink); }
+/* 순서 장의 세 줄은 모양이 서로 다르다: 순서 이름은 형광펜을 그은 큰 남색, 제목은 파란 글자, 맡은 이는 흰 이름표 */
+.rowTitle { font-size: 7.6cqh; font-weight: 800; letter-spacing: -.03em; word-break: keep-all; color: var(--cover-accent); }
+/* 맡은 이의 이름: 제목과 헷갈리지 않게 흰 이름표에 담는다(맨 뒷줄에서도 읽히는 크기) */
+.rowFoot { justify-self: start; margin-top: 1.6cqh; padding: 1cqh 2.2cqw; border-radius: var(--radius-pill); background: var(--stage-card); box-shadow: 0 .4cqh 1.6cqh var(--stage-shadow); font-size: 5.6cqh; font-weight: 700; letter-spacing: -.02em; word-break: keep-all; color: var(--cover-ink); }
 .standing {
   position: absolute; left: 7cqw; top: 7cqh;
   padding: 1cqh 2.2cqw; border-radius: var(--radius-pill);
