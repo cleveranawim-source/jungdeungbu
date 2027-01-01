@@ -96,16 +96,14 @@
 .kicker { display: flex; align-items: center; gap: 1cqw; font-size: 4cqh; font-weight: 800; color: var(--cover-accent); }
 .kicker svg { width: 4.4cqh; height: 4.4cqh; flex: none; }
 .verse { font-family: var(--font-display); font-size: 7.4cqh; line-height: 1.32; letter-spacing: -.035em; text-wrap: pretty; word-break: keep-all; }
-.verse[data-long] { font-size: 5.6cqh; }
-.verse[data-short] { font-size: 8.6cqh; max-width: 62cqw; text-wrap: balance; }
-.word > :where(p) { position: relative; }
-.sideArt {
-  position: absolute; right: 0; bottom: 0; height: 58%; max-width: 40%; object-fit: contain; object-position: right bottom;
-  -webkit-mask-image: linear-gradient(90deg, transparent, black 30%), linear-gradient(transparent, black 28%);
-  -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(90deg, transparent, black 30%), linear-gradient(transparent, black 28%);
-  mask-composite: intersect;
-}
+/* 여는 말씀: 오른쪽 그림 옆의 칸에 들어가게 길이에 따라 글자를 줄인다. 아주 길면(full) 그림 없이 화면을 다 쓴다 */
+.word > :where(p) { position: relative; max-width: 48cqw; }
+.verse[data-fit='short'] { font-size: 7.8cqh; text-wrap: balance; }
+.verse[data-fit='mid'] { font-size: 6.6cqh; }
+.verse[data-fit='long'] { font-size: 5.6cqh; }
+.verse[data-fit='longer'] { font-size: 4.7cqh; }
+.word:has(.verse[data-fit='full']) > :where(p) { max-width: none; }
+.verse[data-fit='full'] { font-size: 5.6cqh; }
 .ref { font-size: 4.2cqh; font-weight: 700; color: var(--cover-muted); }
 
 /* 사도신경: 화면을 보고 함께 읽는다 — 한 장에 넉 줄, 숨 쉬는 자리에서 줄을 나눈다 */
@@ -121,13 +119,13 @@
 }
 .type { font-family: var(--font-display); font-size: 17cqh; line-height: 1.04; letter-spacing: -.05em; word-break: keep-all; text-wrap: balance; }
 .rowTitle { font-size: 7cqh; font-weight: 800; letter-spacing: -.03em; word-break: keep-all; }
-.rowFoot { font-size: 4.6cqh; font-weight: 600; color: var(--cover-muted); }
+/* 맡은 이의 이름: 맨 뒷줄에서도 읽히게 크고 진하게(제목보다는 한 단계 가볍게) */
+.rowFoot { margin-top: .6cqh; font-size: 6.4cqh; font-weight: 700; letter-spacing: -.02em; word-break: keep-all; color: var(--cover-ink); }
 .standing {
   position: absolute; left: 7cqw; top: 7cqh;
-  display: inline-flex; align-items: center; gap: .7cqw; padding: 1cqh 2cqw 1cqh 1.4cqw; border-radius: var(--radius-pill);
+  padding: 1cqh 2.2cqw; border-radius: var(--radius-pill);
   background: var(--bubble); color: var(--bubble-ink); font-size: 5.6cqh; font-weight: 800;
 }
-.standing svg { width: 5.6cqh; height: 5.6cqh; stroke-width: 2.6; }
 
 .noticeTitle { font-family: var(--font-display); font-size: 9cqh; line-height: 1.12; letter-spacing: -.04em; word-break: keep-all; text-wrap: balance; }
 .noticeBody { display: grid; gap: 1.2cqh; font-size: 4.8cqh; font-weight: 500; line-height: 1.4; word-break: keep-all; max-width: 78cqw; }
