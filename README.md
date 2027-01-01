@@ -16,7 +16,7 @@ React + Vite + TypeScript, Firebase(Firestore · Authentication · Hosting)로 �
 ## 역할
 
 - **누구나**: 주보(열자마자 이번 주 주보, 옆으로 넘기는 네 면 — 말씀은 주보에서 들어가요) · 기도(Google 계정으로 로그인해 보내기만, 보낸 글은 다시 보이지 않아요)
-- **관리자**: 주보 · 출석(모든 반) · 관리(주보·설교·광고 작성, 드린 예물, 학생 명단, 반·관리자, 출석 현황과 CSV, 중등부 안내)
+- **관리자**: 주보 · 출석(모든 반) · 관리(주보·설교·광고 작성, 드린 예물, 학생 명단, 반·관리자, 출석 현황과 CSV, 중등부 안내, 예배 화면·곡 보관함)
 - **기도 읽는 사람**: 관리자 가운데 한 명. 관리 → **기도 제목**에서 처음 「내가 읽을게요」를 누른 계정만 기도 제목을 읽고 지워요. 보낸 지 90일이 지난 글은 이 화면을 열 때 이메일과 함께 지워져요. 한 번 정하면 앱에서는 바꿀 수 없어요(바꾸려면 Firebase 콘솔에서 `roles/prayerReader` 문서를 고쳐요)
 - 예전에 초대한 반 선생님 계정(`role: 'teacher'`)은 로그인해도 권한이 없어요. 반·관리자 화면에 「권한 없음」으로 보여요
 
@@ -83,7 +83,7 @@ GitHub Actions(`.github/workflows/deploy.yml`)는 `main` 푸시 때 타입 검�
 
 ## 데이터 구조 한 줄 요약
 
-`teachers`·`invites`(관리자 계정) / `classes` · `students/{토큰}/attendance`(반·학생·출석 — 관리자만) / `bulletins`·`sermons`·`announcements`(주보·설교·광고 — 누구나 읽음) / `bulletinDrafts/{날짜}`(주보 초안 — 관리자만, 게시본과 따로 저장) / `offerings/{주일 날짜}`(드린 예물 — 관리자만, 이름만 받아요. 금액을 둘 칸도, 이름에 숫자를 곁들이는 것도 규칙이 거절) / `prayerInbox`(기도함 — Google 계정으로 로그인한 사람이 쓰기만, 기도 읽는 사람만 읽고 지움) / `roles/prayerReader`(기도 읽는 한 사람) / `classes/{id}/prayers` · `prayers`(개인 링크 시절의 예전 기도 글 — 새로 쓰지 못하고 기도 읽는 사람만 읽음).
+`teachers`·`invites`(관리자 계정) / `classes` · `students/{토큰}/attendance`(반·학생·출석 — 관리자만) / `bulletins`·`sermons`·`announcements`(주보·설교·광고 — 누구나 읽음) / `bulletinDrafts/{날짜}`(주보 초안 — 관리자만, 게시본과 따로 저장) / `offerings/{주일 날짜}`(드린 예물 — 관리자만, 이름만 받아요. 금액을 둘 칸도, 이름에 숫자를 곁들이는 것도 규칙이 거절) / `decks/{id}` · `decks/{id}/slides/{n}`(찬양 곡과 설교 자료의 화면 그림 — 관리자만. 악보 저작권 때문에 학생 화면에는 내보내지 않아요) / `worshipPlans/{주일 날짜}`(그 주일 예배 순서에 넣은 곡 — 관리자만) / `prayerInbox`(기도함 — Google 계정으로 로그인한 사람이 쓰기만, 기도 읽는 사람만 읽고 지움) / `roles/prayerReader`(기도 읽는 한 사람) / `classes/{id}/prayers` · `prayers`(개인 링크 시절의 예전 기도 글 — 새로 쓰지 못하고 기도 읽는 사람만 읽음).
 
 중등부 안내와 이름이 든 덧붙임: `settings/info`(표어·에티켓·오시는 길·교회 전화) / `memberInfo/main`(섬기는 분들·개인 번호) · `bulletins/{날짜}/members/main`(새 친구·이번 달 생일·반별 명단·하나님께 드린 예물 — 게시된 주보일 때만). 모두 누구나 읽고, 지난 주보에도 남아요([의도](docs/intent/four-faces-and-records.md)). 그래도 공개 문서에는 반 ID·학생 토큰·헌금 금액을 넣지 않아요(금액은 어디에도 저장하지 않아요).
 

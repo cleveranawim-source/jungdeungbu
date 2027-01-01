@@ -1,0 +1,180 @@
+import type { CSSProperties, ReactNode } from 'react';
+import print from '../assets/art/print.webp';
+import walk from '../assets/art/walk.webp';
+import wall from '../assets/art/wall.webp';
+import { BULLETIN_BRAND } from '../app/brand';
+import { formatBirthday, formatMonthDay } from '../lib/dates';
+import { noticeFit, type ShowSlide } from '../lib/show';
+import type { DeckMade } from '../types';
+import { Icon } from '../ui/icons';
+import type { SlideImage } from './deckImages';
+import s from './Stage.module.css';
+
+/**
+ * 예배실에 띄우는 무대. 안의 모든 크기는 무대 크기에 비례한다(cq 단위) —
+ * 큰 화면에서도, 보관함의 작은 미리보기에서도 같은 모양이다.
+ */
+export function Stage({ children, label, dim }: { children: ReactNode; label?: string; dim?: boolean }) {
+  return (
+    <div className={s.stage} role="img" aria-label={label} data-dim={dim || undefined}>
+      {children}
+    </div>
+  );
+}
+
+const PAD = 0.012;
+
+/** 곡·설교 자료의 한 장 */
+export function DeckFace({ image, missed, made, box, title, n, pages }: {
+  image: SlideImage | null;
+  /** 받다가 실패했다(조작 줄의 「다시 받기」로 다시 받는다) */
+  missed?: boolean;
+  made: DeckMade;
+  box: number[] | null;
+  title: string;
+  n: number;
+  pages: number;
+}) {
+  const count = pages > 1 && <span className={s.count}>{n + 1} / {pages}</span>;
+  if (!image) return <div className={s.wait}>{missed ? '이 화면을 받지 못했어요' : '화면을 받는 중이에요'}</div>;
+  // 올린 모습 그대로: 가운데에 맞춰 보인다
+  if (image.mode === 'plain') {
+    return (
+      <div className={s.plain}>
+        <img src={image.url} alt="" draggable={false} />
+        {count}
+      </div>
+    );
+  }
+  // 악보에서 새로 만든 화면: 위에 곡 제목, 아래에 가락과 가사
+  if (made === 'sheet') {
+    return (
+      <div className={s.song}>
+        <p className={s.songTitle}><Icon name="music" size={24} /><span>{title}</span></p>
+        <div className={s.songBody}><img className={s.ink} src={image.url} alt="" draggable={false} /></div>
+        {count}
+      </div>
+    );
+  }
+  // 받은 쪽에서 잉크만 남긴 화면: 잉크가 있는 곳만 크게 보인다(곡의 모든 쪽이 같은 크기)
+  const [x0, y0, x1, y1] = box && box.length === 4
+    ? [Math.max(0, box[0] - PAD), Math.max(0, box[1] - PAD), Math.min(1, box[2] + PAD), Math.min(1, box[3] + PAD)]
+    : [0, 0, 1, 1];
+  const bw = Math.max(0.05, x1 - x0);
+  const bh = Math.max(0.05, y1 - y0);
+  const ratio = (bw * image.w) / (bh * image.h);
+  // 자리에 꽉 차게: 폭이나 높이 가운데 먼저 닿는 쪽에 맞춘다
+  const fit: CSSProperties = { aspectRatio: ratio, width: `min(100cqw, calc(100cqh * ${ratio}))` };
+  return (
+    <div className={s.page}>
+      <div className={s.crop} style={fit}>
+        <img className={s.ink} src={image.url} alt="" draggable={false}
+          style={{ width: `${100 / bw}%`, height: `${100 / bh}%`, left: `${(-x0 / bw) * 100}%`, top: `${(-y0 / bh) * 100}%` }} />
+      </div>
+      {count}
+    </div>
+  );
+}
+
+const lines = (text: string) => text.split('\n').map((line) => line.trim()).filter(Boolean);
+
+/** 글로 된 장(표지·순서·소식·축하·마침)과 자료의 장을 가려 그린다 */
+export function SlideFace({ slide, image, missed }: { slide: ShowSlide; image?: SlideImage | null; missed?: boolean }) {
+  switch (slide.kind) {
+    case 'deck':
+      return <DeckFace image={image ?? null} missed={missed} made={slide.made} box={slide.box} title={slide.title} n={slide.n} pages={slide.pages} />;
+    case 'cover':
+      return (
+        <div className={s.cover}>
+          <img className={s.art} src={wall} alt="" draggable={false} />
+          <div className={s.coverText}>
+            <p className={s.brand}>{BULLETIN_BRAND.label}</p>
+            <p className={s.coverTitle}><span>{formatMonthDay(slide.date)}</span> 주일 예배</p>
+            {slide.motto && <p className={s.motto}><mark>{slide.motto}</mark></p>}
+            {slide.sub && <p className={s.mottoSub}>{slide.sub}</p>}
+          </div>
+        </div>
+      );
+    case 'opening':
+      return (
+        <div className={s.word}>
+          {/* 짧은 말씀은 오른쪽이 비지 않게 작은 그림을 둔다. 긴 말씀은 글이 자리를 다 쓴다 */}
+          {slide.text.length <= 60 && <img className={s.sideArt} src={print} alt="" draggable={false} />}
+          <p className={s.kicker}>여는 말씀</p>
+          <p className={s.verse} data-long={slide.text.length > 90 || undefined} data-short={slide.text.length <= 60 || undefined}>{slide.text}</p>
+          {slide.ref && <p className={s.ref}>{slide.ref}</p>}
+        </div>
+      );
+    case 'row':
+      return (
+        <div className={s.row}>
+          {/* 오른쪽의 큰 번호: 글만 있는 장이 왼쪽으로 쏠려 보이지 않게 */}
+          <span className={s.bigStep} data-wide={slide.step > 9 || undefined} aria-hidden="true">{slide.step}</span>
+          <p className={s.step}><b>{slide.step}</b><span>/ {slide.steps}</span></p>
+          <p className={s.type}><mark>{slide.type || '예배 순서'}</mark></p>
+          {slide.title && <p className={s.rowTitle}>{slide.title}</p>}
+          <p className={s.rowFoot}>
+            {slide.detail && <span>{slide.detail}</span>}
+            {slide.standing && <b className={s.standing}><Icon name="arrowUp" size={20} />일어서서</b>}
+          </p>
+        </div>
+      );
+    case 'notice':
+      return (
+        <div className={s.notice}>
+          <p className={s.kicker}>알려드려요 {slide.count > 1 && <span>{slide.nth} / {slide.count}</span>}</p>
+          <p className={s.noticeTitle}>{slide.title}</p>
+          {slide.body && (
+            <div className={s.noticeBody} data-fit={noticeFit(slide.body)}>
+              {lines(slide.body).map((line, i) => <p key={i}>{line}</p>)}
+            </div>
+          )}
+        </div>
+      );
+    case 'celebrate':
+      return (
+        <div className={s.celebrate}>
+          {slide.birthdays.length > 0 && (
+            <section>
+              <p className={s.kicker}><Icon name="cake" size={22} />생일을 축하해요</p>
+              <ul className={s.names} data-many={slide.birthdays.length > 8 || undefined}>
+                {slide.birthdays.map((b) => <li key={`${b.name}-${b.date}`}><b>{b.name}</b><span>{formatBirthday(b.date)}</span></li>)}
+              </ul>
+            </section>
+          )}
+          {slide.newFriends.length > 0 && (
+            <section>
+              <p className={s.kicker}><Icon name="sprout" size={22} />새 친구를 환영해요</p>
+              <ul className={s.names} data-many={slide.newFriends.length > 8 || undefined}>
+                {slide.newFriends.map((name) => <li key={name}><b>{name}</b></li>)}
+              </ul>
+            </section>
+          )}
+        </div>
+      );
+    case 'end':
+      return (
+        <div className={s.cover}>
+          <img className={s.art} src={walk} alt="" draggable={false} />
+          <div className={s.coverText}>
+            <p className={s.brand}>{BULLETIN_BRAND.label}</p>
+            <p className={s.coverTitle}>다음 주일에 만나요</p>
+            {slide.motto && <p className={s.motto}><mark>{slide.motto}</mark></p>}
+          </div>
+        </div>
+      );
+  }
+}
+
+/** 화면 읽기와 건너뛰기 목록에 쓰는 한 줄 이름 */
+export function slideLabel(slide: ShowSlide): string {
+  switch (slide.kind) {
+    case 'cover': return '표지';
+    case 'opening': return '여는 말씀';
+    case 'row': return `${slide.step}. ${slide.type}${slide.title ? ` ${slide.title}` : ''}`;
+    case 'deck': return `${slide.title} ${slide.n + 1}/${slide.pages}`;
+    case 'notice': return `소식: ${slide.title}`;
+    case 'celebrate': return '축하';
+    case 'end': return '마침';
+  }
+}

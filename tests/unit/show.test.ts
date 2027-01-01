@@ -1,0 +1,171 @@
+// 예배 화면의 차례(docs/intent/worship-screen.md): 주보의 예배 순서에 찬양 곡과 설교 자료가 끼워져 한 벌이 된다.
+import { expect, test } from 'vitest';
+import { addSong, cleanPlan, clearSermon, dropRow, moveSong, readPlan, removeSong, setSermon, type PlanContent } from '../../src/data/worshipPlans';
+import { byTitle, matchesTitle, sniffImageType, titleFromFileName, uploadKind } from '../../src/lib/deckFiles';
+import { buildShow, noticeFit, orphanRows, rowKeys, sectionAt, sermonRowIndex, type DeckInfo, type ShowInput } from '../../src/lib/show';
+
+const song = (title: string, pages: number): DeckInfo => ({ kind: 'song', title, pages, made: 'sheet', box: null });
+const ORDER = [
+  { type: '경배와 찬양', title: '', detail: '찬양팀' },
+  { type: '신앙고백', title: '사도신경', detail: '다함께', standing: true },
+  { type: '찬송', title: '', detail: '' },
+  { type: '설교', title: '지어낸 제목', detail: '목사' },
+  { type: '찬송', title: '', detail: '' },
+  { type: '소식나눔', title: '', detail: '' },
+  { type: '축하나눔', title: '', detail: '' },
+];
+
+const input = (over: Partial<ShowInput> = {}): ShowInput => ({
+  date: '2027-01-03', order: ORDER, opening: { text: '여는 말씀 본문', ref: '시 1:1' }, motto: { title: '표어', subtitle: '' },
+  rows: [{ key: '경배와 찬양#0', deckIds: ['a', 'b'] }, { key: '찬송#1', deckIds: ['c'] }],
+  sermonDeckId: 's',
+  decks: new Map([['a', song('첫 곡', 2)], ['b', song('둘째 곡', 1)], ['c', song('끝 곡', 1)], ['s', { kind: 'sermon', title: '설교', pages: 3, made: 'pages', box: null }]]),
+  notices: [{ title: '소식 하나', body: '내용' }, { title: '소식 둘', body: '' }],
+  members: { birthdays: [{ name: '가람', date: '01-05' }], newFriends: [] },
+  ...over,
+});
+
+const brief = (slides: ReturnType<typeof buildShow>['slides']) => slides.map((x) =>
+  x.kind === 'row' ? `row:${x.type}` : x.kind === 'deck' ? `${x.title}:${x.n + 1}/${x.pages}` : x.kind === 'notice' ? `notice:${x.nth}/${x.count}` : x.kind);
+
+test('같은 이름의 순서는 몇 번째인지로 가른다', () => {
+  expect(rowKeys(ORDER)).toEqual(['경배와 찬양#0', '신앙고백#0', '찬송#0', '설교#0', '찬송#1', '소식나눔#0', '축하나눔#0']);
+  expect(rowKeys([{ type: ' 찬송 ' }, { type: '찬송' }])).toEqual(['찬송#0', '찬송#1']);
+});
+
+test('표지에서 마침까지: 순서 줄 뒤에 그 줄의 곡, 설교 뒤에 설교 자료, 소식 뒤에 광고, 축하 뒤에 생일', () => {
+  const { slides, sections } = buildShow(input());
+  expect(brief(slides)).toEqual([
+    'cover', 'opening',
+    'row:경배와 찬양', '첫 곡:1/2', '첫 곡:2/2', '둘째 곡:1/1',
+    'row:신앙고백', 'row:찬송',
+    'row:설교', '설교:1/3', '설교:2/3', '설교:3/3',
+    'row:찬송', '끝 곡:1/1',
+    'row:소식나눔', 'notice:1/2', 'notice:2/2',
+    'row:축하나눔', 'celebrate',
+    'end',
+  ]);
+  expect(slides[6]).toMatchObject({ kind: 'row', step: 2, steps: 7, title: '사도신경', standing: true });
+  expect(sections.map((x) => [x.label, x.at])).toEqual([
+    ['시작', 0], ['경배와 찬양', 2], ['신앙고백', 6], ['찬송', 7], ['설교', 8], ['찬송', 12], ['소식나눔', 14], ['축하나눔', 17], ['마침', 19],
+  ]);
+  expect(sections[1].songs).toEqual(['첫 곡', '둘째 곡']);
+  expect(sectionAt(sections, 0)).toBe(0);
+  expect(sectionAt(sections, 5)).toBe(1);
+  expect(sectionAt(sections, 11)).toBe(4);
+  expect(sectionAt(sections, 19)).toBe(8);
+});
+
+test('비어 있는 것은 건너뛴다: 여는 말씀·광고·축하가 없으면 그 장이 없고, 지워진 곡은 빠진다', () => {
+  const { slides } = buildShow(input({
+    opening: { text: '  ', ref: '' }, notices: [], members: { birthdays: [], newFriends: [] }, sermonDeckId: 'gone',
+    rows: [{ key: '경배와 찬양#0', deckIds: ['gone', 'b'] }],
+  }));
+  expect(brief(slides)).toEqual([
+    'cover', 'row:경배와 찬양', '둘째 곡:1/1', 'row:신앙고백', 'row:찬송', 'row:설교', 'row:찬송', 'row:소식나눔', 'row:축하나눔', 'end',
+  ]);
+});
+
+test('순서가 하나도 없어도 표지와 마침은 있다', () => {
+  expect(brief(buildShow(input({ order: [], rows: [] })).slides)).toEqual(['cover', 'opening', 'end']);
+});
+
+test('주보에서 순서 이름을 바꾸면 그 줄의 곡은 자리를 잃은 것으로 알린다', () => {
+  const rows = [{ key: '경배와 찬양#0', deckIds: ['a'] }, { key: '봉헌#0', deckIds: ['b'] }, { key: '찬송#5', deckIds: [] }];
+  expect(orphanRows(ORDER, rows)).toEqual([{ key: '봉헌#0', deckIds: ['b'] }]);
+});
+
+test('준비를 고치는 작은 함수들: 넣기·빼기·옮기기·설교 자료', () => {
+  let plan: PlanContent = { rows: [], sermonDeckId: null };
+  plan = addSong('찬송#0', 'a')(plan);
+  plan = addSong('찬송#0', 'b')(plan);
+  plan = addSong('찬송#0', 'a')(plan); // 같은 곡을 두 번 넣지 않는다
+  plan = addSong('봉헌#0', 'c')(plan);
+  expect(plan.rows).toEqual([{ key: '찬송#0', deckIds: ['a', 'b'] }, { key: '봉헌#0', deckIds: ['c'] }]);
+  plan = moveSong('찬송#0', 'b', -1)(plan);
+  expect(plan.rows[0].deckIds).toEqual(['b', 'a']);
+  expect(moveSong('찬송#0', 'b', -1)(plan).rows[0].deckIds).toEqual(['b', 'a']); // 맨 앞에서는 그대로
+  plan = removeSong('봉헌#0', 'c')(plan);
+  plan = setSermon('s1')(plan);
+  expect(cleanPlan(plan)).toEqual({ rows: [{ key: '찬송#0', deckIds: ['b', 'a'] }], sermonDeckId: 's1' });
+  expect(dropRow('찬송#0')(plan).rows.map((r) => r.key)).toEqual(['봉헌#0']);
+  // 같은 줄이 두 번 저장돼 있으면 앞의 것만 남긴다
+  expect(cleanPlan({ rows: [{ key: 'k', deckIds: ['a'] }, { key: 'k', deckIds: ['b'] }], sermonDeckId: null }).rows).toEqual([{ key: 'k', deckIds: ['a'] }]);
+});
+
+test('올린 파일: 종류와 곡 제목', () => {
+  expect(uploadKind('주를 위한 이곳에.PDF')).toBe('pdf');
+  expect(uploadKind('악보.png')).toBe('image');
+  expect(uploadKind('사진', 'image/jpeg')).toBe('image');
+  expect(uploadKind('찬양.ppt')).toBe('powerpoint');
+  expect(uploadKind('설교.pptx')).toBe('powerpoint');
+  expect(uploadKind('메모.hwp')).toBe('unknown');
+  expect(titleFromFileName('D_주를위한이곳에.png')).toBe('D 주를위한이곳에');
+  expect(titleFromFileName('  나는  주님을_찬양합니다.pdf ')).toBe('나는 주님을 찬양합니다');
+  // Mac 에서 온 파일 이름(풀어 쓴 한글)도 모아 쓴 글자로
+  expect(titleFromFileName('주님.pdf'.normalize('NFD'))).toBe('주님');
+  expect(titleFromFileName('가'.repeat(80) + '.pdf')).toHaveLength(60);
+});
+
+test('곡 찾기는 띄어쓰기를 가리지 않고, 목록은 가나다 순서', () => {
+  expect(matchesTitle('주를 위한 이곳에', '주를위한')).toBe(true);
+  expect(matchesTitle('주를위한이곳에', '위한 이곳')).toBe(true);
+  expect(matchesTitle('주를 위한 이곳에', '  ')).toBe(true);
+  expect(matchesTitle('주를 위한 이곳에', '은혜')).toBe(false);
+  expect(matchesTitle('Way Maker', 'way')).toBe(true);
+  expect([{ title: '하나님' }, { title: '10곡' }, { title: '2곡' }, { title: '가나다' }].sort(byTitle).map((x) => x.title)).toEqual(['2곡', '10곡', '가나다', '하나님']);
+});
+
+test('그림 바이트의 앞머리로 종류를 안다', () => {
+  expect(sniffImageType(new Uint8Array([0x89, 0x50, 0x4e, 0x47]))).toBe('image/png');
+  expect(sniffImageType(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]))).toBe('image/jpeg');
+  expect(sniffImageType(new TextEncoder().encode('RIFF1234WEBPVP8 '))).toBe('image/webp');
+  expect(sniffImageType(new Uint8Array([1, 2, 3]))).toBe('application/octet-stream');
+});
+
+test('설교 자료는 설교 줄에 붙는다: 이름을 「말씀 선포」로 바꿔도 따라가고, 그런 줄이 없으면 나오지 않는다', () => {
+  expect(sermonRowIndex(ORDER)).toBe(3);
+  expect(sermonRowIndex([{ type: '기도' }, { type: '말씀 선포' }, { type: '설 교' }])).toBe(2); // 「설교」 그대로인 줄이 먼저
+  expect(sermonRowIndex([{ type: '성경봉독' }, { type: '오늘의 설교' }])).toBe(1);
+  expect(sermonRowIndex([{ type: '기도' }, { type: '말씀 선포' }])).toBe(1);
+  expect(sermonRowIndex([{ type: '기도' }, { type: '찬송' }])).toBe(-1);
+
+  const renamed = ORDER.map((row) => (row.type === '설교' ? { ...row, type: '말씀 선포' } : row));
+  const shown = brief(buildShow(input({ order: renamed })).slides);
+  expect(shown.slice(shown.indexOf('row:말씀 선포'), shown.indexOf('row:말씀 선포') + 4)).toEqual(['row:말씀 선포', '설교:1/3', '설교:2/3', '설교:3/3']);
+  const none = ORDER.filter((row) => row.type !== '설교');
+  expect(brief(buildShow(input({ order: none })).slides).some((x) => x.startsWith('설교:'))).toBe(false);
+});
+
+test('곡 자리에는 곡만, 설교 자리에는 설교 자료만 나온다(잘못 이어진 자료는 띄우지 않는다)', () => {
+  const crossed = buildShow(input({ rows: [{ key: '경배와 찬양#0', deckIds: ['s', 'a'] }], sermonDeckId: 'b' }));
+  expect(brief(crossed.slides).filter((x) => x.includes('/'))).toEqual(['첫 곡:1/2', '첫 곡:2/2', 'notice:1/2', 'notice:2/2']);
+  expect(crossed.sections.find((x) => x.label === '경배와 찬양')?.songs).toEqual(['첫 곡']);
+});
+
+test('여는 말씀은 출처만 적어도 한 장으로 나온다', () => {
+  const only = buildShow(input({ opening: { text: '', ref: '시 1:1' } })).slides[1];
+  expect(only).toMatchObject({ kind: 'opening', text: '', ref: '시 1:1' });
+});
+
+test('저장된 준비를 읽을 때 모양이 어긋난 줄은 버린다(그 줄 때문에 화면이 안 열리지 않게)', () => {
+  expect(readPlan({ rows: [null, {}, 3, { key: '찬송#0' }, { key: '찬송#0', deckIds: ['a', 7, null, 'b'] }], sermonDeckId: 5 }))
+    .toEqual({ rows: [{ key: '찬송#0', deckIds: ['a', 'b'] }], sermonDeckId: null });
+  expect(readPlan(undefined)).toEqual({ rows: [], sermonDeckId: null });
+  expect(readPlan({ rows: '찬송' })).toEqual({ rows: [], sermonDeckId: null });
+});
+
+test('설교 자료 빼기는 내가 보던 자료가 아직 이어져 있을 때만', () => {
+  const plan: PlanContent = { rows: [], sermonDeckId: 'b' };
+  expect(clearSermon('b')(plan).sermonDeckId).toBeNull();
+  expect(clearSermon('a')(plan).sermonDeckId).toBe('b'); // 그 사이 다른 분이 b 로 바꿨다
+});
+
+test('광고 본문은 줄 수에 맞춰 글자를 줄인다: 짧은 줄을 여러 개 적어도 잘리지 않게', () => {
+  expect(noticeFit('한 줄')).toBeUndefined();
+  expect(noticeFit('가'.repeat(150))).toBe('long');
+  expect(noticeFit(Array.from({ length: 7 }, (_, i) => `${i + 1}. 짧은 줄`).join('\n'))).toBe('long');
+  expect(noticeFit(Array.from({ length: 12 }, (_, i) => `${i + 1}. 짧은 줄`).join('\n'))).toBe('longer');
+  expect(noticeFit(Array.from({ length: 18 }, (_, i) => `${i + 1}. 줄`).join('\n'))).toBe('longest');
+  expect(noticeFit('가'.repeat(300))).toBe('longer');
+});

@@ -21,6 +21,7 @@ import { formatMonthDay, isDateId } from '../lib/dates';
 import { Mast } from '../ui/Mast';
 import { BULLETIN_BRAND } from '../app/brand';
 import { Shell } from '../ui/Shell';
+import { ShowScreen } from '../show/ShowScreen';
 import { BulletinTab } from './BulletinTab';
 import { ClassTab } from './ClassTab';
 import type { TeacherTabProps } from './types';
@@ -387,6 +388,9 @@ function Ready({
   const props: TeacherTabProps = { uid: user.uid, teacher, thisSunday, sub };
   const navigate = useTabNavigate();
   const guarded = useGuardedLinkClick();
+
+  // 예배 화면: 탭과 머리 없이 화면 전체를 쓴다(예배실에 띄운다)
+  if (tab === 'show') return <ShowScreen date={sub} thisSunday={thisSunday} onSignOut={onSignOut} />;
 
   let body;
   if (current.key === 'admin')
