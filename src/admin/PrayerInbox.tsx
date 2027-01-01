@@ -11,9 +11,12 @@ import {
   listClassPrayers,
   listInboxPrayers,
   listPrivatePrayers,
+  purgeInboxPrayersBefore,
 } from '../data/prayers';
 import { formatMonthDay, toDateId } from '../lib/dates';
 import { db } from '../lib/firebase';
+import { PRAYER_KEEP_DAYS, prayerCutoff, prayerDaysLeft } from '../lib/prayerRetention';
+import { serverNow } from '../lib/serverTime';
 import { Card } from '../ui/Card';
 import { ConfirmAction } from '../ui/ConfirmAction';
 import { Disclosure } from '../ui/Disclosure';
@@ -35,22 +38,36 @@ interface Row {
   from?: string;
   text: string;
   at: Date;
+  /** 기도함 글에만: 지워지기까지 남은 날 */
+  daysLeft?: number;
   remove(): Promise<void>;
 }
 
+/** 지워질 날이 이만큼 남으면 줄에 알린다(더 품을 제목은 따로 적어 두시게) */
+const SOON_DAYS = 14;
+
 const newestFirst = (a: Row, b: Row) => b.at.getTime() - a.at.getTime();
 
-async function loadInbox(): Promise<Row[]> {
+/**
+ * 기도함을 열 때마다, 보관 기간이 지난 글부터 지운다(서버가 따로 없어 읽는 사람이 열 때가 지우는 때다).
+ * 서버 시각을 알 때만 지운다 — 기기 시계가 앞서 있어도 일찍 지우지 않게. 지우지 못했으면 이번에는 그냥 보여 준다.
+ */
+async function loadInbox(): Promise<{ rows: Row[]; purged: number }> {
+  const now = await serverNow();
+  const purged = now ? await purgeInboxPrayersBefore(db, prayerCutoff(now)).catch(() => 0) : 0;
   const list = await listInboxPrayers(db);
-  return list.map((p) => ({
+  const today = now ?? new Date();
+  const rows = list.map((p): Row => ({
     key: p.id,
     name: p.name || '이름 없이',
     named: p.name !== '',
     email: p.email,
     text: p.text,
     at: p.createdAt.toDate(),
+    daysLeft: prayerDaysLeft(p.createdAt.toDate(), today),
     remove: () => deleteInboxPrayer(db, p.id),
   }));
+  return { rows, purged };
 }
 
 /** 개인 링크 시절의 글: 반마다 나눈 기도와 「선생님께만」. 지우지 않고 읽는 사람에게만 남겨 둔다. */
@@ -142,12 +159,18 @@ function Inbox() {
   const [oldOpen, setOldOpen] = useState(false);
   return (
     <div className={s.stack}>
-      <p className={s.only} role="note">이 화면은 이 계정에서만 열려요. 다른 관리자에게는 보이지 않아요.</p>
+      <p className={s.only} role="note">
+        이 화면은 이 계정에서만 열려요. 다른 관리자에게는 보이지 않아요.
+        {' '}보낸 지 {PRAYER_KEEP_DAYS}일이 지난 글은 이 화면을 열 때 이메일과 함께 지워져요.
+      </p>
+      {inbox.data && inbox.data.purged > 0 && (
+        <p className={s.purged} role="status">{PRAYER_KEEP_DAYS}일이 지난 기도 제목 {inbox.data.purged}개를 지웠어요.</p>
+      )}
       <Card title="보내온 기도 제목" tone="work">
         {inbox.data === undefined ? (
           inbox.error ? <LoadError error={inbox.error} onRetry={inbox.reload} /> : <Loading />
         ) : (
-          <Rows rows={inbox.data} empty="아직 보내온 기도 제목이 없어요" label="보내온 기도 제목" onChanged={inbox.reload} />
+          <Rows rows={inbox.data.rows} empty="아직 보내온 기도 제목이 없어요" label="보내온 기도 제목" onChanged={inbox.reload} />
         )}
       </Card>
       <Disclosure title="예전 기도 제목" sub="개인 링크를 쓰던 때에 학생들이 올린 글이에요" level={2}
@@ -200,6 +223,9 @@ function Rows({ rows, empty, label, onChanged }: { rows: Row[]; empty: string; l
             </div>
           </div>
           {p.email && <p className={s.from} data-email>{p.email}</p>}
+          {p.daysLeft !== undefined && p.daysLeft <= SOON_DAYS && (
+            <p className={s.leaving}>{p.daysLeft > 1 ? `${p.daysLeft}일 뒤에 지워져요` : '곧 지워져요'}</p>
+          )}
           {p.from && <p className={s.from}>{p.from}</p>}
           <p className={s.text}>{p.text}</p>
         </li>

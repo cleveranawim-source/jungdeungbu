@@ -514,12 +514,19 @@
   text-align: left;
   white-space: nowrap;
 }
-.aRoster th:nth-child(1), .aRoster td.rClass { text-align: left; padding-left: 3.0mm; padding-right: 2.7mm; }
+/* 반 칸은 가운데 줄에 맞춘다: 「1-1」과 「3학년」처럼 폭이 달라도 한 기둥으로 보이게 */
+.aRoster th:nth-child(1), .aRoster td.rClass { text-align: center; padding-left: 1.5mm; padding-right: 1.5mm; }
 .aRoster th:nth-child(2), .aRoster td.rTeacher { text-align: left; padding-left: 0; padding-right: 2.7mm; }
 .aRoster th:nth-child(3), .aRoster td.rNames { text-align: left; padding-left: 0; padding-right: 3.0mm; }
-/* 반 · 담임 · 학생 첫 줄이 한 줄에 놓이게: 글자 크기가 달라도 같은 밑선에 맞춘다(명단이 두 줄이어도 반 이름은 첫 줄 옆) */
-.aRoster td { padding-top: 1.0mm; padding-bottom: 0.64mm; vertical-align: baseline; }
-.aRoster .rClass { font-size: max(6.5pt, 7.8pt - var(--print-reduction, 0pt)); }
+/* 반 · 담임은 줄의 가운데 높이에(명단이 두 줄이면 두 줄 사이). 칸마다 글자 크기가 달라 가운데로 맞추면 밑선이 0.1mm 남짓
+   어긋난다: 한 줄짜리 반에서 세 칸의 글자가 같은 밑선에 놓이게 그만큼 옮긴다(빽빽한 모드는 반대쪽) */
+.aRoster td { padding-top: 0.82mm; padding-bottom: 0.82mm; vertical-align: middle; }
+.aRoster .rClass > *, .aRoster .rTeacher > * { transform: translateY(-0.11mm); }
+.dense .aRoster .rClass > *, .dense .aRoster .rTeacher > * { transform: translateY(0.13mm); }
+.aRoster .rClass > * { display: inline-block; }
+.aRoster .rClass { font-size: max(6.5pt, 7.8pt - var(--print-reduction, 0pt)); font-variant-numeric: tabular-nums; }
+/* 「3학년」처럼 한글이 든 이름은 숫자 이름보다 넓고 짙어 보인다: 한 단계 작게 */
+.aRoster .rClass.classShort { font-size: 6.6pt; letter-spacing: -0.02em; }
 .aRoster .classNumber, .aRoster .classShort { white-space: nowrap; }
 .aRoster .rTeacher { font-size: max(6.5pt, 6.9pt - var(--print-reduction, 0pt)); word-break: keep-all; letter-spacing: -0.025em; }
 .aRoster .tMain { font-weight: 600; color: var(--pen); }
@@ -574,7 +581,7 @@
 .dense .aCal .ncDay { font-size: 5.5pt; margin-bottom: 0.18mm; }
 .dense .aCal .ncName { font-size: max(6.5pt, 7.0pt - var(--print-reduction, 0pt)); line-height: 1.02; }
 .dense .aCal .ncGrade { font-size: 4.2pt; }
-.dense .aRoster td { padding-top: 0.58mm; padding-bottom: 0.38mm; }
+.dense .aRoster td { padding-top: 0.48mm; padding-bottom: 0.48mm; }
 .dense .aRoster tr.trNewfriend td { padding-top: 0.7mm; padding-bottom: 0.7mm; font-size: max(6.5pt, 7.5pt - var(--print-reduction, 0pt)); }
 .dense .aRoster .rNames { font-size: max(6.5pt, 7.5pt - var(--print-reduction, 0pt)); line-height: 1.2; }
 .dense .offeringBox { padding: 1.3mm 2.2mm; }

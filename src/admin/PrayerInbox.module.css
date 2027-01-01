@@ -4,6 +4,8 @@
 .lead b { font-weight: var(--weight-bold); }
 .claim { margin-top: var(--space-4); }
 .only { color: var(--muted); font-size: var(--text-sm); }
+.purged { color: var(--accent-text); font-size: var(--text-sm); font-weight: var(--weight-bold); }
+.leaving { margin-top: 2px; color: var(--accent-text); font-size: var(--text-sm); font-weight: var(--weight-medium); }
 .from { margin-top: 2px; color: var(--muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
 .hint {
   margin-top: var(--space-2);

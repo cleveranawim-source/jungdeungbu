@@ -5,6 +5,7 @@ import { PRAYER_NAME_MAX, PRAYER_TEXT_MAX, sendPrayer } from '../data/prayers';
 import { signInAsEmulatorUser, signInWithGoogle } from '../data/teachers';
 import { discardPostbox, postboxAuth, postboxDb, USING_EMULATOR } from '../lib/firebase';
 import { inAppBrowser, isAndroidKakao, kakaoOpenExternalHref } from '../lib/inAppBrowser';
+import { PRAYER_KEEP_DAYS } from '../lib/prayerRetention';
 import { Button, LinkButton } from '../ui/Button';
 import { Field, TextArea } from '../ui/Field';
 import { Icon } from '../ui/icons';
@@ -260,6 +261,17 @@ function Letter({ guard, onClose }: { guard: RefObject<Guard>; onClose(): void }
         <b>목사님 한 분만 읽어요.</b> 다른 사람에게는 보이지 않고, 보낸 글은 다시 볼 수 없어요.
         {' '}보낼 때 Google 계정으로 로그인하고, 그 계정의 <b>이메일 주소</b>가 글과 함께 목사님께 전해져요.
       </p>
+      {/* 무엇을 받아 어디에 쓰고 언제 지우는지(2027-01-01 P의 결정: 보호자에게 알리고, 석 달 뒤 지운다) */}
+      <details className={s.policy}>
+        <summary>보낸 글과 이메일은 어떻게 되나요?</summary>
+        <dl>
+          <div><dt>받는 것</dt><dd>기도 제목, 이름, Google 계정의 이메일 주소</dd></div>
+          <div><dt>쓰는 곳</dt><dd>누가 보냈는지 알고 기도하는 데에만 써요</dd></div>
+          <div><dt>보는 사람</dt><dd>목사님 한 분</dd></div>
+          <div><dt>지우는 때</dt><dd>보낸 날부터 {PRAYER_KEEP_DAYS}일이 지나면 지워요</dd></div>
+          <div><dt>먼저 지우려면</dt><dd>목사님께 말하면 바로 지워요</dd></div>
+        </dl>
+      </details>
       {inApp ? <OpenOutside kakao={inApp === 'kakao'} /> : (<>
       <fieldset className={s.fields} disabled={busy}>
         <TextArea

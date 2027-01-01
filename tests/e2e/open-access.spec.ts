@@ -162,6 +162,12 @@ test('Google 계정으로 로그인해 기도 제목을 보내고, 보낸 글과
   // 보내기 전에: 로그인해야 하고, 계정의 이름과 이메일이 함께 간다는 것도 먼저 말한다
   await expect(sheet.getByText(/Google 계정으로 로그인하고, 그 계정의 이메일 주소가 글과 함께 목사님께 전해져요/)).toBeVisible();
   await expect(sheet.getByText('누르면 Google 로그인 창이 열리고, 고른 계정으로 보내요. 이 앱에는 로그인을 남기지 않아요.')).toBeVisible();
+  // 무엇을 받아 언제 지우는지: 접어 두었다가 누르면 보인다
+  await expect(sheet.getByText('보낸 날부터 90일이 지나면 지워요')).toBeHidden();
+  await sheet.getByText('보낸 글과 이메일은 어떻게 되나요?').click();
+  await expect(sheet.getByText('보낸 날부터 90일이 지나면 지워요')).toBeVisible();
+  await expect(sheet.getByText('목사님께 말하면 바로 지워요')).toBeVisible();
+  await sheet.getByText('보낸 글과 이메일은 어떻게 되나요?').click();
   // 예전의 「우리 반 / 선생님만」 고르기와 반 목록은 없다
   await expect(sheet.getByRole('radio')).toHaveCount(0);
   await expect(sheet.getByRole('listitem')).toHaveCount(0);
@@ -430,6 +436,34 @@ test('읽는 사람을 한 번 정하면 그 계정만 기도 제목을 읽고 �
   await expectToast(page, '삭제했어요');
   await expect(row(page, '시험을 차분하게 볼 수 있게')).toHaveCount(0);
   await expect(row(page, '이름 없이 보내는 글')).toBeVisible();
+});
+
+// 2027-01-01 P의 결정: 기도 제목과 이메일은 보낸 날부터 90일 뒤에 지운다(읽는 사람이 기도함을 열 때)
+test('기도함을 열면 90일이 지난 글은 이메일과 함께 지워지고, 곧 지워질 글에는 남은 날을 알린다', async ({ page }) => {
+  const day = 86_400_000;
+  const at = (daysAgo: number) => Timestamp.fromMillis(Date.now() - daysAgo * day);
+  await seed(async (db) => {
+    await setDoc(doc(db, 'prayerInbox', 'old'), { name: '가온', email: 'gaon@example.com', text: '석 달도 더 된 글', createdAt: at(100) });
+    await setDoc(doc(db, 'prayerInbox', 'soon'), { name: '나래', email: 'narae@example.com', text: '곧 지워질 글', createdAt: at(80.5) });
+    await setDoc(doc(db, 'prayerInbox', 'fresh'), { name: '다온', email: 'daon@example.com', text: '어제 온 글', createdAt: at(1) });
+    // 예전(개인 링크 시절) 글은 이 기간과 상관없이 남는다
+    await setDoc(doc(db, 'prayers', 'legacy'), { authorUid: 'x', studentName: '윤가온', classId: 'classA', text: '예전에 선생님께만 보낸 글', createdAt: at(200) });
+  });
+  await loginAsEmu(page, PASTOR, '한빛');
+  const uid = (await accounts()).find((a) => a.email === PASTOR)?.localId;
+  expect(uid).toBeTruthy();
+  await seed((db) => setDoc(doc(db, 'roles', 'prayerReader'), { uid, name: '한빛 목사님' }));
+  await page.goto('#/t/admin/prayers');
+  await expect(row(page, '어제 온 글')).toBeVisible();
+  await expect(page.getByRole('note')).toContainText('보낸 지 90일이 지난 글은 이 화면을 열 때 이메일과 함께 지워져요');
+  await expect(page.getByRole('status').filter({ hasText: '90일이 지난 기도 제목 1개를 지웠어요.' })).toBeVisible();
+  await expect(row(page, '석 달도 더 된 글')).toHaveCount(0);
+  await expect(row(page, '곧 지워질 글')).toContainText('10일 뒤에 지워져요');
+  await expect(row(page, '어제 온 글')).not.toContainText('지워져요');
+  await seed(async (db) => {
+    expect((await getDocs(collection(db, 'prayerInbox'))).docs.map((d) => d.id).sort()).toEqual(['fresh', 'soon']);
+    expect((await getDocs(collection(db, 'prayers'))).size).toBe(1);
+  });
 });
 
 test('다른 관리자는 기도 제목을 볼 수 없다: 메뉴에 없고, 주소로 와도 누가 읽는지만 안다', async ({ page }) => {

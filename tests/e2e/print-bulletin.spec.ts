@@ -118,7 +118,7 @@ test('저장 전 편집본과 적어 둔 예물을 A4 가로 두 쪽에만 넣�
   await expect(roster.locator('tbody tr')).toHaveCount(10);
   const lines = await roster.getByRole('cell', { name: /^\d-\d$/ }).evaluateAll((cells) => cells.map((cell) => {
     const range = document.createRange();
-    range.selectNodeContents(cell);
+    range.selectNodeContents(cell.firstElementChild ?? cell); // 글자만 센다(감싼 상자는 빼고)
     return range.getClientRects().length;
   }));
   expect(lines).toEqual(Array(9).fill(1));
@@ -186,32 +186,61 @@ test('짧은 반 이름은 한 줄에, 섬기는 분들은 직책과 이름이 �
 
   const lines = await dialog.getByRole('table', { name: '반별명단' }).getByRole('cell', { name: '3학년', exact: true }).evaluate((cell) => {
     const range = document.createRange();
-    range.selectNodeContents(cell);
+    range.selectNodeContents(cell.firstElementChild ?? cell); // 글자만 센다(감싼 상자는 빼고)
     return range.getClientRects().length;
   });
   expect(lines).toBe(1);
 
-  // 2027-01-01 P가 짚은 곳: 반 이름 · 담임 · 학생 첫 줄이 한 줄에 놓인다(글자 크기가 달라도, 명단이 두 줄이어도 밑선이 같다)
-  const rows = await dialog.getByRole('table', { name: '반별명단' }).locator('tbody tr').evaluateAll((trs) =>
-    trs.slice(0, -1).map((row) => ({
-      height: row.getBoundingClientRect().height,
-      baselines: [...row.children].map((cell) => {
-        const probe = document.createElement('span'); // 높이 없는 글자 상자: 아래 끝이 그 줄의 밑선
-        probe.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
-        // 이름 묶음은 그 자체가 한 덩어리(block)라, 밖에 두면 빈 줄이 하나 더 생긴다: 묶음의 첫 줄 안에 둔다
-        (cell.firstElementChild ?? cell).prepend(probe);
-        const y = probe.getBoundingClientRect().bottom;
-        probe.remove();
-        return y;
-      }),
-    })));
-  expect(rows.length).toBe(9);
-  const oneLine = rows[0].height;
-  expect(rows[8].height).toBeGreaterThan(oneLine * 1.5); // 마지막 반은 두 줄
-  for (const { baselines: [klass, teacher, names] } of rows) {
-    expect(Math.abs(klass - names)).toBeLessThan(oneLine * 0.04);
-    expect(Math.abs(teacher - names)).toBeLessThan(oneLine * 0.04);
+  // 2027-01-01 P가 짚은 곳: 반 이름이 한 기둥으로 서고(가운데 줄), 한 줄짜리 반은 세 칸의 글자 밑선이 같고,
+  // 명단이 두 줄인 반은 반 이름이 그 줄의 가운데 높이에 온다. 「3학년」은 숫자 이름보다 작게.
+  const roster = await dialog.getByRole('table', { name: '반별명단' }).evaluate((table) => {
+    const ink = (el: Element) => {
+      const range = document.createRange();
+      range.selectNodeContents(el.firstElementChild ?? el);
+      return range.getBoundingClientRect();
+    };
+    const rows = [...table.querySelectorAll('tbody tr')].slice(0, -1).map((row) => {
+      const [klass] = row.children;
+      const box = row.getBoundingClientRect();
+      const label = ink(klass);
+      return {
+        height: box.height,
+        labelX: label.left + label.width / 2,
+        labelY: label.top + label.height / 2 - (box.top + box.height / 2),
+        labelWidth: label.width,
+        fontSize: parseFloat(getComputedStyle(klass).fontSize),
+        baselines: [...row.children].map((cell) => {
+          const probe = document.createElement('span'); // 높이 없는 글자 상자: 아래 끝이 그 줄의 밑선
+          probe.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+          // 이름 묶음은 그 자체가 한 덩어리(block)라, 밖에 두면 빈 줄이 하나 더 생긴다: 묶음의 첫 줄 안에 둔다
+          (cell.firstElementChild ?? cell).prepend(probe);
+          const y = probe.getBoundingClientRect().bottom;
+          probe.remove();
+          return y;
+        }),
+      };
+    });
+    const head = ink(table.querySelector('thead th')!);
+    return { rows, headX: head.left + head.width / 2 };
+  });
+  expect(roster.rows.length).toBe(9);
+  const oneLine = roster.rows[0].height;
+  const twoLines = roster.rows[8];
+  expect(twoLines.height).toBeGreaterThan(oneLine * 1.5); // 마지막 반(「3학년」)은 두 줄
+  for (const row of roster.rows) {
+    // 반 이름은 모두 같은 가운데 줄에, 머리글 「반」도 그 줄에
+    expect(Math.abs(row.labelX - roster.headX)).toBeLessThan(oneLine * 0.05);
+    // 줄의 가운데 높이에
+    expect(Math.abs(row.labelY)).toBeLessThan(oneLine * 0.08);
   }
+  for (const { baselines: [klass, teacher, names] } of roster.rows.slice(0, 8)) {
+    expect(Math.abs(klass - names)).toBeLessThan(oneLine * 0.03);
+    expect(Math.abs(teacher - names)).toBeLessThan(oneLine * 0.03);
+  }
+  // 숫자 이름은 폭이 모두 같고(1-1 과 2-2), 한글이 든 이름은 더 작은 글자로
+  const numbered = roster.rows.slice(0, 8);
+  for (const row of numbered) expect(Math.abs(row.labelWidth - numbered[0].labelWidth)).toBeLessThan(0.05);
+  expect(twoLines.fontSize).toBeLessThan(numbered[0].fontSize);
 
   const cover = dialog.getByRole('region', { name: /^바깥 장/ });
   // 「담당」은 연락처 칸에도 있으니 「섬기는 분들」 구역 안에서만 찾는다
