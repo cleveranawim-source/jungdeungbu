@@ -30,7 +30,7 @@ export function ShowScreen({ date, thisSunday, onSignOut }: {
   const data = loaded.data?.date === dateId ? loaded.data : undefined;
 
   const show = useMemo(() => (data ? buildShow({
-    date: dateId, order: data.source.order, opening: data.source.opening, motto: data.motto,
+    date: dateId, order: data.source.order, opening: data.source.opening, motto: data.motto, sermon: data.source.sermon,
     rows: data.plan.rows, sermonDeckId: data.plan.sermonDeckId, decks: data.decks, notices: data.notices,
     members: { birthdays: data.source.birthdays, newFriends: data.source.newFriends },
   }) : null), [data, dateId]);

@@ -27,7 +27,7 @@ const members = (friend: string): BulletinMembers => ({ newFriends: [friend], bi
 
 test('주보가 없으면 기본 순서, 이름은 없다', async () => {
   const source = await loadOrderSource(admin(), DATE)
-  expect(source).toMatchObject({ status: 'none', birthdays: [], newFriends: [], heldNames: 0 })
+  expect(source).toMatchObject({ status: 'none', birthdays: [], newFriends: [], heldNames: 0, sermon: { title: '', scripture: '' } })
   expect(source.order.length).toBeGreaterThan(0)
 })
 
@@ -36,6 +36,8 @@ test('게시 전 초안: 순서는 따르지만 이름은 내지 않고 몇 명�
   const source = await loadOrderSource(admin(), DATE)
   expect(source).toMatchObject({ status: 'draft', birthdays: [], newFriends: [], heldNames: 2 })
   expect(source.order[0].type).toBe('기도')
+  // 표지의 딱지에 나오는 그날 설교 제목과 본문
+  expect(source.sermon).toEqual({ title: '초안', scripture: '시편 23:1' })
 })
 
 test('게시한 주보: 게시된 이름이 나온다. 고치는 중인 초안의 이름은 나오지 않는다', async () => {
@@ -44,7 +46,9 @@ test('게시한 주보: 게시된 이름이 나온다. 고치는 중인 초안�
     status: 'published', newFriends: ['새봄'], birthdays: [{ name: '가람', date: '01-05' }], heldNames: 0,
   })
   await saveBulletinDraft(admin(), ADMIN.uid, content('고치는 중'), members('아직'))
-  expect(await loadOrderSource(admin(), DATE)).toMatchObject({ status: 'published', newFriends: ['새봄'], heldNames: 0 })
+  expect(await loadOrderSource(admin(), DATE)).toMatchObject({
+    status: 'published', newFriends: ['새봄'], heldNames: 0, sermon: { title: '게시', scripture: '시편 23:1' },
+  })
 })
 
 test('게시를 내린 주보: 이름을 다시 띄우지 않는다', async () => {

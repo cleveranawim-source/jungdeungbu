@@ -17,6 +17,8 @@ export interface OrderSource {
   status: OrderStatus;
   order: OrderItem[];
   opening: { text: string; ref: string };
+  /** 그날 설교 제목과 본문(예배 화면 표지에 나온다) */
+  sermon: { title: string; scripture: string };
   birthdays: Birthday[];
   newFriends: string[];
   /** 게시 전이라 화면에 내지 않은 생일·새 친구 이름의 수(준비 화면이 알려 준다) */
@@ -30,6 +32,7 @@ export interface OrderSource {
  * 게시를 내린 주보의 이름은 띄우지 않는다(firestore.rules 「게시 전 주보의 것은 관리자만」과 같은 선).
  */
 /** 주보·인쇄본과 같은 줄: 제목이 빈 성경봉독·설교 줄은 본문과 설교 제목으로 채우고, 완전히 빈 줄은 뺀다 */
+const sermonOf = (b: { scripture: string; sermonTitle: string }) => ({ title: b.sermonTitle ?? '', scripture: b.scripture ?? '' });
 const shownOrder = (b: { order: OrderItem[]; scripture: string; sermonTitle: string }): OrderItem[] =>
   displayOrder(b.order, b.scripture ?? '', b.sermonTitle ?? '').rows.map((row) => ({
     type: row.type, title: row.title, detail: row.detail, ...(row.standing ? { standing: true } : {}),
@@ -41,7 +44,7 @@ export async function loadOrderSource(db: Firestore, dateId: string): Promise<Or
     const [bulletin, members] = await Promise.all([getBulletin(db, dateId), getBulletinMembers(db, dateId)]);
     if (bulletin) {
       return {
-        status: 'published', order: shownOrder(bulletin), opening: bulletin.opening,
+        status: 'published', order: shownOrder(bulletin), opening: bulletin.opening, sermon: sermonOf(bulletin),
         birthdays: members?.birthdays ?? [], newFriends: members?.newFriends ?? [], heldNames: 0,
       };
     }
@@ -49,13 +52,13 @@ export async function loadOrderSource(db: Firestore, dateId: string): Promise<Or
   if (edit.content) {
     const published = edit.status === 'published';
     return {
-      status: published ? 'published' : 'draft', order: shownOrder(edit.content), opening: edit.content.opening,
+      status: published ? 'published' : 'draft', order: shownOrder(edit.content), opening: edit.content.opening, sermon: sermonOf(edit.content),
       birthdays: published ? edit.members.birthdays : [], newFriends: published ? edit.members.newFriends : [],
       heldNames: published ? 0 : edit.members.birthdays.length + edit.members.newFriends.length,
     };
   }
   const template = await getTemplate(db);
-  return { status: 'none', order: template.order, opening: { text: '', ref: '' }, birthdays: [], newFriends: [], heldNames: 0 };
+  return { status: 'none', order: template.order, opening: { text: '', ref: '' }, sermon: { title: '', scripture: '' }, birthdays: [], newFriends: [], heldNames: 0 };
 }
 
 export interface ShowSource {
@@ -63,7 +66,7 @@ export interface ShowSource {
   plan: PlanContent;
   decks: Map<string, DeckInfo>;
   notices: { title: string; body: string }[];
-  motto: { title: string; subtitle: string };
+  motto: { title: string; subtitle: string; verse: string; ref: string };
 }
 
 /** 예배 화면을 띄우는 데 필요한 것 모두(그림은 빼고 — 그림은 화면이 따로 받는다). */
@@ -81,6 +84,6 @@ export async function loadShowSource(db: Firestore, dateId: string): Promise<Sho
   return {
     source, plan, decks,
     notices: notices.map((n) => ({ title: n.title, body: n.body })),
-    motto: { title: church.motto.title, subtitle: church.motto.subtitle },
+    motto: { title: church.motto.title, subtitle: church.motto.subtitle, verse: church.motto.verse, ref: church.motto.ref },
   };
 }

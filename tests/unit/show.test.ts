@@ -2,7 +2,7 @@
 import { expect, test } from 'vitest';
 import { addSong, cleanPlan, clearSermon, dropRow, moveSong, readPlan, removeSong, setSermon, type PlanContent } from '../../src/data/worshipPlans';
 import { byTitle, matchesTitle, sniffImageType, titleFromFileName, uploadKind } from '../../src/lib/deckFiles';
-import { buildShow, noticeFit, orphanRows, rowKeys, sectionAt, sermonRowIndex, type DeckInfo, type ShowInput } from '../../src/lib/show';
+import { APOSTLES_CREED, buildShow, isCreedRow, markedWord, noticeFit, orphanRows, rowKeys, sectionAt, sermonRowIndex, type DeckInfo, type ShowInput } from '../../src/lib/show';
 
 const song = (title: string, pages: number): DeckInfo => ({ kind: 'song', title, pages, made: 'sheet', box: null });
 const ORDER = [
@@ -16,7 +16,7 @@ const ORDER = [
 ];
 
 const input = (over: Partial<ShowInput> = {}): ShowInput => ({
-  date: '2027-01-03', order: ORDER, opening: { text: '여는 말씀 본문', ref: '시 1:1' }, motto: { title: '표어', subtitle: '' },
+  date: '2027-01-03', order: ORDER, opening: { text: '여는 말씀 본문', ref: '시 1:1' }, motto: { title: '표어', subtitle: '', verse: '', ref: '' }, sermon: { title: '', scripture: '' },
   rows: [{ key: '경배와 찬양#0', deckIds: ['a', 'b'] }, { key: '찬송#1', deckIds: ['c'] }],
   sermonDeckId: 's',
   decks: new Map([['a', song('첫 곡', 2)], ['b', song('둘째 곡', 1)], ['c', song('끝 곡', 1)], ['s', { kind: 'sermon', title: '설교', pages: 3, made: 'pages', box: null }]]),
@@ -26,7 +26,7 @@ const input = (over: Partial<ShowInput> = {}): ShowInput => ({
 });
 
 const brief = (slides: ReturnType<typeof buildShow>['slides']) => slides.map((x) =>
-  x.kind === 'row' ? `row:${x.type}` : x.kind === 'deck' ? `${x.title}:${x.n + 1}/${x.pages}` : x.kind === 'notice' ? `notice:${x.nth}/${x.count}` : x.kind);
+  x.kind === 'row' ? `row:${x.type}` : x.kind === 'deck' ? `${x.title}:${x.n + 1}/${x.pages}` : x.kind === 'notice' ? `notice:${x.nth}/${x.count}` : x.kind === 'creed' ? `creed:${x.n + 1}/${x.pages}` : x.kind);
 
 test('같은 이름의 순서는 몇 번째인지로 가른다', () => {
   expect(rowKeys(ORDER)).toEqual(['경배와 찬양#0', '신앙고백#0', '찬송#0', '설교#0', '찬송#1', '소식나눔#0', '축하나눔#0']);
@@ -38,7 +38,7 @@ test('표지에서 마침까지: 순서 줄 뒤에 그 줄의 곡, 설교 뒤에
   expect(brief(slides)).toEqual([
     'cover', 'opening',
     'row:경배와 찬양', '첫 곡:1/2', '첫 곡:2/2', '둘째 곡:1/1',
-    'row:신앙고백', 'row:찬송',
+    'row:신앙고백', 'creed:1/5', 'creed:2/5', 'creed:3/5', 'creed:4/5', 'creed:5/5', 'row:찬송',
     'row:설교', '설교:1/3', '설교:2/3', '설교:3/3',
     'row:찬송', '끝 곡:1/1',
     'row:소식나눔', 'notice:1/2', 'notice:2/2',
@@ -47,13 +47,14 @@ test('표지에서 마침까지: 순서 줄 뒤에 그 줄의 곡, 설교 뒤에
   ]);
   expect(slides[6]).toMatchObject({ kind: 'row', step: 2, steps: 7, title: '사도신경', standing: true });
   expect(sections.map((x) => [x.label, x.at])).toEqual([
-    ['시작', 0], ['경배와 찬양', 2], ['신앙고백', 6], ['찬송', 7], ['설교', 8], ['찬송', 12], ['소식나눔', 14], ['축하나눔', 17], ['마침', 19],
+    ['시작', 0], ['경배와 찬양', 2], ['신앙고백', 6], ['찬송', 12], ['설교', 13], ['찬송', 17], ['소식나눔', 19], ['축하나눔', 22], ['마침', 24],
   ]);
   expect(sections[1].songs).toEqual(['첫 곡', '둘째 곡']);
   expect(sectionAt(sections, 0)).toBe(0);
   expect(sectionAt(sections, 5)).toBe(1);
-  expect(sectionAt(sections, 11)).toBe(4);
-  expect(sectionAt(sections, 19)).toBe(8);
+  expect(sectionAt(sections, 11)).toBe(2);
+  expect(sectionAt(sections, 16)).toBe(4);
+  expect(sectionAt(sections, 24)).toBe(8);
 });
 
 test('비어 있는 것은 건너뛴다: 여는 말씀·광고·축하가 없으면 그 장이 없고, 지워진 곡은 빠진다', () => {
@@ -62,7 +63,7 @@ test('비어 있는 것은 건너뛴다: 여는 말씀·광고·축하가 없으
     rows: [{ key: '경배와 찬양#0', deckIds: ['gone', 'b'] }],
   }));
   expect(brief(slides)).toEqual([
-    'cover', 'row:경배와 찬양', '둘째 곡:1/1', 'row:신앙고백', 'row:찬송', 'row:설교', 'row:찬송', 'row:소식나눔', 'row:축하나눔', 'end',
+    'cover', 'row:경배와 찬양', '둘째 곡:1/1', 'row:신앙고백', 'creed:1/5', 'creed:2/5', 'creed:3/5', 'creed:4/5', 'creed:5/5', 'row:찬송', 'row:설교', 'row:찬송', 'row:소식나눔', 'row:축하나눔', 'end',
   ]);
 });
 
@@ -139,7 +140,7 @@ test('설교 자료는 설교 줄에 붙는다: 이름을 「말씀 선포」로
 
 test('곡 자리에는 곡만, 설교 자리에는 설교 자료만 나온다(잘못 이어진 자료는 띄우지 않는다)', () => {
   const crossed = buildShow(input({ rows: [{ key: '경배와 찬양#0', deckIds: ['s', 'a'] }], sermonDeckId: 'b' }));
-  expect(brief(crossed.slides).filter((x) => x.includes('/'))).toEqual(['첫 곡:1/2', '첫 곡:2/2', 'notice:1/2', 'notice:2/2']);
+  expect(brief(crossed.slides).filter((x) => x.includes('/') && !x.startsWith('creed'))).toEqual(['첫 곡:1/2', '첫 곡:2/2', 'notice:1/2', 'notice:2/2']);
   expect(crossed.sections.find((x) => x.label === '경배와 찬양')?.songs).toEqual(['첫 곡']);
 });
 
@@ -168,4 +169,54 @@ test('광고 본문은 줄 수에 맞춰 글자를 줄인다: 짧은 줄을 여�
   expect(noticeFit(Array.from({ length: 12 }, (_, i) => `${i + 1}. 짧은 줄`).join('\n'))).toBe('longer');
   expect(noticeFit(Array.from({ length: 18 }, (_, i) => `${i + 1}. 줄`).join('\n'))).toBe('longest');
   expect(noticeFit('가'.repeat(300))).toBe('longer');
+});
+
+// docs/intent/worship-cover-and-creed.md
+test('표지: 올해 주제와 말씀, 그날 설교 제목과 본문을 싣는다', () => {
+  const { slides } = buildShow(input({
+    motto: { title: ' 함께 지어져 가는 우리 ', subtitle: '', verse: ' 함께 지어져 가느니라 ', ref: '에베소서 2:22' },
+    sermon: { title: ' 지어낸 제목 ', scripture: '에베소서 2장 19-22절' },
+  }));
+  expect(slides[0]).toEqual({
+    kind: 'cover', date: '2027-01-03', motto: '함께 지어져 가는 우리', sub: '', verse: '함께 지어져 가느니라', ref: '에베소서 2:22',
+    sermon: { title: '지어낸 제목', scripture: '에베소서 2장 19-22절' },
+  });
+});
+
+test('표어에서 형광펜을 긋는 낱말은 가장 긴 낱말(같으면 앞의 것), 낱말이 하나면 긋지 않는다', () => {
+  expect(markedWord('함께 지어져 가는 우리')).toEqual({ before: '함께 ', word: '지어져', after: ' 가는 우리' });
+  expect(markedWord('동행하는 자')).toEqual({ before: '', word: '동행하는', after: ' 자' });
+  expect(markedWord('함께 가는')).toEqual({ before: '', word: '함께', after: ' 가는' });
+  expect(markedWord('동행')).toBeNull();
+  expect(markedWord('')).toBeNull();
+});
+
+test('사도신경: 제목이나 순서 이름이 「사도신경」인 줄 다음에 새번역 전문이 나온다(그 줄의 곡보다 먼저)', () => {
+  expect(isCreedRow({ type: '신앙고백', title: '사도 신경' })).toBe(true);
+  expect(isCreedRow({ type: '사도신경', title: '' })).toBe(true);
+  expect(isCreedRow({ type: '신앙고백', title: '' })).toBe(false);
+  expect(isCreedRow({ type: '신앙고백', title: '니케아 신경' })).toBe(false);
+
+  const { slides } = buildShow(input({ order: [{ type: '신앙고백', title: '사도신경', detail: '' }], rows: [{ key: '신앙고백#0', deckIds: ['b'] }] }));
+  expect(brief(slides)).toEqual(['cover', 'opening', 'row:신앙고백', 'creed:1/5', 'creed:2/5', 'creed:3/5', 'creed:4/5', 'creed:5/5', '둘째 곡:1/1', 'end']);
+  expect(slides[3]).toMatchObject({ kind: 'creed', title: '사도신경', n: 0, pages: 5 });
+
+  // 본문: 한 글자도 빠지지 않게 통째로 견준다
+  expect(APOSTLES_CREED.flat().join(' ')).toBe(
+    '나는 전능하신 아버지 하나님, 천지의 창조주를 믿습니다. '
+    + '나는 그의 유일하신 아들, 우리 주 예수 그리스도를 믿습니다. '
+    + '그는 성령으로 잉태되어 동정녀 마리아에게서 나시고, '
+    + '본디오 빌라도에게 고난을 받아 십자가에 못 박혀 죽으시고, '
+    + '장사된 지 사흘 만에 죽은 자 가운데서 다시 살아나셨으며, '
+    + '하늘에 오르시어 전능하신 아버지 하나님 우편에 앉아 계시다가, '
+    + '거기로부터 살아 있는 자와 죽은 자를 심판하러 오십니다. '
+    + '나는 성령을 믿으며, 거룩한 공교회와 성도의 교제와 '
+    + '죄를 용서받는 것과 몸의 부활과 영생을 믿습니다. 아멘.',
+  );
+  // 한 장에 넉 줄까지, 한 줄은 화면 폭 안에. 장은 쉼표나 마침표에서 넘긴다
+  for (const page of APOSTLES_CREED) {
+    expect(page.length).toBeLessThanOrEqual(4);
+    for (const line of page) expect(line.length).toBeLessThanOrEqual(25);
+    expect(page.at(-1)).toMatch(/[,.]$/);
+  }
 });

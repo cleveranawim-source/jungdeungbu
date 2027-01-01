@@ -4,7 +4,7 @@ import walk from '../assets/art/walk.webp';
 import wall from '../assets/art/wall.webp';
 import { BULLETIN_BRAND } from '../app/brand';
 import { formatBirthday, formatMonthDay } from '../lib/dates';
-import { noticeFit, type ShowSlide } from '../lib/show';
+import { markedWord, noticeFit, type ShowSlide } from '../lib/show';
 import type { DeckMade } from '../types';
 import { Icon } from '../ui/icons';
 import type { SlideImage } from './deckImages';
@@ -76,6 +76,54 @@ export function DeckFace({ image, missed, made, box, title, n, pages }: {
   );
 }
 
+/**
+ * 표지: 예배 전에 가장 오래 떠 있는 장. 올해 주제가 가장 크게 서고, 날짜와 그날 말씀은 왼쪽 아래 딱지에 든다
+ * (docs/intent/worship-cover-and-creed.md). 안내에 주제를 적지 않았으면 날짜가 크게 선다.
+ */
+function CoverFace({ slide }: { slide: Extract<ShowSlide, { kind: 'cover' }> }) {
+  const day = formatMonthDay(slide.date);
+  const { title, scripture } = slide.sermon;
+  const word = slide.motto || title || scripture;
+  const mark = markedWord(slide.motto);
+  const verseFit = slide.verse.length > 130 ? 'longer' : slide.verse.length > 70 ? 'long' : undefined;
+  const titleFit = slide.motto.length > 20 ? 'longer' : slide.motto.length > 13 || (slide.sub && slide.verse) ? 'long' : undefined;
+  return (
+    <div className={s.front}>
+      <img className={s.frontArt} src={wall} alt="" draggable={false} />
+      <p className={s.frontBrand}><i aria-hidden="true" />{BULLETIN_BRAND.label}</p>
+      <div className={s.frontText} data-tag={word ? true : undefined}>
+        {slide.motto ? (
+          <>
+            <p className={s.frontKicker}>{slide.date.slice(0, 4)} 우리의 주제</p>
+            <p className={s.frontTitle} data-fit={titleFit}>
+              {mark ? <>{mark.before}<mark>{mark.word}</mark>{mark.after}</> : slide.motto}
+            </p>
+            {slide.sub && <p className={s.frontSub}>{slide.sub}</p>}
+            {(slide.verse || slide.ref) && (
+              <p className={s.frontVerse} data-fit={verseFit}>{slide.verse}{slide.ref && <em>{slide.ref}</em>}</p>
+            )}
+          </>
+        ) : (
+          <p className={s.frontTitle}><span>{day}</span> 주일 예배</p>
+        )}
+      </div>
+      {word && (
+        <div className={s.tag}>
+          <b>{slide.motto ? <><span>{day}</span><span>주일 예배</span></> : <><span>오늘의</span><span>말씀</span></>}</b>
+          {(title || scripture) && (
+            <div>
+              {slide.motto
+                ? <small>오늘의 말씀{title && scripture ? ` · ${scripture}` : ''}</small>
+                : title && scripture && <small>{scripture}</small>}
+              <strong data-long={(title || scripture).length > 14 || undefined}>{title || scripture}</strong>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 const lines = (text: string) => text.split('\n').map((line) => line.trim()).filter(Boolean);
 
 /** 글로 된 장(표지·순서·소식·축하·마침)과 자료의 장을 가려 그린다 */
@@ -84,15 +132,12 @@ export function SlideFace({ slide, image, missed }: { slide: ShowSlide; image?: 
     case 'deck':
       return <DeckFace image={image ?? null} missed={missed} made={slide.made} box={slide.box} title={slide.title} n={slide.n} pages={slide.pages} />;
     case 'cover':
+      return <CoverFace slide={slide} />;
+    case 'creed':
       return (
-        <div className={s.cover}>
-          <img className={s.art} src={wall} alt="" draggable={false} />
-          <div className={s.coverText}>
-            <p className={s.brand}>{BULLETIN_BRAND.label}</p>
-            <p className={s.coverTitle}><span>{formatMonthDay(slide.date)}</span> 주일 예배</p>
-            {slide.motto && <p className={s.motto}><mark>{slide.motto}</mark></p>}
-            {slide.sub && <p className={s.mottoSub}>{slide.sub}</p>}
-          </div>
+        <div className={s.creed}>
+          <p className={s.kicker}>{slide.title} <span>{slide.n + 1} / {slide.pages}</span></p>
+          <div className={s.creedLines}>{slide.lines.map((line) => <p key={line}>{line}</p>)}</div>
         </div>
       );
     case 'opening':
@@ -172,6 +217,7 @@ export function slideLabel(slide: ShowSlide): string {
     case 'cover': return '표지';
     case 'opening': return '여는 말씀';
     case 'row': return `${slide.step}. ${slide.type}${slide.title ? ` ${slide.title}` : ''}`;
+    case 'creed': return `${slide.title} ${slide.n + 1}/${slide.pages}`;
     case 'deck': return `${slide.title} ${slide.n + 1}/${slide.pages}`;
     case 'notice': return `소식: ${slide.title}`;
     case 'celebrate': return '축하';

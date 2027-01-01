@@ -71,6 +71,9 @@
   --stage-bottom: #EEF5FF;
   --stage-outline: #FFFFFF;
   --stage-dim: #070B1C;
+  --stage-card: #FFFFFF;
+  --stage-on-accent: #FFFFFF;
+  --stage-shadow: #10214F24;
   /* 큰 단추 안쪽에 한 번 더 긋는 가는 테두리 */
   --action-inline: #FFF6DF55;
   --section-bg: var(--accent);
