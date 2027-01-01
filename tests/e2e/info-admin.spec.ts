@@ -441,7 +441,7 @@ test('옛 안내를 두 표로 편집해 종이 주보와 학생 안내에 같�
   await expect(save).toBeDisabled();
   await expect(people.getByRole('listitem')).toHaveCount(1);
   await expect(teams.getByRole('listitem').last()).toContainText('최나래');
-  const table = /섬기는 분들.*홍솔빛.*학생임원 및 팀장.*정구름.*최나래.*송가람/;
+  const table = /섬기는 분들.*홍솔빛.*학생임원 및 팀장.*정구름.*송가람.*최나래/;
   await expect(cover).toContainText(table);
   await page.getByRole('link', { name: '관리 메뉴' }).click();
   await page.getByRole('link', { name: /^주보 작성/ }).click();

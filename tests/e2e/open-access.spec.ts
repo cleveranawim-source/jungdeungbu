@@ -1,5 +1,5 @@
-// 누구나 들어와 읽는 사이트(docs/intent/open-access.md): 로그인 없이 주보 한 장을 읽고, 기도 제목은 누구나 보내고
-// 읽는 사람 한 명만 읽는다. 예전 개인 링크는 같은 화면으로 열리고 토큰은 주소에서 사라진다.
+// 누구나 들어와 읽는 사이트(docs/intent/open-access.md): 로그인 없이 주보 한 장을 읽고, 기도 제목은 Google 계정으로
+// 로그인해 보내고 읽는 사람 한 명만 읽는다. 예전 개인 링크는 같은 화면으로 열리고 토큰은 주소에서 사라진다.
 import { expect, test, type Page } from '@playwright/test';
 import { collection, doc, getDocs, serverTimestamp, setDoc, Timestamp } from 'firebase/firestore';
 import { formatMonthDay, nearestSunday, toDateId } from '../../src/lib/dates';
@@ -15,7 +15,30 @@ const TODAY = formatMonthDay(toDateId(new Date()));
 
 test.afterEach(closeVisitors);
 
+/** Auth 에뮬레이터의 사용자 목록에서 이메일이 있는 계정(익명 세션은 뺀다). */
+async function accounts(): Promise<{ localId: string; email: string }[]> {
+  const res = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/demo-jungdeungbu/accounts:query', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ returnUserInfo: true }),
+  });
+  expect(res.ok).toBe(true);
+  const body = await res.json() as { userInfo?: { localId: string; email?: string }[] };
+  return (body.userInfo ?? []).flatMap((u) => (u.email ? [{ localId: u.localId, email: u.email }] : []));
+}
+
+/** 기도 제목을 보내는 데만 쓰는 시험 계정. Auth 에뮬레이터는 시험 사이에 비워지지 않으므로 먼저 지워 둔다. */
+const SENDERS = ['visitor@example.com', 'gaon@example.com', 'narae@example.com'];
+
 test.beforeEach(async () => {
+  for (const account of (await accounts()).filter((a) => SENDERS.includes(a.email))) {
+    const res = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/demo-jungdeungbu/accounts:delete', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ localId: account.localId }),
+    });
+    expect(res.ok).toBe(true);
+  }
   await clear();
   await seed(async (db) => {
     await setDoc(doc(db, 'invites', PASTOR), { name: '한빛', title: '목사님', role: 'admin', classIds: [] });
@@ -40,9 +63,14 @@ test.beforeEach(async () => {
   });
 });
 
-async function send(page: Page, text: string, name = ''): Promise<void> {
+/**
+ * 기도 제목을 적어 보낸다. 에뮬레이터에서는 Google 로그인 창 대신 「에뮬레이터 계정」 칸의 주소로 로그인한다
+ * (비워 두면 visitor@example.com · 견본 방문자).
+ */
+async function send(page: Page, text: string, name = '', account = ''): Promise<void> {
   await page.getByRole('textbox', { name: '기도 제목' }).fill(text);
   if (name) await page.getByLabel('이름').fill(name);
+  if (account) await page.getByLabel('에뮬레이터 계정').fill(account);
   await page.getByRole('button', { name: '목사님께 보내기' }).click();
   await expect(page.getByRole('heading', { name: '함께 기도할게요' })).toBeVisible();
 }
@@ -123,7 +151,7 @@ test('예전 개인 링크는 같은 화면으로 열리고, 토큰은 주소와
   await expect(page.getByText(/연속 출석/)).toHaveCount(0);
 });
 
-test('누구나 기도 제목을 보내고, 보낸 글은 화면에 다시 나오지 않는다', async ({ browser }) => {
+test('Google 계정으로 로그인해 기도 제목을 보내고, 보낸 글과 로그인은 이 기기에 남지 않는다', async ({ browser }) => {
   // 어느 화면에서나 떠 있는 「기도 제목」 단추로 연다(`#/prayer` 주소로 와도 같은 쓰기 화면이 열린다)
   const { page } = await openVisitor(browser, '#/news');
   await page.getByRole('button', { name: '기도 제목' }).click();
@@ -131,6 +159,9 @@ test('누구나 기도 제목을 보내고, 보낸 글은 화면에 다시 나�
   await expect(sheet).toHaveAccessibleName('기도 제목');
   // 쓰기 전에 누가 읽는지 먼저 말한다
   await expect(sheet.getByText('목사님 한 분만 읽어요.')).toBeVisible();
+  // 보내기 전에: 로그인해야 하고, 계정의 이름과 이메일이 함께 간다는 것도 먼저 말한다
+  await expect(sheet.getByText(/Google 계정으로 로그인하고, 그 계정의 이메일 주소가 글과 함께 목사님께 전해져요/)).toBeVisible();
+  await expect(sheet.getByText('누르면 Google 로그인 창이 열리고, 고른 계정으로 보내요. 이 앱에는 로그인을 남기지 않아요.')).toBeVisible();
   // 예전의 「우리 반 / 선생님만」 고르기와 반 목록은 없다
   await expect(sheet.getByRole('radio')).toHaveCount(0);
   await expect(sheet.getByRole('listitem')).toHaveCount(0);
@@ -152,10 +183,16 @@ test('누구나 기도 제목을 보내고, 보낸 글은 화면에 다시 나�
   await expect(page.getByRole('textbox', { name: '기도 제목' })).toHaveValue('');
   await expect(page.getByLabel('이름')).toHaveValue('');
 
-  await send(page, '할머니가 빨리 나으시게', '가온');
+  await send(page, '할머니가 빨리 나으시게', '가온', 'gaon@example.com');
   await expect(page.getByText('할머니가 빨리 나으시게')).toHaveCount(0);
-  // 이 기기의 브라우저 저장소에도 남지 않는다(같은 기기를 쓰는 다음 사람이 꺼내 볼 수 없게)
-  const left = await page.evaluate(async (needle) => {
+  // 어느 계정으로 갔는지 보낸 뒤에 보여 주고, 함께 쓰는 기기라면 Google 에서도 로그아웃하라고 알린다
+  await expect(page.locator('[data-account]')).toHaveText('gaon@example.com');
+  await expect(sheet.getByText('함께 쓰는 기기라면 Google에서도 로그아웃해 주세요.')).toBeVisible();
+  // 보내려고 처음 생긴 계정 기록은 사용자 목록에 남기지 않는다
+  expect((await accounts()).map((a) => a.email)).not.toContain('gaon@example.com');
+  // 이 기기의 브라우저 저장소에도 글과 로그인한 계정이 남지 않는다(같은 기기를 쓰는 다음 사람이 꺼내 볼 수 없게)
+  const left = await page.evaluate(async (needles) => {
+    const found = (text: string) => needles.some((needle) => text.includes(needle));
     const hits: string[] = [];
     for (const info of await indexedDB.databases()) {
       if (!info.name) continue;
@@ -170,18 +207,21 @@ test('누구나 기도 제목을 보내고, 보낸 글은 화면에 다시 나�
           all.onsuccess = () => resolve(all.result);
           all.onerror = () => reject(all.error);
         });
-        if (JSON.stringify(rows).includes(needle)) hits.push(`${info.name}/${store}`);
+        if (found(JSON.stringify(rows))) hits.push(`${info.name}/${store}`);
       }
       db.close();
     }
-    const local = Object.keys(localStorage).filter((k) => (localStorage.getItem(k) ?? '').includes(needle));
-    return [...hits, ...local];
-  }, '할머니가 빨리 나으시게');
+    const local = Object.keys(localStorage).filter((k) => found(localStorage.getItem(k) ?? ''));
+    const session = Object.keys(sessionStorage).filter((k) => found(sessionStorage.getItem(k) ?? ''));
+    return [...hits, ...local, ...session];
+  }, ['할머니가 빨리 나으시게', 'gaon@example.com']);
   expect(left).toEqual([]);
   await expect(page.getByText('이 화면에 다시 나오지 않아요', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: '하나 더 보내기' }).click();
   await expect(page.getByRole('textbox', { name: '기도 제목' })).toHaveValue('');
   await page.getByLabel('이름').fill('');
+  // 계정 칸도 비어 있다: 앞사람의 계정이 이어지지 않는다. 이름을 비우면 계정에 적힌 이름으로 간다
+  await expect(page.getByLabel('에뮬레이터 계정')).toHaveValue('');
   await send(page, '이름 없이 보내는 글');
   // 닫으면 읽던 화면(소식)으로 돌아오고, 다시 열면 처음부터다
   await sheet.getByRole('button', { name: '닫기' }).click();
@@ -192,11 +232,93 @@ test('누구나 기도 제목을 보내고, 보낸 글은 화면에 다시 나�
   await page.reload();
   await expect(page.getByText(/할머니가|이름 없이 보내는/)).toHaveCount(0);
 
-  // 저장된 문서에는 이름·글·시각만 있다
+  // 저장된 문서에는 이름·이메일·글·시각만 있다(계정 ID 같은 다른 값은 없다)
   await seed(async (db) => {
     const snap = await getDocs(collection(db, 'prayerInbox'));
-    expect(snap.docs.map((d) => Object.keys(d.data()).sort().join())).toEqual(['createdAt,name,text', 'createdAt,name,text']);
-    expect(snap.docs.map((d) => d.data().name).sort()).toEqual(['', '가온']);
+    expect(snap.docs.map((d) => Object.keys(d.data()).sort().join())).toEqual(['createdAt,email,name,text', 'createdAt,email,name,text']);
+    expect(snap.docs.map((d) => `${d.data().name} ${d.data().email}`).sort()).toEqual(['가온 gaon@example.com', '견본 방문자 visitor@example.com']);
+  });
+  // 기도 제목을 보내려고 한 로그인은 앱의 로그인이 아니다: 관리자 화면은 여전히 로그인 전이다
+  await page.goto('#/t');
+  await expect(page.getByRole('button', { name: '에뮬레이터 로그인' })).toBeVisible();
+});
+
+test('카카오톡 안 브라우저에서는 적는 칸 대신 바깥 브라우저로 여는 길을 알려 준다', async ({ browser }) => {
+  const context = await browser.newContext({
+    baseURL: test.info().project.use.baseURL,
+    viewport: { width: 390, height: 844 },
+    userAgent: 'Mozilla/5.0 (Linux; Android 14; SM-S921N; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/130.0.0.0 Mobile Safari/537.36 KAKAOTALK/11.2.0 (INAPP)',
+  });
+  try {
+    const page = await context.newPage();
+    await page.goto('#/news');
+    await page.getByRole('button', { name: '기도 제목' }).click();
+    const sheet = page.getByRole('dialog', { name: '기도 제목' });
+    await expect(sheet.getByRole('note')).toContainText('카카오톡 안에서는 Google 로그인이 안 돼서 보낼 수 없어요');
+    // 적고 나서야 못 보낸다는 것을 알게 하지 않는다: 글 칸과 보내기 단추가 없다
+    await expect(sheet.getByRole('textbox', { name: '기도 제목', exact: true })).toHaveCount(0);
+    await expect(sheet.getByRole('button', { name: '목사님께 보내기' })).toHaveCount(0);
+    // 바깥 브라우저에서는 기도 제목 창이 바로 열리는 주소
+    await expect(sheet.getByLabel('기도 제목 쓰는 주소')).toHaveValue(/#\/prayer$/);
+    await expect(sheet.getByRole('link', { name: 'Chrome으로 열기' })).toHaveAttribute('href', /^kakaotalk:\/\/web\/openExternal\?url=.*%23%2Fprayer$/);
+    await expect(sheet.getByRole('button', { name: '주소 복사' })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await sheet.getByRole('button', { name: '닫기' }).click();
+    await expect(sheet).toBeHidden();
+  } finally {
+    await context.close();
+  }
+});
+
+test('보내지 못한 뒤에는 로그인도 거둔다: 다음에 누르면 새로 고른 계정으로 간다', async ({ browser }) => {
+  test.setTimeout(60_000);
+  const { page } = await openVisitor(browser, '#/prayer');
+  // 로그인은 되지만 글은 닿지 못하게: 기도함으로 가는 길만 끊는다
+  await page.route('**/127.0.0.1:8080/**', (route) => route.abort());
+  await page.getByRole('textbox', { name: '기도 제목' }).fill('닿지 못한 글');
+  await page.getByLabel('에뮬레이터 계정').fill('gaon@example.com');
+  await page.getByRole('button', { name: '목사님께 보내기' }).click();
+  await expect(page.getByRole('dialog').getByRole('alert').filter({ hasText: '아직 보내지 못했어요' })).toBeVisible({ timeout: 25_000 });
+  await expect(page.getByRole('textbox', { name: '기도 제목' })).toHaveValue('닿지 못한 글');
+  // 보내지 못한 계정의 기록도 남기지 않는다
+  await expect.poll(async () => (await accounts()).map((a) => a.email)).not.toContain('gaon@example.com');
+
+  // 같은 창에서 다음 사람이 글을 바꿔 보낸다: 앞사람 계정이 아니라 새로 고른 계정으로 간다
+  await page.unroute('**/127.0.0.1:8080/**');
+  await send(page, '다음 사람이 보낸 글', '', 'narae@example.com');
+  await expect(page.locator('[data-account]')).toHaveText('narae@example.com');
+  await seed(async (db) => {
+    const snap = await getDocs(collection(db, 'prayerInbox'));
+    expect(snap.docs.map((d) => `${d.data().text} ${d.data().email}`)).toEqual(['다음 사람이 보낸 글 narae@example.com']);
+  });
+});
+
+test('로그인 창을 기다리는 동안 그만둘 수 있고, 뒤늦게 끝난 로그인으로는 보내지 않는다', async ({ browser }) => {
+  const { page } = await openVisitor(browser, '#/prayer');
+  // 로그인 창을 다른 탭에 두고 돌아온 것처럼: 로그인 응답을 붙잡아 둔다
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/127.0.0.1:9099/**', async (route) => { await held; await route.continue(); });
+  await page.getByRole('textbox', { name: '기도 제목' }).fill('기다리다 그만둔 글');
+  await page.getByLabel('에뮬레이터 계정').fill('gaon@example.com');
+  await page.getByRole('button', { name: '목사님께 보내기' }).click();
+  const sheet = page.getByRole('dialog', { name: '기도 제목' });
+  await expect(sheet.getByText('Google 로그인 창에서 계정을 골라 주세요.', { exact: false })).toBeVisible();
+  // 기다리는 동안에도 닫기는 눌린다(잠기지 않는다)
+  await expect(sheet.getByRole('button', { name: '닫기' })).toBeEnabled();
+  await sheet.getByRole('button', { name: '로그인 취소' }).click();
+  await expect(page.getByRole('button', { name: '목사님께 보내기' })).toBeEnabled();
+  await expect(page.getByRole('textbox', { name: '기도 제목' })).toHaveValue('기다리다 그만둔 글');
+  // 붙잡아 둔 로그인이 뒤늦게 끝나도 글은 가지 않고, 그 로그인과 계정 기록도 거둔다
+  release(); // 이 뒤의 요청은 붙잡지 않고 바로 지나간다
+  await expect.poll(async () => (await accounts()).map((a) => a.email), { timeout: 10_000 }).not.toContain('gaon@example.com');
+  await seed(async (db) => expect((await getDocs(collection(db, 'prayerInbox'))).size).toBe(0));
+  await expect(page.getByRole('heading', { name: '함께 기도할게요' })).toHaveCount(0);
+  // 다시 누르면 평소처럼 간다
+  await send(page, '다시 보낸 글', '', 'narae@example.com');
+  await seed(async (db) => {
+    const snap = await getDocs(collection(db, 'prayerInbox'));
+    expect(snap.docs.map((d) => `${d.data().text} ${d.data().email}`)).toEqual(['다시 보낸 글 narae@example.com']);
   });
 });
 
@@ -277,11 +399,30 @@ test('읽는 사람을 한 번 정하면 그 계정만 기도 제목을 읽고 �
   const item = row(page, '시험을 차분하게 볼 수 있게');
   await expect(item).toContainText('가온');
   await expect(item).toContainText(TODAY);
+  await expect(item.locator('[data-email]')).toHaveText('visitor@example.com');
   await visitor.getByRole('button', { name: '하나 더 보내기' }).click();
   await visitor.getByLabel('이름').fill('');
-  await send(visitor, '이름 없이 보내는 글');
+  await send(visitor, '이름 없이 보내는 글', '', 'narae@example.com');
+  // 전부터 있던 계정(관리자)이 자기 계정으로 보내면 그 계정은 지우지 않는다: 지우면 계정 ID 가 바뀌어 읽는 권한을 잃는다
+  const reader = (await accounts()).find((a) => a.email === PASTOR)?.localId;
+  expect(reader).toBeTruthy();
+  await visitor.getByRole('button', { name: '하나 더 보내기' }).click();
+  await send(visitor, '목사님이 직접 보낸 글', '', PASTOR);
+  const kept = await accounts();
+  expect(kept.find((a) => a.email === PASTOR)?.localId).toBe(reader);
+  // 보내기만 한 계정들은 사용자 목록에 남지 않는다(다른 시험이 만든 관리자 계정은 에뮬레이터에 남아 있을 수 있다)
+  const emails = kept.map((a) => a.email);
+  expect(emails).not.toContain('visitor@example.com');
+  expect(emails).not.toContain('narae@example.com');
+  // 로그인을 받기 전에 이름 없이 들어온 예전 글도 그대로 읽힌다
+  await seed((db) => setDoc(doc(db, 'prayerInbox', 'before'), { name: '', text: '예전에 이름 없이 온 글', createdAt: Timestamp.now() }));
   await page.reload();
-  await expect(row(page, '이름 없이 보내는 글').getByText('이름 없이', { exact: true })).toBeVisible();
+  // 이름을 비우고 보내면 계정에 적힌 이름과 이메일이 보인다
+  await expect(row(page, '이름 없이 보내는 글')).toContainText('견본 방문자');
+  await expect(row(page, '이름 없이 보내는 글').locator('[data-email]')).toHaveText('narae@example.com');
+  await expect(row(page, '목사님이 직접 보낸 글').locator('[data-email]')).toHaveText(PASTOR);
+  await expect(row(page, '예전에 이름 없이 온 글').getByText('이름 없이', { exact: true })).toBeVisible();
+  await expect(row(page, '예전에 이름 없이 온 글').locator('[data-email]')).toHaveCount(0);
 
   // 지우기: 확인 뒤 사라진다
   await row(page, '시험을 차분하게 볼 수 있게').getByRole('button', { name: /글 삭제$/ }).click();

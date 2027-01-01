@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from 'react';
-import { lineStarts, servantRoleWidth } from './layout';
+import { lineStarts, PEOPLE_WIDTH, servantRoleWidth, spreadColumns } from './layout';
 import s from './PrintBulletin.module.css';
 
 export const printedDate = (date: string) => date.replaceAll('-', '.');
@@ -68,16 +68,25 @@ function packNames(box: HTMLElement) {
   }
 }
 
+/** 앞표지의 두 표(섬기는 분들 · 학생임원 및 팀장)를 함께 잰다: 직책 칸과 세 칸의 자리가 위아래로 같게. */
 function alignServants(box: HTMLElement) {
-  const grid = box.querySelector<HTMLElement>('.' + s.servantsGrid);
-  if (!grid) return;
-  grid.classList.add(s.measuring);
-  const mmPerPx = 116.5 / width(grid);
+  const wrap = box.querySelector<HTMLElement>('.' + s.coverPeopleWrap);
+  const grid = wrap?.querySelector<HTMLElement>('.' + s.servantsGrid);
+  if (!wrap || !grid) return;
+  // 이름이 한 줄에 놓였을 때의 폭을 잰다(줄바꿈 표시는 packNames 가 뒤에 다시 붙인다)
+  for (const mark of wrap.querySelectorAll('.' + s.wrap)) mark.classList.remove(s.wrap);
+  wrap.classList.add(s.measuring);
+  const mmPerPx = PEOPLE_WIDTH / width(grid);
+  const widest = (selector: string) => Math.max(0, ...Array.from(wrap.querySelectorAll(selector)).map(width)) * mmPerPx;
   // 직책 칸은 한 줄을 다 쓰는 줄(리조이스 등)의 직책까지 함께 잰다: 모든 줄의 이름이 같은 자리에서 시작하게.
-  const labels = Array.from(grid.querySelectorAll('.' + s.srvCell + ' .' + s.pLbl + ', .' + s.wideLbl));
-  const role = servantRoleWidth(Math.max(0, ...labels.map(width)) * mmPerPx);
-  grid.classList.remove(s.measuring);
-  grid.style.setProperty('--print-role', role + 'mm');
+  const role = servantRoleWidth(widest('.' + s.srvCell + ' .' + s.pLbl + ', .' + s.wideLbl));
+  const count = Math.max(0, ...Array.from(wrap.querySelectorAll('.' + s.srvRow)).map((row) => row.children.length));
+  const names = Array.from({ length: count }, (_, j) => widest(`.${s.srvRow} > :nth-child(${j + 1}) > .${s.pVal}`));
+  wrap.classList.remove(s.measuring);
+  wrap.style.setProperty('--print-role', role + 'mm');
+  const columns = spreadColumns(names, role);
+  if (columns) wrap.style.setProperty('--print-cols', columns.map((mm) => mm.toFixed(2) + 'mm').join(' '));
+  else wrap.style.removeProperty('--print-cols');
 }
 
 export function fitPages(preview: HTMLElement) {

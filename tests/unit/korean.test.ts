@@ -26,5 +26,5 @@ test('호칭이 있으면 그 호칭', () => {
   expect(withTitle('박은혜', ' 부장 집사님 ')).toBe('박은혜 부장 집사님');
 });
 test('자주 쓰는 호칭 목록', () => {
-  expect(TITLE_PRESETS).toEqual(['목사님', '전도사님', '선생님', '부장님']);
+  expect(TITLE_PRESETS).toEqual(['목사님', '전도사님', '선생님', '부장님', '부감님']);
 });

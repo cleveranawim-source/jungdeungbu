@@ -9,7 +9,7 @@ export function vocative(name: string): string {
 /** 호칭이 없을 때 붙는 기본 호칭. */
 export const DEFAULT_TITLE = '선생님';
 /** 관리 화면에서 눌러 고르는 자주 쓰는 호칭. 그 밖의 호칭은 직접 적는다(10자 이하). */
-export const TITLE_PRESETS: readonly string[] = ['목사님', '전도사님', '선생님', '부장님'];
+export const TITLE_PRESETS: readonly string[] = ['목사님', '전도사님', '선생님', '부장님', '부감님'];
 /** 호칭 최대 길이(firestore.rules 의 validTitle 과 같다). */
 export const TITLE_MAX = 10;
 

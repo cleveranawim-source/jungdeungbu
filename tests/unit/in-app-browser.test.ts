@@ -8,6 +8,11 @@ const UA = {
   instagram: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 356.0.0.21.107 (iPhone15,2; iOS 18_1; ko_KR; ko; scale=3.00; 1179x2556)',
   facebook: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [FBAN/FBIOS;FBAV/489.0.0.40.109;FBBV/663412335;FBDV/iPhone15,2]',
   line: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Safari Line/14.18.0',
+  band: 'Mozilla/5.0 (Linux; Android 14; SM-S921N Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/130.0.6723.58 Mobile Safari/537.36 BAND/17.2.1 (Android OS 14;SM-S921N)',
+  bandIos: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 BAND/17.2.1 (iOS 18.1;iPhone15,2)',
+  daum: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 DaumApps/8.5.0',
+  otherWebView: 'Mozilla/5.0 (Linux; Android 14; SM-S921N Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/130.0.6723.58 Mobile Safari/537.36',
+  homeScreenIos: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148',
   safari: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
   chromeAndroid: 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36',
   samsung: 'Mozilla/5.0 (Linux; Android 14; SM-S921N) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/26.0 Chrome/122.0.0.0 Mobile Safari/537.36',
@@ -24,8 +29,12 @@ test('네이버·인스타그램·페이스북·라인 앱 안 브라우저는 o
   for (const ua of [UA.naver, UA.instagram, UA.facebook, UA.line]) expect(inAppBrowser(ua)).toBe('other');
 });
 
-test('보통 브라우저(사파리·크롬·삼성 인터넷·웨일·데스크톱)는 null', () => {
-  for (const ua of [UA.safari, UA.chromeAndroid, UA.samsung, UA.whale, UA.desktopChrome]) expect(inAppBrowser(ua)).toBeNull();
+test('밴드·다음 앱과, 이름 모를 안드로이드 앱이 띄운 웹뷰도 other', () => {
+  for (const ua of [UA.band, UA.bandIos, UA.daum, UA.otherWebView]) expect(inAppBrowser(ua)).toBe('other');
+});
+
+test('보통 브라우저(사파리·크롬·삼성 인터넷·웨일·데스크톱)와 아이폰 홈 화면에 추가한 앱은 null', () => {
+  for (const ua of [UA.safari, UA.chromeAndroid, UA.samsung, UA.whale, UA.desktopChrome, UA.homeScreenIos]) expect(inAppBrowser(ua)).toBeNull();
 });
 
 test('안드로이드 카카오톡만 바깥 브라우저 링크를 쓴다', () => {

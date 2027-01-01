@@ -248,14 +248,20 @@ service cloud.firestore {
     }
 
     // ---------- 기도 ----------
-    // 기도함: 누구나(로그인 없이) 쓰기만 한다. 읽고 지우는 것은 기도 읽는 사람 한 명뿐 — 관리자도 읽지 못한다.
-    // { name: 0~20자(비워도 됨), text: 1~500자, createdAt: serverTimestamp() }. 수정 없음.
+    // 기도함: Google 계정으로 로그인한 사람이면 누구나(초대받지 않아도) 쓰기만 한다(2027-01-01 P의 결정 —
+    // 누가 보냈는지 알 수 있게). 읽고 지우는 것은 기도 읽는 사람 한 명뿐 — 관리자도, 보낸 사람도 읽지 못한다.
+    // { name: 1~20자, email: 로그인한 계정의 이메일 그대로, text: 1~500자, createdAt: serverTimestamp() }. 수정 없음.
+    // 이메일은 규칙이 토큰과 맞춰 본다: 남의 주소를 적어 보낼 수 없다. 예전 글에는 email 이 없고 name 이 빈 것도 있다.
     match /prayerInbox/{id} {
       allow read, delete: if isPrayerReader();
-      allow create: if request.resource.data.keys().hasOnly(['name', 'text', 'createdAt'])
-        && request.resource.data.name is string && request.resource.data.name.size() <= 20
+      allow create: if hasVerifiedEmail()
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.resource.data.keys().hasOnly(['name', 'email', 'text', 'createdAt'])
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.name is string
+        && request.resource.data.name.trim().size() >= 1 && request.resource.data.name.size() <= 20
         && request.resource.data.text is string
-        && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 500
+        && request.resource.data.text.trim().size() >= 1 && request.resource.data.text.size() <= 500
         && request.resource.data.createdAt == request.time;
     }
 

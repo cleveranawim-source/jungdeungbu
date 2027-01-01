@@ -3,7 +3,7 @@ import cover from './cover.webp';
 import home from './home.webp';
 import { ArchMark } from './ArchMark';
 import { Lettering } from './Lettering';
-import { CHURCH, SELF_CHECK, servantsTables, WORSHIP_TIME } from './layout';
+import { CHURCH, SELF_CHECK, servantsTables, WORSHIP_TIME, type ServantRow } from './layout';
 import { Heading, Names, Panel, printedDate } from './Paper';
 import s from './PrintBulletin.module.css';
 
@@ -70,43 +70,44 @@ function Guide({ church, members }: { church: ChurchInfo; members: MemberInfo | 
   );
 }
 
+/** 직책과 이름의 표. 두 표(섬기는 분들 · 학생임원 및 팀장)가 같은 세 칸 틀을 쓴다. */
+function PeopleTable({ rows, className }: { rows: ServantRow[]; className?: string }) {
+  return (
+    <div className={[s.servantsGrid, className].filter(Boolean).join(' ')}>
+      {rows.map(({ wide, cells }, i) => wide ? (
+        <div className={s.srvWide} key={i}>
+          <span className={s.wideLbl}>{cells[0].role}</span>
+          <span className={s.wideVal}><Names items={cells[0].names} /></span>
+        </div>
+      ) : (
+        <div className={s.srvRow} key={i}>
+          {cells.map(({ role, names }, j) => (
+            <div key={j} className={s.srvCell}>
+              <span className={s.pLbl}>{role}</span>
+              <span className={s.pVal}>{names.length > 1 ? <Names items={names} /> : names[0]}</span>
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function People({ servants }: Pick<MemberInfo, 'servants'>) {
-  const { rows, columns } = servantsTables(servants);
-  if (!rows.length && !columns.length) return null;
+  const { rows, teams } = servantsTables(servants);
+  if (!rows.length && !teams.length) return null;
   return (
     <div className={s.coverPeopleWrap}>
       {!!rows.length && (
         <div className={s.peopleSec}>
           <Heading title="섬기는 분들" />
-          <div className={s.servantsGrid}>
-            {rows.map(({ wide, cells }, i) => wide ? (
-              <div className={s.srvWide} key={i}>
-                <span className={s.wideLbl}>{cells[0].role}</span>
-                <span className={s.wideVal}><Names items={cells[0].names} /></span>
-              </div>
-            ) : (
-              <div className={s.srvRow} key={i}>
-                {cells.map(({ role, names }, j) => (
-                  <div key={j} className={s.srvCell}>
-                    <span className={s.pLbl}>{role}</span><span className={s.pVal}>{names[0]}</span>
-                  </div>
-                ))}
-              </div>
-            ))}
-          </div>
+          <PeopleTable rows={rows} />
         </div>
       )}
-      {!!columns.length && (
+      {!!teams.length && (
         <div className={s.peopleSec}>
           <Heading title="학생임원 및 팀장" />
-          <div className={s.teamsGrid}>
-            {columns.map(({ role, names }, i) => (
-              <div className={s.pRow} key={i}>
-                <span className={s.pLbl}>{role}</span>
-                <span className={s.pVal}><Names items={names} /></span>
-              </div>
-            ))}
-          </div>
+          <PeopleTable rows={teams} className={s.teams} />
         </div>
       )}
     </div>

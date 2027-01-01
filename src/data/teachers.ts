@@ -3,6 +3,7 @@ import {
   signInWithCredential,
   signInWithPopup,
   type Auth,
+  type UserCredential,
 } from 'firebase/auth';
 import {
   collection,
@@ -24,14 +25,20 @@ import { isPermissionDenied } from './errors';
 /** invites 문서 ID = 소문자 이메일 (규칙의 myEmail()과 같다). */
 const inviteId = (email: string) => email.trim().toLowerCase();
 
-export async function signInWithGoogle(auth: Auth): Promise<void> {
-  await signInWithPopup(auth, new GoogleAuthProvider());
+/**
+ * Google 로그인 창을 연다. chooseAccount 를 주면 브라우저에 이미 로그인된 계정이 하나뿐이어도
+ * 어느 계정으로 할지 꼭 묻는다(가족·앞사람의 계정으로 모르고 넘어가지 않게).
+ */
+export async function signInWithGoogle(auth: Auth, opts: { chooseAccount?: boolean } = {}): Promise<UserCredential> {
+  const provider = new GoogleAuthProvider();
+  if (opts.chooseAccount) provider.setCustomParameters({ prompt: 'select_account' });
+  return signInWithPopup(auth, provider);
 }
 
 /** 에뮬레이터 전용: 팝업 없이 가짜 Google 계정으로 로그인한다. */
-export async function signInAsEmulatorUser(auth: Auth, email: string, name: string): Promise<void> {
+export async function signInAsEmulatorUser(auth: Auth, email: string, name: string): Promise<UserCredential> {
   if (!USING_EMULATOR) throw new Error('signInAsEmulatorUser는 에뮬레이터에서만 쓸 수 있습니다');
-  await signInWithCredential(
+  return signInWithCredential(
     auth,
     GoogleAuthProvider.credential(JSON.stringify({ sub: email, email, email_verified: true, name })),
   );

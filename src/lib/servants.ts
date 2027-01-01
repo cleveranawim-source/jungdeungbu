@@ -15,7 +15,7 @@ export function groupServants(rows: MemberInfo['servants']) {
   return groups;
 }
 
-// 이름 뒤에 붙여 적는 호칭·직분("신영아 집사", "고하람 목사님")
+// 이름 뒤에 붙여 적는 호칭·직분("도나비 집사", "고하람 목사님")
 const TITLE = /^(?:목사|전도사|강도사|장로|권사|집사|선생|간사|교사|부장|부감|총무|회계|서기)님?$/;
 // 사람 이름이 아닌 글(단체·모둠 이름)
 const NOT_A_PERSON = /(?:팀|임원|위원|대표|함께|교회|중등부)$/;

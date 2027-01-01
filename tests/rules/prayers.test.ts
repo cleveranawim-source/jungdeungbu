@@ -16,7 +16,7 @@ import {
   updateDoc,
 } from 'firebase/firestore'
 import { beforeEach, describe, expect, test } from 'vitest'
-import { ADMIN, asAnon, asStudent, asUser, OUTSIDER, seed, STUDENT_A_UID, TEACHER_A, type TestUser, useRulesEnv } from './setup'
+import { ADMIN, asAnon, asSignedIn, asStudent, asUser, OUTSIDER, seed, STUDENT_A_UID, TEACHER_A, type TestUser, useRulesEnv } from './setup'
 
 const env = useRulesEnv()
 
@@ -25,7 +25,10 @@ const READER: TestUser = { uid: 'reader1', email: 'reader@example.com' }
 const READER_DOC = 'roles/prayerReader'
 
 type Fields = Record<string, unknown>
-const inbox = (over: Fields = {}): Fields => ({ name: '', text: '시험 잘 보게 해주세요', createdAt: serverTimestamp(), ...over })
+/** 기도 제목을 보내는 사람: 초대받지 않은 Google 계정(학생·학부모) */
+const SENDER: TestUser = { uid: 'sender1', email: 'sender@example.com' }
+const sender = () => asSignedIn(env(), SENDER)
+const inbox = (over: Fields = {}): Fields => ({ name: '가온', email: SENDER.email, text: '시험 잘 보게 해주세요', createdAt: serverTimestamp(), ...over })
 const AT = Timestamp.fromDate(new Date('2026-11-08T01:00:00Z'))
 
 async function seedReader() {
@@ -45,48 +48,79 @@ beforeEach(async () => {
 
 const everyoneElse = () => [
   asAnon(env()),
+  sender(),
   asStudent(env(), STUDENT_A_UID),
   asUser(env(), OUTSIDER),
   asUser(env(), TEACHER_A),
   asUser(env(), ADMIN),
 ]
 
-describe('기도함 쓰기: 누구나', () => {
-  test('로그인 없이 보낸다(이름은 비워도 된다)', async () => {
-    const anon = asAnon(env())
-    await assertSucceeds(addDoc(collection(anon, 'prayerInbox'), inbox()))
-    await assertSucceeds(addDoc(collection(anon, 'prayerInbox'), inbox({ name: '가온' })))
+describe('기도함 쓰기: Google 계정으로 로그인한 사람', () => {
+  test('초대받지 않은 Google 계정도 보낸다(학생·학부모)', async () => {
+    await assertSucceeds(addDoc(collection(sender(), 'prayerInbox'), inbox()))
   })
 
-  test('로그인한 사람(관리자·권한 없는 계정·예전 익명 기기)도 보낸다', async () => {
-    for (const db of [asUser(env(), ADMIN), asUser(env(), TEACHER_A), asStudent(env(), STUDENT_A_UID)]) {
-      await assertSucceeds(addDoc(collection(db, 'prayerInbox'), inbox()))
+  test('관리자·예전 반 선생님도 자기 Google 계정으로 보낸다', async () => {
+    for (const u of [ADMIN, TEACHER_A]) {
+      await assertSucceeds(addDoc(collection(asSignedIn(env(), u), 'prayerInbox'), inbox({ email: u.email })))
     }
   })
 
-  test('빈 글·500자 넘는 글·20자 넘는 이름은 거절', async () => {
+  test('로그인 없이는 보내지 못한다', async () => {
     const col = collection(asAnon(env()), 'prayerInbox')
+    await assertFails(addDoc(col, inbox()))
+    await assertFails(addDoc(col, { name: '가온', text: '이메일 칸 없이', createdAt: serverTimestamp() }))
+    await assertFails(addDoc(col, { name: '', text: '예전 모양', createdAt: serverTimestamp() }))
+  })
+
+  test('익명 로그인·Google 이 아닌 로그인·이메일을 확인하지 않은 계정은 보내지 못한다', async () => {
+    await assertFails(addDoc(collection(asStudent(env(), STUDENT_A_UID), 'prayerInbox'), inbox()))
+    await assertFails(addDoc(collection(asStudent(env(), STUDENT_A_UID), 'prayerInbox'), { name: '가온', text: '글', createdAt: serverTimestamp() }))
+    for (const provider of ['password', 'custom', 'anonymous', 'facebook.com']) {
+      await assertFails(addDoc(collection(asSignedIn(env(), SENDER, provider), 'prayerInbox'), inbox()))
+    }
+    await assertFails(addDoc(collection(asSignedIn(env(), SENDER, 'google.com', false), 'prayerInbox'), inbox()))
+  })
+
+  test('이메일은 로그인한 계정의 것 그대로여야 한다: 남의 주소·빈 주소·빠진 칸은 거절', async () => {
+    const col = collection(sender(), 'prayerInbox')
+    await assertFails(addDoc(col, inbox({ email: ADMIN.email })))
+    await assertFails(addDoc(col, inbox({ email: '' })))
+    await assertFails(addDoc(col, inbox({ email: null })))
+    await assertFails(addDoc(col, inbox({ email: SENDER.email.toUpperCase() })))
+    await assertFails(addDoc(col, { name: '가온', text: '이메일 칸 없음', createdAt: serverTimestamp() }))
+  })
+
+  test('빈 글·500자 넘는 글·빈 이름·20자 넘는 이름은 거절', async () => {
+    const col = collection(sender(), 'prayerInbox')
     await assertFails(addDoc(col, inbox({ text: '' })))
     await assertSucceeds(addDoc(col, inbox({ text: '가'.repeat(500) })))
     await assertFails(addDoc(col, inbox({ text: '가'.repeat(501) })))
+    await assertFails(addDoc(col, inbox({ name: '' })))
+    // 띄어쓰기뿐인 글·이름도 빈 것으로 본다(화면을 거치지 않고 직접 쓰는 경우)
+    await assertFails(addDoc(col, inbox({ text: '   ' })))
+    await assertFails(addDoc(col, inbox({ text: '\n \t' })))
+    await assertFails(addDoc(col, inbox({ name: '  ' })))
+    await assertSucceeds(addDoc(col, inbox({ name: ' 가온 ', text: ' 앞뒤에 빈칸이 있는 글 ' })))
+    await assertSucceeds(addDoc(col, inbox({ name: '가' })))
     await assertSucceeds(addDoc(col, inbox({ name: '가'.repeat(20) })))
     await assertFails(addDoc(col, inbox({ name: '가'.repeat(21) })))
   })
 
   test('글자가 아닌 값·빠진 칸·여분 칸·클라이언트 시각은 거절', async () => {
-    const col = collection(asAnon(env()), 'prayerInbox')
+    const col = collection(sender(), 'prayerInbox')
     await assertFails(addDoc(col, inbox({ text: 1 })))
     await assertFails(addDoc(col, inbox({ name: null })))
-    await assertFails(addDoc(col, { text: '이름 칸 없음', createdAt: serverTimestamp() }))
-    await assertFails(addDoc(col, { name: '', text: '시각 없음' }))
+    await assertFails(addDoc(col, { email: SENDER.email, text: '이름 칸 없음', createdAt: serverTimestamp() }))
+    await assertFails(addDoc(col, { name: '가온', email: SENDER.email, text: '시각 없음' }))
     await assertFails(addDoc(col, inbox({ classId: 'classA' })))
-    await assertFails(addDoc(col, inbox({ authorUid: 'x' })))
+    await assertFails(addDoc(col, inbox({ authorUid: SENDER.uid })))
     await assertFails(addDoc(col, inbox({ createdAt: Timestamp.fromDate(new Date('2020-01-01T00:00:00Z')) })))
   })
 
   test('있는 글 위에 다시 쓰기·고치기는 누구도 못 한다(읽는 사람도)', async () => {
     await seedReader()
-    for (const db of [asAnon(env()), asUser(env(), ADMIN), asUser(env(), READER)]) {
+    for (const db of [sender(), asAnon(env()), asUser(env(), ADMIN), asUser(env(), READER)]) {
       await assertFails(setDoc(doc(db, 'prayerInbox/i1'), inbox()))
       await assertFails(updateDoc(doc(db, 'prayerInbox/i1'), { text: '고침' }))
     }
@@ -152,10 +186,11 @@ describe('기도 읽기·지우기: 읽는 사람 한 명만', () => {
 
   test('방금 보낸 사람도 자기 글을 다시 읽지 못한다', async () => {
     await seedReader()
-    const anon = asAnon(env())
-    const ref = await assertSucceeds(addDoc(collection(anon, 'prayerInbox'), inbox()))
-    await assertFails(getDoc(doc(anon, `prayerInbox/${ref.id}`)))
-    await assertFails(deleteDoc(doc(anon, `prayerInbox/${ref.id}`)))
+    const me = sender()
+    const ref = await assertSucceeds(addDoc(collection(me, 'prayerInbox'), inbox()))
+    await assertFails(getDoc(doc(me, `prayerInbox/${ref.id}`)))
+    await assertFails(getDocs(collection(me, 'prayerInbox')))
+    await assertFails(deleteDoc(doc(me, `prayerInbox/${ref.id}`)))
   })
 
   test('지우기도 읽는 사람만', async () => {

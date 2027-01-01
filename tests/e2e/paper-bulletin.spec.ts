@@ -164,7 +164,7 @@ test('누구나 보는 화면: 종이 주보의 내용을 네 탭에 나눠 싣�
 
   const roster = await storyPage(page, 'roster');
   await expect(roster.getByRole('heading', { name: '반별 명단' })).toBeVisible();
-  await expect(roster).toContainText('진한 이름: 지난주 온 친구');
+  await expect(roster).toContainText('진한 이름: 지난 주 출석');
   await expect(roster.getByRole('group', { name: '반' }).getByRole('button')).toHaveText(['1학년 1반']);
   await expect(roster).toContainText('강다은 · 허예준');
   const students = roster.getByRole('list', { name: '1학년 1반 학생' }).getByRole('listitem');

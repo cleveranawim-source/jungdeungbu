@@ -1,7 +1,14 @@
 // 앱 전용 Firebase 초기화. data/* 함수는 이 파일을 import 하지 않고 db·auth 를 인자로 받는다
 // (tests/ 에서 import 하면 실제 프로젝트나 에뮬레이터에 붙으므로 금지).
 import { initializeApp, type FirebaseApp } from 'firebase/app';
-import { connectAuthEmulator, getAuth } from 'firebase/auth';
+import {
+  browserPopupRedirectResolver,
+  connectAuthEmulator,
+  getAuth,
+  initializeAuth,
+  inMemoryPersistence,
+  type Auth,
+} from 'firebase/auth';
 import {
   clearIndexedDbPersistence,
   connectFirestoreEmulator,
@@ -46,17 +53,38 @@ if (USING_EMULATOR) {
 
 let postboxApp: FirebaseApp | undefined;
 let postbox: Firestore | undefined;
+let postboxLogin: Auth | undefined;
+
+/**
+ * 기도 제목을 보낼 때만 쓰는 로그인. 앱의 로그인(auth)과 따로이고 메모리에만 둔다:
+ * - 학생이 Google 계정으로 로그인해도 관리자 화면 쪽 로그인 상태는 바뀌지 않는다.
+ * - 화면을 닫거나 새로 불러오면 사라진다. 같은 기기를 쓰는 다음 사람에게 앞사람의 계정이 이 앱에는 남지 않는다
+ *   (부르는 쪽은 보낸 뒤와 창을 닫을 때 바로 로그아웃도 한다). 브라우저의 Google 로그인 자체는 앱이 거둘 수 없다.
+ * 로그인 창은 누른 그 자리에서 열려야 브라우저가 막지 않으므로, 기도 제목 창을 열 때 미리 만들어 둔다.
+ */
+export function postboxAuth(): Auth {
+  if (!postboxLogin) {
+    postboxApp ??= initializeApp(app.options, 'postbox');
+    postboxLogin = initializeAuth(postboxApp, {
+      persistence: inMemoryPersistence,
+      popupRedirectResolver: browserPopupRedirectResolver,
+    });
+    if (USING_EMULATOR) connectAuthEmulator(postboxLogin, 'http://127.0.0.1:9099', { disableWarnings: true });
+  }
+  return postboxLogin;
+}
 
 /**
  * 기도 제목 보내기 전용 통로. 보낸 글이 이 기기에 남지 않게, 디스크 캐시(IndexedDB) 없이 메모리만 쓰는
  * 따로 연 Firestore 다. 기본 db 로 보내면 SDK 가 방금 쓴 문서(이름·글)를 오프라인 캐시에 넣어 두어서,
- * 같은 기기를 쓰는 다음 사람이 꺼내 볼 수 있다. 로그인 정보도 따라오지 않는다(누가 보냈는지 계정으로 남지 않음).
+ * 같은 기기를 쓰는 다음 사람이 꺼내 볼 수 있다. 로그인은 postboxAuth 의 것을 쓴다(앱의 로그인과 따로).
  * 기도 탭을 연 사람만 쓰므로 처음 보낼 때 만든다.
  * **디스크에 대기열이 없으므로 화면을 닫으면 아직 닿지 않은 글은 사라진다** — 그래서 부르는 쪽(기도 탭)은
  * 오프라인이면 보내지 않고, 오래 걸리면 discardPostbox 로 버린 뒤 다시 누르게 한다.
  */
 export function postboxDb(): Firestore {
   if (!postbox) {
+    postboxAuth(); // 같은 통로의 로그인을 먼저 만들어 둔다(보내는 글에 그 계정이 따라간다)
     postboxApp ??= initializeApp(app.options, 'postbox');
     postbox = initializeFirestore(postboxApp, { localCache: memoryLocalCache() });
     if (USING_EMULATOR) connectFirestoreEmulator(postbox, '127.0.0.1', 8080);

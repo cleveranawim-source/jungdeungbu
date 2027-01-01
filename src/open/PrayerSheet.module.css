@@ -43,6 +43,14 @@
 /* 보내지 못했을 때: 단추 바로 위에 적는다 */
 .failed { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 14px; padding: 12px 14px; border-radius: var(--radius-md); background: var(--danger-soft); color: var(--danger); font-size: 16px; font-weight: var(--weight-bold); }
 .failed svg { flex: none; margin-top: 2px; }
+/* 단추 아래 한 줄: 누르면 무슨 일이 일어나는지 */
+.next { margin-top: 10px; color: var(--muted); font-size: var(--text-sm); text-align: center; }
+.next:empty { display: none; }
+.cancel { padding: 0; border: 0; background: none; color: var(--accent-text); font: inherit; font-weight: var(--weight-bold); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+/* 앱 안 브라우저: 적는 칸 대신 바깥으로 여는 길 */
+.outside { display: grid; gap: 14px; }
+.outside .failed { margin: 0; }
+.outside .next { margin-top: 0; }
 .sent:focus { outline: none; }
 
 .sent { padding-block: 48px calc(28px + var(--safe-bottom)); text-align: center; }
@@ -58,5 +66,7 @@
   transform: rotate(-8deg);
 }
 .sent p { margin-top: 8px; color: var(--muted); }
+.account { color: var(--ink); overflow-wrap: anywhere; }
+.sent .shared { font-size: var(--text-sm); }
 .after { display: flex; gap: 10px; justify-content: center; margin-top: 24px; }
 .after > * { flex: 1; max-width: 190px; }

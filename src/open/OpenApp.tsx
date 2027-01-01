@@ -1,4 +1,4 @@
-// 누구나 보는 화면: 로그인 없이 이번 주 주보를 읽고, 기도 제목을 보낸다.
+// 누구나 보는 화면: 로그인 없이 이번 주 주보를 읽는다. 기도 제목은 보낼 때만 Google 계정으로 로그인한다(PrayerSheet).
 // 구성은 종이 주보의 ‘면’이 아니라 내용 종류다 — 아래 탭 넷: 이번 주 · 소식 · 우리 반 · 안내.
 import { useState, type ReactNode } from 'react';
 import { BULLETIN_BRAND } from '../app/brand';
