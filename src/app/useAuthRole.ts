@@ -74,8 +74,8 @@ export function useAuthRole(): AuthRole {
     return () => { seq++; unsub(); };
   }, []);
 
-  const signIn = useCallback(() => signInWithGoogle(auth), []);
-  const signInEmu = useCallback((email: string, name: string) => signInAsEmulatorUser(auth, email, name), []);
+  const signIn = useCallback(async () => { await signInWithGoogle(auth); }, []);
+  const signInEmu = useCallback(async (email: string, name: string) => { await signInAsEmulatorUser(auth, email, name); }, []);
   // 로그아웃 → (대기 중인 쓰기 확인) → 이 기기의 Firestore 캐시 지우기 → 교사 로그인 화면으로 새로 불러오기(지운 db 는 다시 쓸 수 없다).
   // 해시만 바꾸면 새로 불러오지 않으므로 주소를 바꾼 뒤 reload 한다.
   const signOut = useCallback(async (force = false): Promise<'unsynced' | void> => {

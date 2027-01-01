@@ -160,6 +160,8 @@ test('짧은 반 이름은 한 줄에, 섬기는 분들은 직책과 이름이 �
   await seed(async (db) => {
     const batch = writeBatch(db);
     batch.update(doc(db, 'classes/' + classId(8)), { name: '3학년' });
+    // 명단이 두 줄로 넘어가는 반 하나(줄 맞춤 확인용)
+    for (let i = 70; i < 78; i++) batch.set(doc(db, 'students/' + token(i)), { name: pupil(i % 70), classId: classId(8), active: true, streak: 0, lastPresent: null, birthday: null });
     const one = (role: string, i: number, title: string) => ({ role, names: pupil(i) + ' ' + title, group: 'people' });
     batch.set(doc(db, 'memberInfo/main'), {
       servants: [
@@ -167,7 +169,9 @@ test('짧은 반 이름은 한 줄에, 섬기는 분들은 직책과 이름이 �
         one('총무', 3, '선생님'), one('회계', 4, '선생님'), one('서기', 5, '선생님'),
         one('부회계', 6, '선생님'), one('부서기', 7, '선생님'),
         { role: '리조이스', names: [10, 11, 12, 13, 14].map((i) => pupil(i) + ' 선생님').join(', '), group: 'people' },
-        { role: '회장', names: pupil(20), group: 'teams' }, { role: '예배팀장', names: pupil(21) + ' · ' + pupil(22), group: 'teams' },
+        { role: '회장', names: pupil(20), group: 'teams' }, { role: '부회장', names: pupil(21), group: 'teams' },
+        { role: '예배팀장', names: pupil(22) + ' · ' + pupil(23), group: 'teams' }, { role: '찬양팀장', names: pupil(24), group: 'teams' },
+        { role: '봉사팀장', names: pupil(25) + ' · ' + pupil(26), group: 'teams' },
       ],
       contacts: [{ label: '담당', phone }],
     });
@@ -187,6 +191,28 @@ test('짧은 반 이름은 한 줄에, 섬기는 분들은 직책과 이름이 �
   });
   expect(lines).toBe(1);
 
+  // 2027-01-01 P가 짚은 곳: 반 이름 · 담임 · 학생 첫 줄이 한 줄에 놓인다(글자 크기가 달라도, 명단이 두 줄이어도 밑선이 같다)
+  const rows = await dialog.getByRole('table', { name: '반별명단' }).locator('tbody tr').evaluateAll((trs) =>
+    trs.slice(0, -1).map((row) => ({
+      height: row.getBoundingClientRect().height,
+      baselines: [...row.children].map((cell) => {
+        const probe = document.createElement('span'); // 높이 없는 글자 상자: 아래 끝이 그 줄의 밑선
+        probe.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+        // 이름 묶음은 그 자체가 한 덩어리(block)라, 밖에 두면 빈 줄이 하나 더 생긴다: 묶음의 첫 줄 안에 둔다
+        (cell.firstElementChild ?? cell).prepend(probe);
+        const y = probe.getBoundingClientRect().bottom;
+        probe.remove();
+        return y;
+      }),
+    })));
+  expect(rows.length).toBe(9);
+  const oneLine = rows[0].height;
+  expect(rows[8].height).toBeGreaterThan(oneLine * 1.5); // 마지막 반은 두 줄
+  for (const { baselines: [klass, teacher, names] } of rows) {
+    expect(Math.abs(klass - names)).toBeLessThan(oneLine * 0.04);
+    expect(Math.abs(teacher - names)).toBeLessThan(oneLine * 0.04);
+  }
+
   const cover = dialog.getByRole('region', { name: /^바깥 장/ });
   // 「담당」은 연락처 칸에도 있으니 「섬기는 분들」 구역 안에서만 찾는다
   const people = cover.getByRole('heading', { name: '섬기는 분들' }).locator('xpath=../..');
@@ -203,6 +229,28 @@ test('짧은 반 이름은 한 줄에, 섬기는 분들은 직책과 이름이 �
   expect(Math.abs(mid1.x - mid2.x)).toBeLessThan(0.6);
   expect(Math.abs(mid1.x - mid3.x)).toBeLessThan(0.6);
   expect(Math.abs(right1.x - right2.x)).toBeLessThan(0.6);
+  // 2027-01-01 P가 짚은 여백: 아래 표(학생임원 및 팀장)도 위 표와 같은 세 칸 틀이다 — 직책도 이름도 위아래로 같은 자리
+  const teams = cover.getByRole('heading', { name: '학생임원 및 팀장' }).locator('xpath=../..');
+  const team = async (text: string) => (await teams.getByText(text, { exact: true }).boundingBox())!;
+  const [lead, vice, worship, praise, service] = await Promise.all(['회장', '부회장', '예배팀장', '찬양팀장', '봉사팀장'].map(team));
+  expect(Math.abs(lead.x - roles[0].x)).toBeLessThan(0.6);
+  expect(Math.abs(praise.x - roles[0].x)).toBeLessThan(0.6);
+  expect(Math.abs(vice.x - mid1.x)).toBeLessThan(0.6);
+  expect(Math.abs(service.x - mid1.x)).toBeLessThan(0.6);
+  expect(Math.abs(worship.x - right1.x)).toBeLessThan(0.6);
+  expect(Math.abs((await team(pupil(20))).x - names[0].x)).toBeLessThan(0.6);
+  // 직책과 이름 사이는 위 표와 같다(아래 표만 넓게 벌어지지 않는다)
+  expect(Math.abs(((await team(pupil(20))).x - lead.x) - (names[0].x - roles[0].x))).toBeLessThan(0.6);
+  // 양옆 여백: 첫 칸은 줄의 왼쪽 끝에서 시작하고, 마지막 칸의 가장 긴 이름은 줄의 오른쪽 끝에서 끝난다
+  const line = (await people.getByText('담당', { exact: true }).locator('xpath=../..').boundingBox())!;
+  expect(Math.abs(roles[0].x - line.x)).toBeLessThan(0.6);
+  const ends = await Promise.all([
+    box(pupil(2) + ' 집사'), box(pupil(5) + ' 선생님'),
+    teams.getByText(pupil(22), { exact: true }).locator('xpath=..').boundingBox().then((b) => b!),
+  ]);
+  const edge = Math.max(...ends.map((b) => b.x + b.width));
+  expect(line.x + line.width - edge).toBeGreaterThanOrEqual(-0.6);
+  expect(line.x + line.width - edge).toBeLessThan(line.width * 0.02);
   // 「섬기는 분들」의 마지막 줄과 「학생임원 및 팀장」 제목 사이: 글자 한 줄 높이보다 넓게
   const last = roles[3];
   const next = (await cover.getByRole('heading', { name: '학생임원 및 팀장' }).boundingBox())!;

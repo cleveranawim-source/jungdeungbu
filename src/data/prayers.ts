@@ -19,13 +19,14 @@ export const PRAYER_NAME_MAX = 20;
 export const PRAYER_TEXT_MAX = 500;
 
 /**
- * 누구나(로그인 없이). 기도함에 한 건 넣는다. 보낸 사람도 다시 읽지 못한다(읽기는 기도 읽는 사람만).
- * 앱에서는 기기에 캐시를 남기지 않는 통로(lib/firebase 의 postboxDb)로 부른다.
- * 이름은 비워도 된다.
+ * Google 계정으로 로그인한 사람이면 누구나. 기도함에 한 건 넣는다. 보낸 사람도 다시 읽지 못한다(읽기는 기도 읽는 사람만).
+ * 앱에서는 기기에 캐시도 로그인도 남기지 않는 통로(lib/firebase 의 postboxDb·postboxAuth)로 부른다.
+ * email 은 로그인한 계정의 이메일 그대로여야 하고(규칙이 토큰과 맞춰 본다), 이름은 한 글자 이상이어야 한다.
  */
-export async function sendPrayer(db: Firestore, p: { name: string; text: string }): Promise<void> {
+export async function sendPrayer(db: Firestore, p: { name: string; email: string; text: string }): Promise<void> {
   await addDoc(collection(db, 'prayerInbox'), {
     name: p.name.trim().slice(0, PRAYER_NAME_MAX),
+    email: p.email,
     text: p.text.trim().slice(0, PRAYER_TEXT_MAX),
     createdAt: serverTimestamp(),
   });

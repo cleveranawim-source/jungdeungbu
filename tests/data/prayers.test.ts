@@ -13,13 +13,16 @@ import {
   PRAYER_TEXT_MAX,
   sendPrayer,
 } from '../../src/data/prayers'
-import { ADMIN, asAnon, asUser, seed, TEACHER_A, useRulesEnv, type TestUser } from '../rules/setup'
+import { ADMIN, asAnon, asSignedIn, asUser, seed, TEACHER_A, useRulesEnv, type TestUser } from '../rules/setup'
 
 const env = useRulesEnv()
 
 /** 기도 읽는 사람이 될 두 번째 관리자 */
 const READER: TestUser = { uid: 'reader1', email: 'reader@example.com' }
 const reader = () => asUser(env(), READER)
+/** 기도 제목을 보내는 사람: 초대받지 않은 Google 계정 */
+const SENDER: TestUser = { uid: 'sender1', email: 'sender@example.com' }
+const sender = () => asSignedIn(env(), SENDER)
 const denied = { code: 'permission-denied' }
 
 async function seedReaderAccount() {
@@ -38,43 +41,49 @@ test('읽는 사람 정하기: 처음 한 번만, 그 뒤에는 다른 관리자
   expect(await getPrayerReader(reader())).toEqual({ uid: READER.uid, name: '읽는 사람' })
 })
 
-test('sendPrayer: 로그인 없이 보내고, 읽는 사람만 최신순으로 읽는다', async () => {
+test('sendPrayer: Google 계정으로 보내고, 읽는 사람만 최신순으로 읽는다(이메일이 함께 간다)', async () => {
   await seedReaderAccount()
   await claimPrayerReader(reader(), READER.uid, '읽는 사람')
-  const anon = asAnon(env())
-  await sendPrayer(anon, { name: ' 가온 ', text: '  시험 잘 보게  ' })
-  await sendPrayer(anon, { name: '', text: '이름 없이 보낸 글' })
+  const me = sender()
+  await sendPrayer(me, { name: ' 가온 ', email: SENDER.email, text: '  시험 잘 보게  ' })
+  await sendPrayer(me, { name: '나래', email: SENDER.email, text: '두 번째 글' })
   const list = await listInboxPrayers(reader())
-  expect(list.map((p) => [p.name, p.text])).toEqual(
-    expect.arrayContaining([['가온', '시험 잘 보게'], ['', '이름 없이 보낸 글']]),
+  expect(list.map((p) => [p.name, p.email, p.text])).toEqual(
+    expect.arrayContaining([['가온', SENDER.email, '시험 잘 보게'], ['나래', SENDER.email, '두 번째 글']]),
   )
   expect(list).toHaveLength(2)
-  expect(Object.keys(list[0]).sort()).toEqual(['createdAt', 'id', 'name', 'text'])
+  expect(Object.keys(list[0]).sort()).toEqual(['createdAt', 'email', 'id', 'name', 'text'])
   expect(list[0].createdAt).toBeInstanceOf(Timestamp)
   expect(list[0].createdAt.toMillis()).toBeGreaterThanOrEqual(list[1].createdAt.toMillis())
   // 보낸 사람·다른 관리자·권한 없는 계정은 못 읽는다
-  for (const db of [anon, asUser(env(), ADMIN), asUser(env(), TEACHER_A)]) {
+  for (const db of [me, asAnon(env()), asUser(env(), ADMIN), asUser(env(), TEACHER_A)]) {
     await expect(listInboxPrayers(db)).rejects.toMatchObject(denied)
   }
+})
+
+test('sendPrayer: 로그인 없이, 남의 이메일로, 이름 없이는 규칙이 거절한다', async () => {
+  await expect(sendPrayer(asAnon(env()), { name: '가온', email: SENDER.email, text: '로그인 없이' })).rejects.toMatchObject(denied)
+  await expect(sendPrayer(sender(), { name: '가온', email: ADMIN.email, text: '남의 주소로' })).rejects.toMatchObject(denied)
+  await expect(sendPrayer(sender(), { name: '  ', email: SENDER.email, text: '이름 없이' })).rejects.toMatchObject(denied)
 })
 
 test('sendPrayer: 길이를 넘는 이름·글은 잘라 보낸다(규칙에 막혀 사라지지 않게)', async () => {
   await seedReaderAccount()
   await claimPrayerReader(reader(), READER.uid, '읽는 사람')
-  await sendPrayer(asAnon(env()), { name: '가'.repeat(PRAYER_NAME_MAX + 5), text: '나'.repeat(PRAYER_TEXT_MAX + 5) })
+  await sendPrayer(sender(), { name: '가'.repeat(PRAYER_NAME_MAX + 5), email: SENDER.email, text: '나'.repeat(PRAYER_TEXT_MAX + 5) })
   const [p] = await listInboxPrayers(reader())
   expect(p.name).toHaveLength(PRAYER_NAME_MAX)
   expect(p.text).toHaveLength(PRAYER_TEXT_MAX)
 })
 
 test('sendPrayer: 빈 글은 규칙이 거절한다', async () => {
-  await expect(sendPrayer(asAnon(env()), { name: '가온', text: '   ' })).rejects.toMatchObject(denied)
+  await expect(sendPrayer(sender(), { name: '가온', email: SENDER.email, text: '   ' })).rejects.toMatchObject(denied)
 })
 
 test('deleteInboxPrayer: 읽는 사람만 지운다', async () => {
   await seedReaderAccount()
   await claimPrayerReader(reader(), READER.uid, '읽는 사람')
-  await sendPrayer(asAnon(env()), { name: '', text: '지울 글' })
+  await sendPrayer(sender(), { name: '가온', email: SENDER.email, text: '지울 글' })
   const [p] = await listInboxPrayers(reader())
   await expect(deleteInboxPrayer(asUser(env(), ADMIN), p.id)).rejects.toMatchObject(denied)
   await deleteInboxPrayer(reader(), p.id)
@@ -105,11 +114,11 @@ test('예전 기도 글: 읽는 사람만 읽고 지운다', async () => {
   expect((await listPrivatePrayers(reader())).map((p) => p.id)).toEqual(['t2'])
 })
 
-test('기도함 문서에는 이름·글·시각만 남는다(보낸 기기를 알 수 있는 값이 없다)', async () => {
-  await sendPrayer(asUser(env(), ADMIN), { name: '가온', text: '로그인한 채 보낸 글' })
+test('기도함 문서에는 이름·이메일·글·시각만 남는다(계정 ID 같은 다른 값은 없다)', async () => {
+  await sendPrayer(sender(), { name: '가온', email: SENDER.email, text: '로그인한 채 보낸 글' })
   await seed(env(), async (db) => {
     const snap = await getDocs(collection(db, 'prayerInbox'))
     expect(snap.docs).toHaveLength(1)
-    expect(Object.keys(snap.docs[0].data()).sort()).toEqual(['createdAt', 'name', 'text'])
+    expect(Object.keys(snap.docs[0].data()).sort()).toEqual(['createdAt', 'email', 'name', 'text'])
   })
 })

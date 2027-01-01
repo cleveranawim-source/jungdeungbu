@@ -362,7 +362,7 @@ export function Roster({ m, all }: { m: SheetModel; all?: boolean }) {
   const grade = grades?.find((g) => g.classes.some((c) => c.index === current)) ?? grades?.[0];
   return (
     <Part name="roster" title="반별 명단"
-      aside={<>진한 이름: {when} 온 친구</>}>
+      aside={<>진한 이름: {lastWeek ? '지난 주' : when} 출석</>}>
       {m.rosterSunday && (
         <p className="sr-only">{formatMonthDay(m.rosterSunday)} 주일에 출석한 학생은 이름 뒤에 「출석」이라고 읽어요.</p>
       )}

@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { birthdayCalendar, community, lineStarts, servantRoleWidth, servantsTables } from '../../src/print/layout';
+import { birthdayCalendar, community, lineStarts, servantRoleWidth, servantsTables, spreadColumns } from '../../src/print/layout';
 
 test('일요일부터 5주·6주를 만들고 같은 날 세 명과 달의 빈칸을 보존한다', () => {
   const names = ['고하늘', '도나비', '안다솜'].map((name) => ({ name, day: 9, grade: '1-2' }));
@@ -39,26 +39,48 @@ test('반 순서·활성·출석·교사와 대기 초대만 반영하고 식별
   expect(JSON.stringify(result)).not.toMatch(/secret|example\.com/);
 });
 
-test('섬기는 분들은 1~12명을 가로로 3칸씩 채우고 팀은 왼쪽 단부터 나눈다', () => {
+test('섬기는 분들도 학생임원 및 팀장도 적은 순서대로 가로로 3칸씩 채운다', () => {
   for (let count = 1; count <= 12; count++) {
     const people = Array.from({ length: count }, () => ({ role: '담당', names: '고하늘 선생님' }));
-    const { rows, columns } = servantsTables(people);
+    const { rows, teams } = servantsTables(people);
     expect(rows).toHaveLength(Math.ceil(count / 3));
     expect(rows.every((row) => !row.wide)).toBe(true);
     expect(rows.flatMap((row) => row.cells)).toHaveLength(count);
-    expect(columns).toEqual([]);
+    expect(teams).toEqual([]);
   }
-  const { rows, columns } = servantsTables(['·', ',', '/', ' · ', ' / '].map((sep, i) => ({
+  const { rows, teams } = servantsTables(['·', ',', '/', ' · ', ' / '].map((sep, i) => ({
     role: String(i), names: '가나비' + sep + '도하늘',
   })));
   expect(rows).toEqual([]);
-  expect(columns.map((c) => c.role)).toEqual(['0', '3', '1', '4', '2']);
-  for (const entry of columns) expect(entry.names).toEqual(['가나비', '도하늘']);
+  // 아래 표는 한 칸에 두 명까지: 위 표와 같은 세 칸 틀을 적은 순서대로 채운다
+  expect(teams.map((row) => [row.wide, row.cells.map((c) => c.role).join()])).toEqual([[false, '0,1,2'], [false, '3,4']]);
+  for (const entry of teams.flatMap((row) => row.cells)) expect(entry.names).toEqual(['가나비', '도하늘']);
+});
+
+test('아래 표에서 세 명이 넘는 팀은 그 자리에서 한 줄 전체를 쓴다', () => {
+  const team = (role: string, names: string) => ({ role, names, group: 'teams' as const });
+  const { teams } = servantsTables([
+    team('회장', '가나비'), team('찬양팀', '도하늘 · 안다솜 · 고바다'), team('서기', '윤솔'), team('회계', '강별'),
+  ]);
+  expect(teams.map((row) => [row.wide, row.cells.map((c) => c.role).join()])).toEqual([
+    [false, '회장'], [true, '찬양팀'], [false, '서기,회계'],
+  ]);
+});
+
+test('칸은 내용 폭만큼만 쓰고, 다 놓을 수 없으면 같은 너비 세 칸으로 돌아간다', () => {
+  // 직책 9mm + 사이 2.4mm + 이름 + 여유 0.3mm
+  const columns = spreadColumns([18, 20, 19], 9)!;
+  expect(columns.map((mm) => Number(mm.toFixed(1)))).toEqual([29.7, 31.7, 30.7]);
+  // 남는 자리는 칸 사이로 간다: 세 칸과 최소 간격을 더해도 표 너비(116.5mm) 안이다
+  expect(columns.reduce((a, b) => a + b, 0) + 2 * 2).toBeLessThanOrEqual(116.5);
+  expect(spreadColumns([18, 20], 9)).toHaveLength(2);
+  expect(spreadColumns([40, 40, 40], 9)).toBeNull();
+  expect(spreadColumns([], 9)).toBeNull();
 });
 
 test('위 표에 여러 분을 적은 줄은 적은 자리에서 한 줄 전체를 쓰고 앞뒤 줄은 다시 세 칸씩 채운다', () => {
   const one = (role: string) => ({ role, names: '고하늘 선생님', group: 'people' as const });
-  const { rows, columns } = servantsTables([
+  const { rows, teams } = servantsTables([
     one('담당'), one('부장'), one('부감'), one('총무'),
     { role: '찬양팀', names: '도나비 선생님 · 가나비, 안다솜', group: 'people' },
     one('서기'), one('회계'),
@@ -67,7 +89,7 @@ test('위 표에 여러 분을 적은 줄은 적은 자리에서 한 줄 전체�
     [false, '담당,부장,부감'], [false, '총무'], [true, '찬양팀'], [false, '서기,회계'],
   ]);
   expect(rows[2].cells[0].names).toEqual(['도나비 선생님', '가나비', '안다솜']);
-  expect(columns).toEqual([]);
+  expect(teams).toEqual([]);
 });
 
 test('직책 칸은 가장 긴 직책에 맞추되 짧아도 6.2mm, 길어도 한 칸의 45%를 넘지 않는다', () => {

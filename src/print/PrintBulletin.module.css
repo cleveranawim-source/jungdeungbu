@@ -345,8 +345,10 @@
 .servantsGrid { display: flex; flex-direction: column; width: 116.5mm; }
 .srvRow {
   display: grid;
-  /* 세 칸은 왼쪽 끝에서부터 같은 너비: 첫 칸의 직책이 한 줄을 다 쓰는 줄(리조이스 …)의 직책과 같은 자리에서 시작한다 */
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* 칸은 내용 폭만큼(--print-cols, 화면에서 잰다), 남는 자리는 칸 사이에 고르게: 첫 칸은 왼쪽 끝에서 시작하고
+     마지막 칸은 오른쪽 끝에서 끝나 양옆 여백이 같다. 재지 못했거나 이름이 길면 같은 너비 세 칸. */
+  grid-template-columns: var(--print-cols, repeat(3, minmax(0, 1fr)));
+  justify-content: space-between;
   column-gap: 2mm;
   width: 116.5mm;
   padding: 0.9mm 0;
@@ -384,23 +386,8 @@
   word-break: keep-all;
 }
 .wideVal { min-width: 0; font-weight: 600; color: var(--pen); word-break: keep-all; }
-.teamsGrid { display: grid; grid-template-columns: 55mm 55mm; column-gap: 6.5mm; width: 116.5mm; align-items: stretch; }
-.pRow {
-  display: grid;
-  align-items: start;
-  padding: 0.9mm 0;
-  border-bottom: 0.18mm solid var(--print-rule);
-  font-size: max(6.5pt, 7.9pt - var(--print-reduction, 0pt));
-  line-height: 1.32;
-}
-.teamsGrid .pRow { grid-template-columns: 19.3mm 1fr; }
-.pRow .pLbl {
-  font-weight: 800;
-  color: var(--print-muted);
-  font-size: max(6.5pt, 7.5pt - var(--print-reduction, 0pt));
-  word-break: keep-all;
-}
-.pRow .pVal { min-width: 0; font-weight: 500; color: var(--print-muted); }
+/* 학생임원 및 팀장: 위 표와 같은 틀, 이름만 가볍게 */
+.teams .srvCell .pVal, .teams .wideVal { min-width: 0; font-weight: 500; color: var(--print-muted); }
 .coverFooter { justify-content: center; font-size: 9.8pt; flex-shrink: 0; }
 
 /* 주일예배와 소식 */
@@ -530,7 +517,8 @@
 .aRoster th:nth-child(1), .aRoster td.rClass { text-align: left; padding-left: 3.0mm; padding-right: 2.7mm; }
 .aRoster th:nth-child(2), .aRoster td.rTeacher { text-align: left; padding-left: 0; padding-right: 2.7mm; }
 .aRoster th:nth-child(3), .aRoster td.rNames { text-align: left; padding-left: 0; padding-right: 3.0mm; }
-.aRoster td { padding-top: 0.82mm; padding-bottom: 0.82mm; vertical-align: middle; }
+/* 반 · 담임 · 학생 첫 줄이 한 줄에 놓이게: 글자 크기가 달라도 같은 밑선에 맞춘다(명단이 두 줄이어도 반 이름은 첫 줄 옆) */
+.aRoster td { padding-top: 1.0mm; padding-bottom: 0.64mm; vertical-align: baseline; }
 .aRoster .rClass { font-size: max(6.5pt, 7.8pt - var(--print-reduction, 0pt)); }
 .aRoster .classNumber, .aRoster .classShort { white-space: nowrap; }
 .aRoster .rTeacher { font-size: max(6.5pt, 6.9pt - var(--print-reduction, 0pt)); word-break: keep-all; letter-spacing: -0.025em; }
@@ -586,7 +574,7 @@
 .dense .aCal .ncDay { font-size: 5.5pt; margin-bottom: 0.18mm; }
 .dense .aCal .ncName { font-size: max(6.5pt, 7.0pt - var(--print-reduction, 0pt)); line-height: 1.02; }
 .dense .aCal .ncGrade { font-size: 4.2pt; }
-.dense .aRoster td { padding-top: 0.48mm; padding-bottom: 0.48mm; }
+.dense .aRoster td { padding-top: 0.58mm; padding-bottom: 0.38mm; }
 .dense .aRoster tr.trNewfriend td { padding-top: 0.7mm; padding-bottom: 0.7mm; font-size: max(6.5pt, 7.5pt - var(--print-reduction, 0pt)); }
 .dense .aRoster .rNames { font-size: max(6.5pt, 7.5pt - var(--print-reduction, 0pt)); line-height: 1.2; }
 .dense .offeringBox { padding: 1.3mm 2.2mm; }

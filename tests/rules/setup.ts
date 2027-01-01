@@ -51,6 +51,18 @@ export function asUser(env: RulesTestEnvironment, u: TestUser) {
   return modular(env.authenticatedContext(u.uid, { email: u.email, email_verified: true }).firestore())
 }
 
+/**
+ * 어떤 방법으로 로그인했는지까지 정한 계정. 기도함 쓰기는 Google 로그인(google.com)만 받는다 —
+ * 학생·학부모처럼 초대받지 않은 계정도 된다.
+ */
+export function asSignedIn(env: RulesTestEnvironment, u: TestUser, provider = 'google.com', verified = true) {
+  return modular(env.authenticatedContext(u.uid, {
+    email: u.email, email_verified: verified,
+    // 시험에서는 받지 않는 로그인 방법도 넣어 본다
+    firebase: { sign_in_provider: provider as 'google.com', identities: {} },
+  }).firestore())
+}
+
 /** Firebase 익명 로그인이 남아 있는 기기(예전 학생 기기). */
 export function asStudent(env: RulesTestEnvironment, uid: string) {
   return modular(env.authenticatedContext(uid, { firebase: { sign_in_provider: 'anonymous' } }).firestore())

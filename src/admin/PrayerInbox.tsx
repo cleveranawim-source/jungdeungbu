@@ -29,6 +29,8 @@ interface Row {
   name: string;
   /** 이름을 적어 보냈는지(안 적었으면 「이름 없이」를 흐리게) */
   named: boolean;
+  /** 보낸 Google 계정의 이메일(2027-01-01부터의 글에만) */
+  email?: string;
   /** 예전 글에만: 어느 반의 어떤 글이었는지 */
   from?: string;
   text: string;
@@ -44,6 +46,7 @@ async function loadInbox(): Promise<Row[]> {
     key: p.id,
     name: p.name || '이름 없이',
     named: p.name !== '',
+    email: p.email,
     text: p.text,
     at: p.createdAt.toDate(),
     remove: () => deleteInboxPrayer(db, p.id),
@@ -95,7 +98,7 @@ export function PrayerInbox({ myUid, myName }: { myUid: string; myName: string }
     return (
       <Card title="기도 제목을 읽을 한 사람" tone="work">
         <p className={s.lead}>
-          기도 제목은 누구나 보낼 수 있지만, <b>읽는 사람은 한 명</b>이에요. 다른 관리자에게도 보이지 않아요.
+          기도 제목은 Google 계정으로 로그인하면 누구나 보낼 수 있지만, <b>읽는 사람은 한 명</b>이에요. 다른 관리자에게도 보이지 않아요.
         </p>
         <p className={s.hint}>한 번 정하면 이 화면에서는 바꿀 수 없어요. 기도 제목을 읽을 분만 눌러 주세요.</p>
         <div className={s.claim}>
@@ -196,6 +199,7 @@ function Rows({ rows, empty, label, onChanged }: { rows: Row[]; empty: string; l
             />
             </div>
           </div>
+          {p.email && <p className={s.from} data-email>{p.email}</p>}
           {p.from && <p className={s.from}>{p.from}</p>}
           <p className={s.text}>{p.text}</p>
         </li>
