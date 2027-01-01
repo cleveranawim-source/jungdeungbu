@@ -28,6 +28,18 @@ test.beforeEach(async () => {
         name, classId: CLASS_ID, birthday: null, active: true, streak: 0, lastPresent: null,
       });
     }
+    // 목사님은 계정으로도 들어와 있다(선생님 명단은 계정 이름도 모은다)
+    await setDoc(doc(db, 'teachers', 'pastorUid'), { name: '고하람', email: 'pastor@example.com', role: 'admin', classIds: [] });
+    // 반을 맡지 않은 분(부장·부감)은 「섬기는 분들」에만 적혀 있다
+    await setDoc(doc(db, 'memberInfo', 'main'), {
+      servants: [
+        { role: '담당', names: '고하람 목사', group: 'people' },
+        { role: '부장', names: '문새벽 집사', group: 'people' },
+        { role: '부감', names: '남한결 집사', group: 'people' },
+        { role: '회장', names: '도담', group: 'teams' },
+      ],
+      contacts: [],
+    });
     // 그 전 주일에 담당자가 저장해 둔 명단
     await setDoc(doc(db, 'offerings', BEFORE), {
       date: BEFORE, tithe: ['문새봄'], thanks: ['한이레'], weekly: ['은물결', '무명'], updatedBy: 'seed', updatedAt: new Date(),
@@ -83,7 +95,14 @@ test('드린 예물: 지난주 명단이 채워진 채로 열리고, 더하고 �
   await weekly.getByRole('button', { name: /명단에서 고르기/ }).click();
   await expect(weekly.getByRole('group', { name: '1학년 1반' }).getByRole('checkbox', { name: '은물결' })).toBeChecked();
   await weekly.getByRole('group', { name: '1학년 1반' }).getByRole('checkbox', { name: '라온누리' }).check();
-  await weekly.getByRole('group', { name: '선생님' }).getByRole('checkbox', { name: '한이레' }).check();
+  const staff = weekly.getByRole('group', { name: '선생님' });
+  await staff.getByRole('checkbox', { name: '한이레' }).check();
+  // 반을 맡지 않은 부장·부감도 호칭 없이 이름으로 고를 수 있다. 학생임원은 선생님 줄에 넣지 않는다
+  await expect(staff.getByRole('checkbox', { name: '문새벽', exact: true })).toBeVisible();
+  await expect(staff.getByRole('checkbox', { name: '남한결', exact: true })).toBeVisible();
+  await expect(staff.getByRole('checkbox', { name: '도담' })).toHaveCount(0);
+  // 목사님은 고르는 명단에 없다: 관리자 계정 이름으로 들어온 것까지 함께 빠진다
+  await expect(staff.getByRole('checkbox', { name: '고하람' })).toHaveCount(0);
   // 금액을 곁들여 적으면 받지 않고 그 자리에서 알린다
   await weekly.getByLabel('명단에 없는 이름').fill('손님 5만');
   await expect(weekly.getByRole('alert')).toHaveText('숫자는 적을 수 없어요. 금액은 적지 않고 이름만 적어요.');
