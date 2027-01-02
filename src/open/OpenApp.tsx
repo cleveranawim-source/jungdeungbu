@@ -1,6 +1,7 @@
 // 누구나 보는 화면: 로그인 없이 이번 주 주보를 읽는다. 기도 제목은 보낼 때만 Google 계정으로 로그인한다(PrayerSheet).
 // 구성은 종이 주보의 ‘면’이 아니라 내용 종류다 — 아래 탭 다섯: 이번 주 · 소식 · 우리 반 · 안내 · 리조이스(그 주 찬양 미리 듣기).
 import { useState, type ReactNode } from 'react';
+import { adminReturnHref } from '../admin/studentView';
 import { BULLETIN_BRAND } from '../app/brand';
 import { rememberScrollOnLink, useTabNavigate } from '../app/leaveGuard';
 import { openHref, type OpenTab } from '../app/router';
@@ -15,6 +16,7 @@ import { PrayerSheet } from './PrayerSheet';
 import { RejoiceScreen } from './RejoiceScreen';
 import { ArchiveScreen, ClassScreen, GuideScreen, NewsScreen, WeekScreen } from './screens';
 import { SermonScreen } from './SermonScreen';
+import { useAdminHere } from './useAdminHere';
 import { useSharedSignOut } from './useSharedSignOut';
 import { useWeek } from './useWeek';
 import s from './OpenApp.module.css';
@@ -39,6 +41,9 @@ const NAME: Record<Shown, string> = { bulletin: '이번 주', news: '소식', cl
 export function OpenApp({ tab, sub }: OpenAppProps) {
   const navigate = useTabNavigate();
   useSharedSignOut();
+  // 관리자로 로그인한 사람에게만: 방금 있던 관리 화면으로 돌아가는 길(docs/intent/view-as-student.md)
+  const admin = useAdminHere();
+  const [adminHref] = useState(() => adminReturnHref());
   // "이번 주" = 가장 가까운 주일. 날이 바뀌거나 화면이 다시 보일 때만 다시 계산
   const { sunday: sundayId, weekday } = useChurchDay();
   const week = useWeek(sundayId, sundayId);
@@ -129,9 +134,16 @@ export function OpenApp({ tab, sub }: OpenAppProps) {
         mast={mast}
         compact={compact}
         ask={
-          <button type="button" className={s.ask} onClick={() => setAskedAt(here)}>
-            <Icon name="write" size={19} />기도 제목
-          </button>
+          <>
+            {admin && (
+              <a className={s.admin} href={adminHref} aria-label="관리로 돌아가기">
+                <Icon name="back" size={18} /><span>관리<span className={s.more}>로 돌아가기</span></span>
+              </a>
+            )}
+            <button type="button" className={s.ask} onClick={() => setAskedAt(here)}>
+              <Icon name="write" size={19} />기도 제목
+            </button>
+          </>
         }
         tabBar={
           <TabBar items={TABS} current={shown} reselect={inner} label="메뉴"

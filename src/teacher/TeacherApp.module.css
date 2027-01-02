@@ -16,6 +16,14 @@
 .workPage { min-width: 0; }
 .footer { display: flex; justify-content: center; padding: 18px var(--pad) 0; }
 
+/* 접힌 머리줄의 「학생 화면」: 오른쪽 끝(화면 단추 앞)에 붙는다. 화면 이름이 길면 이름 쪽이 줄어든다 */
+/* (접힌 머리줄의 링크는 글자색을 물려받으므로 한 번 더 겹쳐 이긴다) */
+.seeShort.seeShort { flex: none; margin-left: auto; color: var(--accent-text); }
+@media (max-width: 349px) {
+  .seeWord { display: none; }
+  .seeShort.seeShort { min-width: var(--touch-min); justify-content: center; }
+}
+
 .unsynced { margin: 16px var(--pad) 0; padding: 14px 16px; border-radius: var(--radius-md); background: var(--danger-soft); }
 .unsynced:focus-visible { outline-offset: 2px; }
 .unsyncedText { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 10px; color: var(--danger); font-weight: var(--weight-bold); }

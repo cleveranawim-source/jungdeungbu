@@ -65,6 +65,8 @@
   --cover-focus: #10214F;
   --cover-accent: #1B45CF;
   --cover-fade: #E3EEFFEF;
+  /* 머리 위에 붙이는 스티커(학생 화면에서 보기)의 흰 종이. 머리와 함께 밤에도 밝다 */
+  --cover-card: #FFFFFF;
   --cover-fade-soft: #E3EEFF00;
   /* 예배 화면(예배실에 띄우는 무대): 검은 악보가 올라가므로 밤에도 밝게 둔다 */
   --stage-top: #CFE2FF;

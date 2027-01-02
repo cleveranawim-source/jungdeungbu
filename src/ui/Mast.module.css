@@ -146,6 +146,35 @@
 .plain { padding-bottom: 14px; }
 .plain h1 { font-size: clamp(27px, 7.6cqw, 34px); margin: 4px 0 2px; }
 
+/* 제목 오른쪽의 길 하나(학생 화면에서 보기). 좁은 화면에서는 제목 아래 줄로 내려간다 */
+.withAction { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.withAction .date { flex-basis: 100%; }
+.action { flex: none; display: flex; }
+/* 종이에 붙인 스티커처럼(기도 제목 단추와 같은 손길): 진한 테두리와 딱 떨어지는 아래 그림자 */
+.action a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  margin: 3px 0 5px;
+  padding: 0 14px 0 12px;
+  border: 1.4px solid var(--cover-ink);
+  border-radius: var(--radius-pill);
+  background: var(--cover-card);
+  color: var(--cover-ink);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  letter-spacing: -.02em;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 2px 0 var(--cover-ink);
+}
+/* 누르는 자리는 44px: 보이는 알약 위아래로 3px씩 더 받는다 */
+.action a::after { content: ""; position: absolute; inset: -3px 0; }
+.action a:active { translate: 0 2px; box-shadow: none; }
+.action a:focus-visible { outline: 3px double var(--cover-focus); outline-offset: 2px; }
+
 @media (min-width: 480px) {
   .cover { height: calc(64cqw + var(--safe-top)); }
   .cover .art { bottom: -9cqw; }

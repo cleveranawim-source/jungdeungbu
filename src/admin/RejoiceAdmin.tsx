@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLeaveGuard } from '../app/leaveGuard';
-import { openHref } from '../app/router';
 import { describeError, useToast } from '../app/Toast';
 import { useLoader } from '../app/useLoader';
 import { listRejoice, RejoiceChanged, saveRejoice } from '../data/rejoice';
@@ -293,10 +292,6 @@ export function RejoiceAdmin({ myUid, thisSunday }: { myUid: string; thisSunday:
           </Disclosure>
         )}
       </fieldset>
-
-      <p className={s.see}>
-        <a href={openHref('rejoice')}>「리조이스」 탭에서 들어 보기<Icon name="arrow" size={17} /></a>
-      </p>
 
       <EditorBar
         dirty={dirty}
