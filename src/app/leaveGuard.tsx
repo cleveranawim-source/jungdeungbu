@@ -110,7 +110,8 @@ export function useTabNavigate(): (href: string) => void {
 /** 이 주소로 가는 링크들(화면 읽기에서 숨긴 것은 빼고), 문서 순서대로. */
 export function linksTo(href: string): HTMLAnchorElement[] {
   return Array.from(document.querySelectorAll<HTMLAnchorElement>('a[href]'))
-    .filter((a) => a.getAttribute('href') === href && !a.closest('[aria-hidden="true"]'));
+    // 읽기에서 숨긴 접힌 머리줄의 링크, 잠깐 지나가는 화면(로그인 확인 중)의 링크는 뺀다
+    .filter((a) => a.getAttribute('href') === href && !a.closest('[aria-hidden="true"]') && !a.hasAttribute('data-passing'));
 }
 
 export function rememberScrollOnLink(event: { target: EventTarget | null; button: number; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; altKey: boolean }) {
