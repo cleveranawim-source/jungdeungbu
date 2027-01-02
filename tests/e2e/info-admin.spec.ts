@@ -57,6 +57,15 @@ test('관리자가 안내를 저장하면 학생 주보 탭에 보인다', async
   await contacts.getByRole('button', { name: '연락처 추가' }).click();
   await contacts.getByLabel('1번 이름', { exact: true }).fill('고하람 목사님');
   await contacts.getByLabel('1번 전화번호', { exact: true }).fill('010-0000-0000');
+  // 전화번호 칸도 일반 자판: 휴대폰의 전화번호 자판에는 띄어쓰기 키가 없어 「010 0000 0000」처럼 적을 수 없다
+  for (const box of [page.getByLabel('교회 전화', { exact: true }), contacts.getByLabel('1번 전화번호', { exact: true })]) {
+    await expect(box).toHaveJSProperty('type', 'text');
+    await expect(box).toHaveJSProperty('inputMode', '');
+  }
+  await contacts.getByRole('button', { name: '연락처 추가' }).click();
+  await contacts.getByLabel('2번 이름', { exact: true }).fill('문새봄');
+  await contacts.getByLabel('2번 전화번호', { exact: true }).pressSequentially('010 0000 0001');
+  await expect(contacts.getByLabel('2번 전화번호', { exact: true })).toHaveValue('010 0000 0001');
 
   await expect(save).toBeEnabled();
   await save.click();
@@ -74,6 +83,8 @@ test('관리자가 안내를 저장하면 학생 주보 탭에 보인다', async
   const phones = (await storyPage(student, 'contacts')).getByRole('listitem');
   await expect(phones.filter({ hasText: '교회 대표' }).getByRole('link', { name: '010-0000-0000' })).toBeVisible();
   await expect(phones.filter({ hasText: '고하람 목사님' }).getByRole('link', { name: '010-0000-0000' })).toBeVisible();
+  await expect(phones.filter({ hasText: '문새봄' }).getByRole('link', { name: '010 0000 0001' }))
+    .toHaveAttribute('href', 'tel:01000000001');
   const servantsPart = await storyPage(student, 'servants');
   await expect(servantsPart.getByText('담당', { exact: true })).toBeVisible();
   await expect(servantsPart.getByText('고하람 목사', { exact: true })).toBeVisible();

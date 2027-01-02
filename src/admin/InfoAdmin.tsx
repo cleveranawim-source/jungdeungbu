@@ -252,8 +252,6 @@ export function InfoAdmin({ thisSunday }: { thisSunday: string }) {
             />
             <Field
               label="교회 전화"
-              type="tel"
-              inputMode="tel"
               autoComplete="off"
               value={form.churchPhone}
               hint="누구나 볼 수 있어요"
@@ -315,7 +313,6 @@ export function InfoAdmin({ thisSunday }: { thisSunday: string }) {
             labelA="이름"
             labelB="전화번호"
             addLabel="연락처 추가"
-            inputModeB="tel"
             rows={form.contacts}
             savedRows={savedRows.contacts}
             onChange={(contacts) => update({ contacts })}
