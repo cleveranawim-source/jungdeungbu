@@ -157,3 +157,23 @@ test('저장되지 않은 출석이 있으면 로그아웃하지 않고 안내, 
   await expect(page.getByRole('button', { name: /김하늘/ })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('출석 1 / 1')).toBeVisible();
 });
+
+// 관리 화면 코드는 그 주소로 들어올 때 따로 받는다. 새 판이 올라가 옛 조각이 사라졌거나 연결이 끊겨 못 받았을 때:
+// 한 번만 새로 불러오고, 그래도 안 되면 빈 화면 대신 안내와 「다시 불러오기」를 보인다.
+test('관리 화면 코드를 받지 못하면 한 번 새로 불러온 뒤 안내를 보이고, 다시 불러오면 열린다', async ({ page }) => {
+  let blocked = 0;
+  await page.route(/\/src\/teacher\/TeacherApp\.tsx/, async route => {
+    blocked += 1;
+    await route.abort();
+  });
+  await page.goto('#/t');
+  await expect(page.getByRole('heading', { name: '화면을 불러오지 못했어요' })).toBeVisible();
+  // 처음 실패에 한 번 새로 불러왔고(두 번 막혔다), 그 뒤로는 되풀이하지 않는다
+  expect(blocked).toBe(2);
+  await page.waitForTimeout(500);
+  expect(blocked).toBe(2);
+
+  await page.unroute(/\/src\/teacher\/TeacherApp\.tsx/);
+  await page.getByRole('button', { name: '다시 불러오기' }).click();
+  await expect(page.getByRole('button', { name: '에뮬레이터 로그인' })).toBeVisible();
+});

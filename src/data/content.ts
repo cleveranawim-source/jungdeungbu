@@ -18,6 +18,7 @@ import { byBulletinOrder } from '../lib/announcements';
 import { hasOfferingNames, pickOfferings } from '../lib/bulletin';
 import { weekContains } from '../lib/dates';
 import { isPermissionDenied } from './errors';
+import { readDoc, readDocs, type ReadFrom } from './read';
 import {
   DEFAULT_ORDER,
   EMPTY_BULLETIN_EXTRAS,
@@ -113,9 +114,9 @@ const readBulletin = (d: { data: (o: { serverTimestamps: 'estimate' }) => unknow
   normalizeBulletin(d.data({ serverTimestamps: 'estimate' }) as Bulletin);
 
 /** 없는 주보, 그리고 교사가 아닌 사람에게 임시저장 주보(규칙이 permission-denied)는 null. */
-export async function getBulletin(db: Firestore, dateId: string): Promise<Bulletin | null> {
+export async function getBulletin(db: Firestore, dateId: string, from?: ReadFrom): Promise<Bulletin | null> {
   try {
-    const snap = await getDoc(doc(db, 'bulletins', dateId));
+    const snap = await readDoc(doc(db, 'bulletins', dateId), from);
     return snap.exists() ? readBulletin(snap) : null;
   } catch (e) {
     if (isPermissionDenied(e)) return null;
@@ -146,9 +147,9 @@ export async function saveBulletin(
 }
 
 /** 이름·생일 문서. 없거나 볼 권한이 없으면(로그인 없음, 임시저장 주보의 학생) null. */
-export async function getBulletinMembers(db: Firestore, dateId: string): Promise<BulletinMembers | null> {
+export async function getBulletinMembers(db: Firestore, dateId: string, from?: ReadFrom): Promise<BulletinMembers | null> {
   try {
-    const snap = await getDoc(doc(db, 'bulletins', dateId, 'members', 'main'));
+    const snap = await readDoc(doc(db, 'bulletins', dateId, 'members', 'main'), from);
     return snap.exists() ? (snap.data() as BulletinMembers) : null;
   } catch (e) {
     if (isPermissionDenied(e)) return null;
@@ -172,8 +173,8 @@ export async function listAllBulletins(db: Firestore): Promise<Bulletin[]> {
 
 // ---------- 설교 (문서 ID = 주일 날짜) ----------
 
-export async function getSermon(db: Firestore, dateId: string): Promise<Sermon | null> {
-  const snap = await getDoc(doc(db, 'sermons', dateId));
+export async function getSermon(db: Firestore, dateId: string, from?: ReadFrom): Promise<Sermon | null> {
+  const snap = await readDoc(doc(db, 'sermons', dateId), from);
   return snap.exists() ? (snap.data() as Sermon) : null;
 }
 
@@ -195,8 +196,8 @@ export async function listAnnouncements(db: Firestore): Promise<WithId<Announcem
 }
 
 /** dateId(주일)가 [startDate, endDate] 안에 드는 광고, 주보에 실리는 순서대로(byBulletinOrder). */
-export async function activeAnnouncements(db: Firestore, dateId: string): Promise<WithId<Announcement>[]> {
-  const snap = await getDocs(query(collection(db, 'announcements'), where('endDate', '>=', dateId)));
+export async function activeAnnouncements(db: Firestore, dateId: string, from?: ReadFrom): Promise<WithId<Announcement>[]> {
+  const snap = await readDocs(query(collection(db, 'announcements'), where('endDate', '>=', dateId)), from);
   return snap.docs
     .map((d) => ({ id: d.id, ...(d.data({ serverTimestamps: 'estimate' }) as Announcement) }))
     .filter((a) => weekContains(dateId, a.startDate, a.endDate))

@@ -572,3 +572,107 @@ test('관리 화면에서 쓰던 중에 「관리」 탭을 다시 눌러도 그
   await page.getByRole('tab', { name: '주보' }).click();
   await expect(page).toHaveURL(/#\/t$/);
 });
+
+// 첫 진입을 빠르게: 다시 들어온 기기는 서버 답을 기다리는 동안 지난번에 받아 둔 주보를 먼저 본다
+test('다시 들어오면 지난번에 받은 주보를 먼저 보여 주고, 서버 답이 오면 새 내용으로 바꾼다', async ({ page }) => {
+  await seed(async db => {
+    await setDoc(doc(db, 'bulletins', sunday), bulletin(sunday, '함께 짓는 집'));
+  });
+  await page.goto('#/');
+  const order = page.getByRole('table', { name: '예배 순서' });
+  await expect(order).toContainText('함께 짓는 집');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(motto.title);
+
+  // 그 사이 관리자가 주보를 고쳤고, 이번에는 서버 답이 늦다
+  await seed(async db => {
+    await setDoc(doc(db, 'bulletins', sunday), bulletin(sunday, '새로 고친 제목'));
+  });
+  let release!: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  await page.route(/127\.0\.0\.1:8080/, async route => {
+    await held;
+    await route.continue();
+  });
+  await page.reload();
+  // 서버 답을 기다리지 않고 지난 내용과 표어가 보인다(「불러오는 중」에 머물지 않는다)
+  await expect(order).toContainText('함께 짓는 집');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(motto.title);
+  await expect(page.getByText('불러오는 중이에요')).toHaveCount(0);
+
+  // 서버 답이 오면 고친 내용으로 바뀐다
+  release();
+  await expect(order).toContainText('새로 고친 제목');
+  await expect(order).not.toContainText('함께 짓는 집');
+});
+
+// 이름이 든 명단은 기기에 남은 옛 주보만 보고 그리지 않는다: 서버가 이 주보가 게시돼 있다고 답한 뒤에 보인다
+test('다시 들어왔을 때 반별 명단은 서버가 주보를 확인해 준 뒤에만 보인다', async ({ page }) => {
+  await seed(async db => {
+    await setDoc(doc(db, 'classes', 'stale-roster-C71'), { name: '솔빛반', order: 1, grade: 1 });
+    await setDoc(doc(db, 'bulletins', sunday), bulletin(sunday, '함께 짓는 집'));
+    await setDoc(doc(db, 'bulletins', sunday, 'members', 'main'), {
+      newFriends: [], birthdays: [],
+      roster: { sunday: lastSunday, classes: [
+        { name: '솔빛반', teachers: [], students: [{ name: '은물결', present: true }] },
+      ] },
+      offerings: { sunday: lastSunday, tithe: [], thanks: [], weekly: [] },
+    });
+  });
+  await page.goto('#/');
+  const first = await storyPage(page, 'roster');
+  await expect(first.getByRole('list', { name: '솔빛반 학생' })).toContainText('은물결');
+
+  let release!: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  await page.route(/127\.0\.0\.1:8080/, async route => {
+    await held;
+    await route.continue();
+  });
+  await page.reload();
+  // 「우리 반」 탭 그대로 다시 열린다. 지난번에 받은 주보로 화면은 바로 뜨지만(「불러오는 중」 없음) 명단은 아직 없다
+  await expect(page.getByRole('tab', { name: '우리 반' })).toHaveAttribute('aria-selected', 'true');
+  await page.waitForTimeout(500);
+  await expect(page.getByText('불러오는 중이에요')).toHaveCount(0);
+  await expect(page.getByText('은물결')).toHaveCount(0);
+
+  release();
+  const again = await storyPage(page, 'roster');
+  await expect(again.getByRole('list', { name: '솔빛반 학생' })).toContainText('은물결');
+});
+
+// 게시를 내린 주보는 이 기기에 옛 사본이 남아 있어도 다시 먼저 보여 주지 않는다(내린 것을 서버에서 한 번 확인한 뒤로는)
+test('게시를 내린 주보는 서버에서 확인한 뒤로는 옛 사본으로 다시 보이지 않는다', async ({ page }) => {
+  await seed(async db => {
+    await setDoc(doc(db, 'bulletins', sunday), bulletin(sunday, '함께 짓는 집'));
+  });
+  await page.goto('#/');
+  const order = page.getByRole('table', { name: '예배 순서' });
+  await expect(order).toContainText('함께 짓는 집');
+
+  // 관리자가 게시를 내렸다. 다음에 열면 서버 답으로 「아직 없어요」가 된다
+  await seed(async db => {
+    await setDoc(doc(db, 'bulletins', sunday), { ...bulletin(sunday, '함께 짓는 집'), published: false });
+  });
+  await page.reload();
+  await expect(page.getByRole('heading', { name: '이번 주 주보가 아직 없어요' })).toBeVisible();
+  await expect(order).toHaveCount(0);
+
+  // 화면을 가렸다 다시 보아도(주보를 기다리는 동안 다시 확인한다) 옛 사본이 덮지 않는다
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await page.waitForTimeout(300);
+  await expect(order).toHaveCount(0);
+
+  // 그 뒤로는 서버 답이 늦어도 옛 사본을 먼저 보여 주지 않는다
+  let release!: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  await page.route(/127\.0\.0\.1:8080/, async route => {
+    await held;
+    await route.continue();
+  });
+  await page.reload();
+  await expect(page.getByRole('tab', { name: '이번 주' })).toBeVisible();
+  await page.waitForTimeout(700);
+  await expect(order).toHaveCount(0);
+  release();
+  await expect(page.getByRole('heading', { name: '이번 주 주보가 아직 없어요' })).toBeVisible();
+});

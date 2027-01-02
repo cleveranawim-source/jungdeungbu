@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { getBulletinMembers } from '../data/content';
 import { getMemberInfo } from '../data/info';
+import type { ReadFrom } from '../data/read';
+import { staleFirst } from '../lib/staleFirst';
 import { db } from '../lib/firebase';
 import type { BulletinMembers, MemberInfo } from '../types';
 
@@ -18,9 +20,18 @@ export function useMemberData(date: string, canRead: boolean): MemberData {
   useEffect(() => {
     if (!canRead) return;
     let live = true;
-    Promise.all([getBulletinMembers(db, date), getMemberInfo(db)])
-      .then(([bulletin, info]) => ({ bulletin, info }), () => NONE)
-      .then((data) => { if (live) setLoaded({ date, data }); });
+    let shown = false;
+    const read = (from: ReadFrom) => Promise.all([getBulletinMembers(db, date, from), getMemberInfo(db, from)])
+      .then(([bulletin, info]) => ({ bulletin, info }));
+    // 이 기기에 남은 지난 값을 먼저, 서버 값이 오면 그것으로. 서버 읽기가 실패하면 보여 주던 값은 그대로 둔다.
+    staleFirst(() => read('server'), () => read('device'), (data) => {
+      if (!live) return;
+      shown = true;
+      setLoaded({ date, data });
+    }).then(
+      (data) => { if (live) setLoaded({ date, data }); },
+      () => { if (live && !shown) setLoaded({ date, data: NONE }); },
+    );
     // 날짜가 바뀌거나 화면을 떠나면 늦게 온 옛 결과는 버린다
     return () => { live = false; };
   }, [date, canRead]);
