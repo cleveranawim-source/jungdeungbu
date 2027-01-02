@@ -103,7 +103,7 @@ test('학생이 이번 주 주보·설교·광고를 본다', async ({ page }) =
   await openTab(page, '안내');
   await page.getByRole('link', { name: '지난 말씀 다시 읽기' }).click();
   await expect(page.getByRole('tab', { name: '이번 주' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('tab')).toHaveText(['이번 주', '소식', '우리 반', '안내']);
+  await expect(page.getByRole('tab')).toHaveText(['이번 주', '소식', '우리 반', '안내', '리조이스']);
   await expect(page.getByRole('link', { name: new RegExp(SERMON_TITLE) })).toHaveAccessibleName(
     new RegExp(`${SUNDAY.getMonth() + 1}월 ${SUNDAY.getDate()}\\s*일`),
   );

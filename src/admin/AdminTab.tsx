@@ -10,6 +10,7 @@ import { ClassesTeachersAdmin } from './ClassesTeachersAdmin';
 import { InfoAdmin } from './InfoAdmin';
 import { OfferingsAdmin } from './OfferingsAdmin';
 import { PrayerInbox } from './PrayerInbox';
+import { RejoiceAdmin } from './RejoiceAdmin';
 import { RosterAdmin } from './RosterAdmin';
 import { SermonEditor } from './SermonEditor';
 import { SongsAdmin } from './SongsAdmin';
@@ -58,6 +59,7 @@ export function AdminTab({ sub, myUid, myName, thisSunday, onProfileChanged }: A
       {section.key === 'offerings' && <OfferingsAdmin myUid={myUid} thisSunday={thisSunday} initialDate={giftDate} />}
       {section.key === 'worship' && <WorshipAdmin myUid={myUid} thisSunday={thisSunday} />}
       {section.key === 'songs' && <SongsAdmin myUid={myUid} />}
+      {section.key === 'rejoice' && <RejoiceAdmin myUid={myUid} thisSunday={thisSunday} />}
       {section.key === 'prayers' && <PrayerInbox myUid={myUid} myName={myName} />}
       {section.key === 'classes' && (
         <ClassesTeachersAdmin myUid={myUid} onProfileChanged={onProfileChanged} />

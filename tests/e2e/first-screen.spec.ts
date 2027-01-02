@@ -26,7 +26,7 @@ test.beforeEach(async () => {
   });
 });
 
-test('360px 첫 화면은 탭 넷이고 이번 주에서 안내까지 탭으로 읽는다', async ({ page }) => {
+test('360px 첫 화면은 탭 다섯이고 이번 주에서 리조이스까지 탭으로 읽는다', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await seed(async db => {
     await setDoc(doc(db, 'bulletins', sunday), bulletin(sunday, '함께 짓는 집'));
@@ -36,7 +36,7 @@ test('360px 첫 화면은 탭 넷이고 이번 주에서 안내까지 탭으로 
     });
   });
   await page.goto('#/');
-  await expect(page.getByRole('tab')).toHaveText(['이번 주', '소식', '우리 반', '안내']);
+  await expect(page.getByRole('tab')).toHaveText(['이번 주', '소식', '우리 반', '안내', '리조이스']);
   await expect(page.getByRole('tab', { name: '이번 주' })).toHaveAttribute('aria-selected', 'true');
   for (const tab of await page.getByRole('tab').all()) await expect(tab).toBeInViewport({ ratio: 1 });
 
@@ -70,7 +70,7 @@ test('360px 첫 화면은 탭 넷이고 이번 주에서 안내까지 탭으로 
   await expect(guide).toContainText(motto.ref);
   await expect(page.locator('[data-part="place"]')).toContainText('견본 예배실');
   await expect(page.getByRole('link', { name: '지난 말씀 다시 읽기' })).toHaveAttribute('href', '#/sermon');
-  for (const name of ['이번 주', '소식', '우리 반', '안내']) {
+  for (const name of ['이번 주', '소식', '우리 반', '안내', '리조이스']) {
     await openTab(page, name);
     expect(await page.evaluate(() => document.documentElement.scrollWidth), name).toBe(360);
   }
@@ -438,7 +438,7 @@ test('다른 탭을 고르면 맨 위에서 시작하고 탭 초점과 뒤로 �
   await page.evaluate(() => window.scrollTo(0, 180));
   expect(await y()).toBe(180);
   await page.getByRole('tab', { name: '이번 주' }).press('End');
-  const last = page.getByRole('tab', { name: '안내' });
+  const last = page.getByRole('tab', { name: '리조이스' });
   await expect(last).toHaveAttribute('aria-selected', 'true');
   await expect(last).toBeFocused();
   await expect.poll(y).toBe(0);

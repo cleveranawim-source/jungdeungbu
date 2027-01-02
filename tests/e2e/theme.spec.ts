@@ -140,7 +140,7 @@ test('390×844 첫 화면에서 화면을 바꾸면 종이도 함께 바뀌고 �
   await expect(page).toHaveURL('#/news');
 });
 
-test('누구나 보는 네 탭과 말씀 화면에 버튼이 하나씩 있고 주보를 읽다 바꿔도 읽던 자리가 유지돼요', async ({ page }) => {
+test('누구나 보는 다섯 탭과 말씀 화면에 버튼이 하나씩 있고 주보를 읽다 바꿔도 읽던 자리가 유지돼요', async ({ page }) => {
   await clear();
   const sunday = toDateId(nearestSunday(new Date()));
   await seed(async db => {
@@ -155,8 +155,8 @@ test('누구나 보는 네 탭과 말씀 화면에 버튼이 하나씩 있고 �
   });
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto('#/');
-  await expect(page.getByRole('tab')).toHaveText(['이번 주', '소식', '우리 반', '안내']);
-  for (const name of ['소식', '우리 반', '안내', '이번 주']) {
+  await expect(page.getByRole('tab')).toHaveText(['이번 주', '소식', '우리 반', '안내', '리조이스']);
+  for (const name of ['소식', '우리 반', '안내', '리조이스', '이번 주']) {
     await page.getByRole('tab', { name, exact: true }).click();
     await expect(page.getByRole('tab', { name, exact: true })).toHaveAttribute('aria-selected', 'true');
     await expectOneButton(page);

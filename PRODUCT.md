@@ -19,7 +19,7 @@ web
 
 ## Positioning
 
-로그인 없이 주소 하나로 누구나 들어오는, 우리 중등부만의 주보다([의도](docs/intent/open-access.md)). 종이 주보의 네 면이 같은 순서와 구성으로 있고([의도](docs/intent/four-faces-and-records.md)) — 예배 순서, 예배위원, 출석, 생일, 반별 명단, 하나님께 드린 예물, 표어, 섬기는 분들, 연락처 — 종이에 없는 것(목사님께 보내는 기도 제목, 지난 주보와 설교)이 더해진다.
+로그인 없이 주소 하나로 누구나 들어오는, 우리 중등부만의 주보다([의도](docs/intent/open-access.md)). 종이 주보의 네 면이 같은 순서와 구성으로 있고([의도](docs/intent/four-faces-and-records.md)) — 예배 순서, 예배위원, 출석, 생일, 반별 명단, 하나님께 드린 예물, 표어, 섬기는 분들, 연락처 — 종이에 없는 것(목사님께 보내는 기도 제목, 지난 주보와 설교, 그 주 찬양을 미리 듣는 [리조이스](docs/intent/rejoice-tab.md))이 더해진다.
 
 ## Operating Context
 
