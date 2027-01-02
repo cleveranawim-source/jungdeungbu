@@ -1,6 +1,6 @@
 import type { IconName } from '../ui/icons';
 
-export type AdminSectionKey = 'bulletin' | 'sermon' | 'announcements' | 'info' | 'roster' | 'classes' | 'attendance' | 'offerings' | 'prayers' | 'worship' | 'songs' | 'rejoice';
+export type AdminSectionKey = 'bulletin' | 'sermon' | 'announcements' | 'info' | 'roster' | 'staff' | 'classes' | 'attendance' | 'offerings' | 'prayers' | 'worship' | 'songs' | 'rejoice';
 
 export interface AdminSection {
   key: AdminSectionKey;
@@ -19,6 +19,7 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
   { key: 'announcements', label: '광고', desc: '기간을 정해 주보에 실어요', icon: 'megaphone' },
   { key: 'info', label: '중등부 안내', desc: '표어·섬기는 분들·연락처를 고쳐요', icon: 'info' },
   { key: 'roster', label: '학생 명단', desc: '학생을 등록하고 반을 옮겨요', icon: 'list' },
+  { key: 'staff', label: '선생님 생일', desc: '선생님 생일을 적어 두면 주보에 함께 실려요', icon: 'cake' },
   { key: 'classes', label: '반·관리자', desc: '반을 만들고 관리자를 초대해요', icon: 'class' },
   { key: 'attendance', label: '출석 현황', desc: '주일마다 반별 출석을 봐요', icon: 'chart' },
   { key: 'offerings', label: '드린 예물', desc: '주일마다 헌금하신 분 이름을 적어요', icon: 'gift' },
@@ -46,6 +47,6 @@ export const ADMIN_MENU_GROUPS: readonly AdminMenuGroup[] = [
   {
     title: '가끔 하는 일',
     description: '명단과 안내처럼 바뀔 때만 고치는 것',
-    keys: ['roster', 'classes', 'attendance', 'songs', 'info', 'prayers'],
+    keys: ['roster', 'staff', 'classes', 'attendance', 'songs', 'info', 'prayers'],
   },
 ];

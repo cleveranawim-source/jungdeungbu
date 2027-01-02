@@ -4,6 +4,7 @@ import { createContext, Fragment, useContext, useEffect, useId, useRef, useState
 import { OFFERING_KINDS, telHref } from '../lib/bulletin';
 import { classLabel, peopleLabel } from '../lib/bulletinDisplay';
 import { formatBirthday, formatMonthDay, shiftDateId } from '../lib/dates';
+import { splitTitle } from '../lib/korean';
 import { SELF_CHECK } from '../lib/worshipGuide';
 import { Icon, type IconName } from '../ui/icons';
 import { settleItems } from '../ui/motion';
@@ -250,6 +251,12 @@ export function Articles({ m, aside }: { m: SheetModel; aside?: string }) {
   );
 }
 
+/** 선생님은 이름 아래에 호칭을 작게 둔다("한가람 선생님"). 학생 이름은 그대로. */
+function BirthdayName({ name }: { name: string }) {
+  const [main, title] = splitTitle(name);
+  return title ? <>{main} <small>{title}</small></> : <>{name}</>;
+}
+
 export function Birthdays({ m }: { m: SheetModel }) {
   if (m.birthdays.length === 0) return null;
   return (
@@ -257,7 +264,7 @@ export function Birthdays({ m }: { m: SheetModel }) {
       aside={<><span className="sr-only">생일을 축하해요!</span><Doodle kind="cake" id={m.date} /></>}>
       <ul className={s.birthday}>
         {m.birthdays.map((b, i) => (
-          <li key={i} data-row><span>{formatBirthday(b.date)}</span>{b.name}</li>
+          <li key={i} data-row><span>{formatBirthday(b.date)}</span><BirthdayName name={b.name} /></li>
         ))}
       </ul>
     </Part>

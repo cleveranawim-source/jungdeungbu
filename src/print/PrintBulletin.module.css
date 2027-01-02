@@ -495,7 +495,8 @@
 .aCal .ncDay { font-size: 6.2pt; margin-bottom: 0.26mm; }
 .aCal .ncNames { gap: 0.14mm; }
 .aCal .ncName { font-size: max(6.5pt, 8.0pt - var(--print-reduction, 0pt)); line-height: 1.05; letter-spacing: -0.04em; }
-.aCal .ncGrade { font-size: 5.2pt; margin-left: 0.08mm; letter-spacing: -0.03em; }
+/* 괄호는 한 덩어리로: 자리가 모자라면 통째로 다음 줄에, 칸보다 길 때만 안에서 꺾인다 */
+.aCal .ncGrade { display: inline-block; max-width: 100%; font-size: 5.2pt; margin-left: 0.08mm; letter-spacing: -0.03em; vertical-align: baseline; overflow-wrap: anywhere; }
 .aCal .ncTrio { font-size: 6.2pt; line-height: 1.01; letter-spacing: -0.02em; }
 .aCal .ncCompact { font-size: 5.8pt; font-weight: 700; line-height: 1.08; letter-spacing: -0.03em; }
 .rosterSec { flex-shrink: 0; }

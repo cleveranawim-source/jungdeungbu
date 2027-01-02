@@ -2,9 +2,10 @@ import { doc, getDoc, setDoc, Timestamp } from 'firebase/firestore'
 import { expect, test } from 'vitest'
 import { attToForm, readExtras } from '../../src/admin/bulletinExtrasForm'
 import { loadBulletinExtras } from '../../src/data/bulletinExtras'
+import { listStaffBirthdaysIfAllowed } from '../../src/data/staffBirthdays'
 import { saveBulletin } from '../../src/data/content'
 import { EMPTY_BULLETIN_EXTRAS } from '../../src/types'
-import { ADMIN, asUser, seed, STUDENT_A, STUDENT_B, TOKEN_A, TOKEN_B, useRulesEnv, type TestDb } from '../rules/setup'
+import { ADMIN, asUser, OUTSIDER, seed, STUDENT_A, STUDENT_B, TOKEN_A, TOKEN_B, useRulesEnv, type TestDb } from '../rules/setup'
 
 const env = useRulesEnv()
 
@@ -103,4 +104,40 @@ test('불러오기 → 에디터 폼 → 저장한 공개 주보 문서에 반 �
   expect(raw).toContain('1학년 1반') // 반 이름은 실린다
   for (const id of ['classA', 'classB']) expect(raw).not.toContain(id)
   expect(raw).not.toContain('classId')
+})
+
+test('선생님 생일도 함께 불러온다: 호칭을 붙이고, 음력은 그 해 양력 날짜로, 학생과 날짜순으로 섞는다', async () => {
+  await prepare()
+  await seed(env(), async (db) => {
+    await setDoc(doc(db, 'staffBirthdays/s1'), { name: '한가람', birthday: '11-03', lunar: false })
+    await setDoc(doc(db, 'staffBirthdays/s2'), { name: '도담', birthday: '11-20', lunar: false, title: '목사님' })
+    // 음력 10월 20일은 2026년에 양력 11월 28일, 음력 11월 3일은 12월 11일
+    await setDoc(doc(db, 'staffBirthdays/s3'), { name: '윤슬', birthday: '10-20', lunar: true })
+    await setDoc(doc(db, 'staffBirthdays/s4'), { name: '마루', birthday: '11-03', lunar: true })
+    await setDoc(doc(db, 'staffBirthdays/s5'), { name: '보미', birthday: '04-09', lunar: false })
+  })
+  const r = await loadBulletinExtras(asUser(env(), ADMIN), DATE)
+  expect(r.members.birthdays).toEqual([
+    { name: '한가람 선생님', date: '11-03' },
+    { name: '도담 목사님', date: '11-20' },
+    { name: '새봄', date: '11-20' },
+    { name: '윤슬 선생님', date: '11-28' },
+  ])
+})
+
+test('출석 기록이 없어도 선생님 생일은 불러온다', async () => {
+  await seed(env(), async (db) => {
+    await setDoc(doc(db, 'staffBirthdays/s1'), { name: '한가람', birthday: '11-03', lunar: false })
+  })
+  const r = await loadBulletinExtras(asUser(env(), ADMIN), DATE)
+  expect(r.attendance).toBeNull()
+  expect(r.members.birthdays).toEqual([{ name: '한가람 선생님', date: '11-03' }])
+})
+
+test('선생님 생일을 읽을 권한이 없으면 빈 목록으로 본다(규칙 배포 전에도 불러오기·인쇄가 멈추지 않게)', async () => {
+  await seed(env(), async (db) => {
+    await setDoc(doc(db, 'staffBirthdays/s1'), { name: '한가람', birthday: '11-02', lunar: false })
+  })
+  expect(await listStaffBirthdaysIfAllowed(asUser(env(), OUTSIDER))).toEqual([])
+  expect((await listStaffBirthdaysIfAllowed(asUser(env(), ADMIN))).map((b) => b.name)).toEqual(['한가람'])
 })

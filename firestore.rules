@@ -201,6 +201,31 @@ service cloud.firestore {
       }
     }
 
+    // ---------- 선생님 생일 ----------
+    // 로그인하지 않는 선생님도 있어서 계정(teachers)과 따로 둔다. 학생 문서처럼 관리자만 읽고 쓴다.
+    // 누구나 보는 것은 게시된 주보의 members/main 에 복사된 그 달의 이름과 날짜뿐이다.
+    // { name, birthday: 'MM-DD', lunar, title? } — 태어난 해·전화번호 같은 다른 칸은 두지 못한다.
+    // 이름과 호칭은 게시된 주보에 그대로 실리므로, 이름에는 숫자(전각 포함)를 곁들이지 못하고
+    // 호칭은 목사님·선생님·부장님·부감님 넷 가운데 하나다(없으면 화면에서 "선생님")
+    // (docs/intent/teacher-birthdays.md). lunar 가 true 면 음력 월-일(길어야 30일).
+    match /staffBirthdays/{id} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['name', 'birthday', 'lunar', 'title'])
+        && request.resource.data.keys().hasAll(['name', 'birthday', 'lunar'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 20
+        && request.resource.data.name.matches('[^0-9０-９]*')
+        && request.resource.data.name.matches('(?s).*\\S.*')
+        && request.resource.data.lunar is bool
+        && request.resource.data.birthday is string
+        && request.resource.data.birthday.matches('(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')
+        && !(request.resource.data.lunar && request.resource.data.birthday.matches('.*-31'))
+        && (!('title' in request.resource.data)
+            || request.resource.data.title in ['목사님', '선생님', '부장님', '부감님']);
+    }
+
     // ---------- 콘텐츠: 주보 · 설교 · 광고 · 설정 ----------
     // 공개 콘텐츠라 누구나 읽고, 관리자만 쓴다. 주보·설교 문서 ID는 주일 날짜(yyyy-mm-dd).
     // 단, 임시저장 주보(published:false)는 관리자만 읽는다. 목록 질의는 where('published','==',true)를

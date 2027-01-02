@@ -1,6 +1,8 @@
-import type { ClassDoc, Invite, MemberInfo, Student, Teacher, WithId } from '../types';
+import type { ClassDoc, Invite, MemberInfo, StaffBirthday, Student, Teacher, WithId } from '../types';
 import { rosterClasses } from '../lib/bulletin';
+import { DEFAULT_TITLE } from '../lib/korean';
 import { groupServants } from '../lib/servants';
+import { staffBirthdaysInMonth } from '../lib/staffBirthdays';
 
 export const CHURCH = '명지대학교교회 1416 중등부';
 export { SELF_CHECK, WORSHIP_TIME } from '../lib/worshipGuide';
@@ -107,7 +109,8 @@ export function lineStarts(widths: number[], separator: number, available: numbe
   return starts;
 }
 
-export interface BirthdayEntry { name: string; grade: string; day: number }
+/** grade: 학생은 반, 선생님은 호칭(괄호 안에 찍힌다). staff: 선생님 — 한 칸에 셋이 모여도 호칭을 남긴다. */
+export interface BirthdayEntry { name: string; grade: string; day: number; staff?: true }
 
 export function birthdayCalendar(date: string, birthdays: BirthdayEntry[]) {
   const [year, month] = date.split('-').map(Number);
@@ -131,16 +134,23 @@ export function community(
   teachers: Teacher[],
   invites: WithId<Invite>[],
   present: ReadonlyMap<string, boolean>,
+  staffBirthdays: readonly StaffBirthday[] = [],
 ) {
   const registered = new Set(teachers.map((t) => t.email.toLowerCase()));
   const staff = [...teachers, ...invites.filter((i) => !registered.has(i.id.toLowerCase()))];
   const active = students.filter((s) => s.active).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
   const labels = new Map(classes.map((c) => [c.id, c.name]));
-  const birthdays = active.flatMap(({ birthday, name, classId }) =>
-    birthday && birthday.slice(0, 2) === date.slice(5, 7)
-      ? [{ day: Number(birthday.slice(3)), name, grade: labels.get(classId) ?? '' }]
-      : [],
-  );
+  // 학생은 이름 옆에 반, 선생님은 호칭. 선생님의 음력 생일은 그 해 양력 날짜의 칸에 든다.
+  const birthdays = [
+    ...active.flatMap(({ birthday, name, classId }) =>
+      birthday && birthday.slice(0, 2) === date.slice(5, 7)
+        ? [{ day: Number(birthday.slice(3)), name, grade: labels.get(classId) ?? '' }]
+        : [],
+    ),
+    ...staffBirthdaysInMonth(staffBirthdays, date).map((b) => ({
+      day: Number(b.date.slice(3)), name: b.name, grade: b.title?.trim() || DEFAULT_TITLE, staff: true as const,
+    })),
+  ];
   const roster = rosterClasses(classes, students, staff, present);
   return { roster, calendar: birthdayCalendar(date, birthdays), count: active.length };
 }

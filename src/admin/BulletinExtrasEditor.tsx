@@ -28,7 +28,7 @@ import s from './BulletinEditor.module.css';
 
 /**
  * [지난 주 출석·새 친구·생일] 카드 내용. 값은 부르는 쪽 폼이 가진다(제어 컴포넌트).
- * "불러오기"는 출석 기록·학생 명단에서 채우기만 하고, 그 뒤 손으로 고친 값이 저장된다.
+ * "불러오기"는 출석 기록·학생 명단·선생님 생일에서 채우기만 하고, 그 뒤 손으로 고친 값이 저장된다.
  */
 export function BulletinExtrasEditor({
   date,
@@ -115,7 +115,7 @@ export function BulletinExtrasEditor({
           출석·새 친구·생일 불러오기
         </Button>
         <p className={s.hint}>
-          출석 기록과 학생 명단에서 채워요. 반별 명단(학생 이름과 지난주 출석 표시)도 함께 실려요.
+          출석 기록과 학생 명단, 선생님 생일에서 채워요. 반별 명단(학생 이름과 지난주 출석 표시)도 함께 실려요.
         </p>
       </div>
 

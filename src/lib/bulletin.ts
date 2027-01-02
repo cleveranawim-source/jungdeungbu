@@ -143,6 +143,11 @@ export function birthdaysInMonth(students: WithId<Student>[], dateId: string): B
     .sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name, 'ko'));
 }
 
+/** 학생 생일과 선생님 생일을 한 목록으로: 날짜순 → 이름순. */
+export function mergeBirthdays(...lists: Birthday[][]): Birthday[] {
+  return lists.flat().sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name, 'ko'));
+}
+
 /** 그 주일에 출석했고 그 전 출석이 하나도 없을 때만 true. */
 export function isFirstAttendance(records: Pick<AttendanceDoc, 'date' | 'present'>[], sunday: string): boolean {
   if (!records.some((r) => r.date === sunday && r.present)) return false;

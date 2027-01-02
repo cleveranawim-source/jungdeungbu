@@ -1,0 +1,63 @@
+/* 선생님 생일 화면에만 쓰는 조각. 나머지는 학생 명단(RosterAdmin.module.css)과 같은 모양을 쓴다. */
+
+/* 날짜 한가운데(「12월 / 22일」)에서 줄이 꺾이지 않게 */
+.keep {
+  white-space: nowrap;
+}
+
+/* 미리보기 줄: 이름 아래에 날짜(위 목록과 같은 모양) */
+.stack {
+  display: flex;
+  flex: 1 1 100%;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* 미리보기 요약: 짧은 줄 여럿 */
+.tally {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.tally p {
+  margin: 0;
+}
+
+/* 호칭 고르기: 넷 가운데 하나(반·관리자 화면의 호칭 단추와 같은 모양) */
+.choice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.choiceLabel {
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+}
+/* 넷이 좁은 휴대폰에서도 한 줄에 */
+.choices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  max-width: 26rem;
+}
+.choiceItem {
+  min-height: var(--touch-min);
+  padding: 0 var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+.choiceItem[aria-checked='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent-text);
+  font-weight: var(--weight-bold);
+}
+.choiceItem:active {
+  background: var(--accent-soft);
+}
