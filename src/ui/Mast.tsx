@@ -12,7 +12,7 @@ import { ThemeButton } from './ThemeButton';
 import s from './Mast.module.css';
 
 /**
- * 머리 그림 넉 장(같은 세 친구). wall = 그림 한 장을 함께 붙인다(이번 주), hang = 둘이 건다(소식),
+ * 머리 그림 넉 장(같은 세 친구). wall = 돌담을 함께 쌓는다(이번 주), hang = 둘이 건다(소식),
  * print = 탁자에서 잇는다(우리 반), walk = 함께 걸어간다(안내·말씀·관리).
  */
 const ART = {
