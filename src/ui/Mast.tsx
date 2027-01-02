@@ -40,12 +40,10 @@ export interface MastProps {
   date?: ReactNode;
   /** 제목 글자 수에 맞춰 크기를 줄일 때(표어): 가장 긴 줄의 글자 수 */
   letters?: number;
-  /** 제목 오른쪽에 놓는 길 하나(일하는 화면의 「학생 화면에서 보기」). 좁으면 제목 아래로 내려간다 */
-  action?: ReactNode;
 }
 
 /** 화면 맨 위의 그림 머리. 글자는 모두 HTML이고 그림은 꾸밈이다(화면 읽기에서 숨긴다). */
-export function Mast({ variant = 'short', art, lead, title, date, letters, action }: MastProps) {
+export function Mast({ variant = 'short', art, lead, title, date, letters }: MastProps) {
   const [loaded, setLoaded] = useState(false);
   // 이번 방문에서 처음 보는 머리만 글자가 자리 잡고 밑줄이 그어진다. 탭을 오갈 때마다 되풀이하지 않는다.
   // (머리는 화면을 오가도 같은 자리에서 다시 쓰이므로, 그림·모양이 바뀔 때마다 처음인지 다시 본다.)
@@ -81,9 +79,8 @@ export function Mast({ variant = 'short', art, lead, title, date, letters, actio
         <div className={s.lead}>{lead}</div>
         <ThemeButton className={s.mode} />
       </div>
-      <div className={action ? `${s.headline} ${s.withAction}` : s.headline}>
+      <div className={s.headline}>
         <h1 style={letters ? { ['--letters' as string]: letters } : undefined}>{title}</h1>
-        {action && <div className={s.action}>{action}</div>}
         {date && <div className={s.date}>{date}</div>}
       </div>
     </header>

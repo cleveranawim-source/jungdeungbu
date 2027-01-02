@@ -1,5 +1,8 @@
 import { expect, test } from 'vitest';
-import { clearDeviceData, clearLegacyStudentLink, LEGACY_STUDENT_TOKEN_KEY, type KeyValueStorage } from '../../src/lib/deviceData';
+import {
+  clearDeviceData, clearLegacyStudentLink, LEGACY_ADMIN_MARK_KEY, LEGACY_ADMIN_PLACE_KEY, LEGACY_STUDENT_TOKEN_KEY,
+  type KeyValueStorage,
+} from '../../src/lib/deviceData';
 
 function fakeStorage(): KeyValueStorage {
   const map = new Map<string, string>();
@@ -13,6 +16,19 @@ test('예전 앱이 남긴 학생 링크를 지운다. 저장소가 막혀 있�
   expect(st.getItem(LEGACY_STUDENT_TOKEN_KEY)).toBeNull();
   expect(() => clearLegacyStudentLink(null)).not.toThrow();
   expect(() => clearLegacyStudentLink({ getItem: () => null, setItem: () => {}, removeItem: () => { throw new Error('blocked'); } })).not.toThrow();
+});
+
+test('「관리로 돌아가기」가 있던 동안 기기에 적어 둔 표시(관리자 계정 · 돌아갈 곳)도 지운다', () => {
+  const st = fakeStorage();
+  const session = fakeStorage();
+  st.setItem(LEGACY_ADMIN_MARK_KEY, 'admin-uid');
+  session.setItem(LEGACY_ADMIN_PLACE_KEY, 'rejoice');
+  clearLegacyStudentLink(st, session);
+  expect(st.getItem(LEGACY_ADMIN_MARK_KEY)).toBeNull();
+  expect(session.getItem(LEGACY_ADMIN_PLACE_KEY)).toBeNull();
+  const blocked = { removeItem: () => { throw new Error('blocked'); } };
+  expect(() => clearLegacyStudentLink(st, blocked)).not.toThrow();
+  expect(() => clearLegacyStudentLink(st, null)).not.toThrow();
 });
 
 test('로그아웃 정리: 예전 학생 링크를 지우고 Firestore 캐시 지우기를 부른다', async () => {

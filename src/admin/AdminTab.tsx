@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { teacherHref } from '../app/router';
+import { openHref, teacherHref } from '../app/router';
 import { useLoader } from '../app/useLoader';
 import { getPrayerReader } from '../data/prayers';
 import { db } from '../lib/firebase';
@@ -76,6 +76,17 @@ function AdminMenu({ myUid }: { myUid: string }) {
   const showPrayers = reader.data !== undefined && (reader.data === null || reader.data.uid === myUid);
   return (
     <nav aria-label="관리 메뉴" className={s.menu} aria-busy={reader.data === undefined && !reader.error}>
+      {/* 올린 것이 학생들에게 어떻게 보이는지 보러 가는 길(docs/intent/view-as-student.md). 관리 화면이 아니라 밖으로 나가는 길이라
+          묶음 위에 따로 둔다. 돌아올 때는 안내 맨 아래의 「관리자 로그인」: 로그인은 풀리지 않아 바로 들어온다. */}
+      <a className={`${s.item} ${s.see}`} href={openHref()}>
+        <Icon name="eye" />
+        <span className={s.text}>
+          <span className={s.label}>학생 화면 보기</span>
+          <span className={s.desc}>돌아올 땐 안내 맨 아래 「관리자{'\u00A0'}로그인」을 눌러요</span>
+        </span>
+        {/* 관리 안의 다른 화면(>)이 아니라 밖으로 나가는 길이라 화살표를 달리 둔다(학생 화면의 길들과 같은 →) */}
+        <Icon name="arrow" size={20} />
+      </a>
       {ADMIN_MENU_GROUPS.map((group) => (
         <section key={group.title} className={s.group}>
           <header className={s.groupHead}>

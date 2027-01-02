@@ -92,4 +92,15 @@
 .old:disabled { opacity: .45; cursor: default; }
 .old:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; border-radius: var(--radius-sm); }
 
+.see { margin: 0; text-align: center; }
+.see a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--touch-min);
+  color: var(--accent-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  text-decoration: none;
+}
 .barIssue { margin: 0; font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--danger); }
