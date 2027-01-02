@@ -402,6 +402,14 @@ function Ready({
   const navigate = useTabNavigate();
   const guarded = useGuardedLinkClick();
 
+  // 「관리로 돌아가기」가 돌아올 곳: 지금 있는 관리 화면. 관리 화면이 아니면(주보 · 출석 · 관리 메뉴 · 예배 화면) 잊는다.
+  // 훅이라 아래의 예배 화면 갈림보다 앞에 둔다.
+  const place = section?.key;
+  useEffect(() => {
+    if (place) rememberAdminPlace(place);
+    else forgetAdminPlace();
+  }, [place]);
+
   // 예배 화면: 탭과 머리 없이 화면 전체를 쓴다(예배실에 띄운다)
   if (tab === 'show') return <ShowScreen date={sub} thisSunday={thisSunday} onSignOut={onSignOut} />;
 
@@ -430,12 +438,6 @@ function Ready({
   // 학생 화면에 짝이 있는 관리 화면: 그 내용이 실리는 탭으로 건너가는 길(docs/intent/view-as-student.md).
   // 머리에는 이름을 다 적고, 읽어 내려가 접힌 머리줄에는 짧게 둔다. 저장 안 한 내용이 있으면 편집 화면이 먼저 묻는다.
   const seeHref = section ? studentHref(section.key) : null;
-  // 「관리로 돌아가기」가 돌아올 곳: 지금 있는 관리 화면. 관리 화면이 아니면(주보 · 출석 · 관리 메뉴) 잊는다.
-  const place = section?.key;
-  useEffect(() => {
-    if (place) rememberAdminPlace(place);
-    else forgetAdminPlace();
-  }, [place]);
   function see(e: MouseEvent<HTMLAnchorElement>) {
     if (!seeHref) return;
     // 새 창으로 열 때는 브라우저에 맡긴다
