@@ -2,7 +2,7 @@
 // 주일의 예배 순서에 넣어 예배실에서 처음부터 끝까지 넘긴다. 악보는 로그인한 담당자에게만 열린다.
 // 악보는 지어낸 그림이다(오선·마디줄·음표·가사 자리의 네모).
 import { deflateSync } from 'node:zlib';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { collection, doc, getDocs, setDoc } from 'firebase/firestore';
 import { nearestSunday, toDateId } from '../../src/lib/dates';
 import { EMPTY_CHURCH_INFO } from '../../src/types';
@@ -451,5 +451,233 @@ test.describe('손가락으로 쓰는 화면', () => {
     expect(box!.x).toBeGreaterThanOrEqual(0);
     expect(box!.x + box!.width).toBeLessThanOrEqual(360);
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/show-narrow.png` });
+  });
+});
+
+// 발표자 화면(docs/intent/presenter-screen.md): 예배 화면 창은 프로젝터의 청중 화면이 되고, 노트북에는 발표자 화면 창이 뜬다.
+// 시험 브라우저에는 화면이 하나뿐이라, 창을 어느 화면에 놓는지는 브라우저의 화면 목록을 지어내서 본다.
+test.describe('발표자 화면', () => {
+  /** 주보의 순서 셋: 표지 · 경배와 찬양 · 설교 · 찬송 · 마침, 다섯 장 */
+  const openShow = async (page: Page) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await loginAsEmu(page, ADMIN, '한이솔');
+    await page.goto(`#/t/show/${SUNDAY}`);
+    await expect(page.getByText('1 / 5')).toBeVisible();
+  };
+  const openDesk = async (page: Page) => {
+    await page.mouse.move(640, 300);
+    await page.mouse.move(640, 700, { steps: 5 });
+    const [desk] = await Promise.all([page.waitForEvent('popup'), page.getByRole('button', { name: '발표자 화면 열기' }).click()]);
+    await desk.setViewportSize({ width: 1366, height: 700 });
+    await expect(desk.getByRole('heading', { name: '발표자 화면' })).toBeVisible();
+    return desk;
+  };
+  /** 창 자리를 잡아 주지 못하는 브라우저(크롬·엣지가 아닌 것)처럼 */
+  const noPlacing = (page: Page) => page.addInitScript(() => {
+    Object.defineProperty(window, 'getScreenDetails', { value: undefined, configurable: true });
+  });
+
+  test('열면 청중 화면에는 슬라이드만 남고, 어느 창에서 넘겨도 함께 넘어간다', async ({ page }) => {
+    test.setTimeout(60_000);
+    await noPlacing(page);
+    await openShow(page);
+    const stage = page.getByRole('img').first();
+    const bar = page.getByRole('toolbar', { name: '예배 화면 조작' });
+    await page.keyboard.press('ArrowRight');
+    await expect(stage).toHaveAccessibleName(/경배와 찬양/);
+
+    const desk = await openDesk(page);
+    await expect(desk).toHaveURL(new RegExp(`#/t/presenter/${SUNDAY}$`));
+    // 청중 화면: 조작 줄도 손잡이도 알림도 없고, 마우스 화살표도 보이지 않는다
+    await expect(page.locator('main')).toHaveAttribute('data-audience', 'true');
+    await expect(bar).toHaveCount(0);
+    await expect(page.locator('main')).toHaveCSS('cursor', 'none');
+    await page.mouse.move(640, 300);
+    await page.mouse.move(640, 700, { steps: 5 });
+    await expect(bar).toHaveCount(0);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/audience.png` });
+
+    // 발표자 화면: 보던 장을 이어받아 지금 장(크게), 다음 장(작게), 예배 순서, 시계
+    const now = desk.getByRole('region', { name: '지금 장' });
+    await expect(now.getByRole('img')).toHaveAccessibleName(/경배와 찬양/);
+    await expect(desk.getByRole('button', { name: /^다음 장으로: .*설교/ })).toBeVisible();
+    await expect(desk.getByRole('status', { name: '5장 가운데 2번째 장' })).toBeVisible();
+    await expect(desk.getByLabel(/^지금 시각 (오전|오후) \d{1,2}:\d{2}$/)).toBeVisible();
+    const order = desk.getByRole('navigation', { name: '예배 순서' });
+    await expect(order.getByRole('button', { name: /경배와 찬양/ })).toHaveAttribute('aria-current', 'true');
+    // 청중 화면이 전체 화면이 아니면 알려 준다(시험 브라우저는 전체 화면이 아니다)
+    await expect(desk.getByText(/청중 화면이 전체 화면이 아니에요/)).toBeVisible();
+    await expect(desk.getByRole('button', { name: '전체 화면으로 펼치기' })).toBeVisible();
+    if (process.env.SHOTS) {
+      await desk.screenshot({ path: `${process.env.SHOTS}/desk.png` });
+      // 큰 화면과 낮은 창에서의 모양(눈으로 본다)
+      for (const [w, h] of [[1920, 1080], [1280, 600]]) {
+        await desk.setViewportSize({ width: w, height: h });
+        await desk.screenshot({ path: `${process.env.SHOTS}/desk-${w}.png` });
+      }
+      await desk.setViewportSize({ width: 1366, height: 700 });
+    }
+
+    // 발표자 화면에서 넘기면 청중 화면이 따라 넘어간다
+    await desk.getByRole('button', { name: '다음 장', exact: true }).click();
+    await expect(stage).toHaveAccessibleName(/설교/);
+    await expect(now.getByRole('img')).toHaveAccessibleName(/설교/);
+    // 청중 화면 쪽에 초점이 있어 리모컨의 키가 그 창으로 가도 함께 넘어간다
+    await page.keyboard.press('PageDown');
+    await expect(now.getByRole('img')).toHaveAccessibleName(/찬송/);
+    await expect(stage).toHaveAccessibleName(/찬송/);
+    await desk.keyboard.press('ArrowLeft');
+    await expect(stage).toHaveAccessibleName(/설교/);
+
+    // 화면 가리기: 청중 화면이 가려지고 발표자 화면이 그것을 알려 준다. 단추를 마우스로 누른 뒤의 스페이스는 다음 장이다
+    await desk.getByRole('button', { name: '화면 가리기' }).click();
+    await expect(stage).toHaveAccessibleName('화면을 가렸어요');
+    await expect(desk.getByText('청중 화면을 가렸어요')).toBeVisible();
+    if (process.env.SHOTS) await desk.screenshot({ path: `${process.env.SHOTS}/desk-dim.png` });
+    await desk.getByRole('button', { name: '다시 보이기' }).click();
+    await expect(stage).toHaveAccessibleName(/설교/);
+    await desk.keyboard.press('Space');
+    await expect(stage).toHaveAccessibleName(/찬송/);
+
+    // 순서 목록으로 건너뛰기, 다음 장 미리 보기를 눌러 넘기기
+    await order.getByRole('button', { name: /시작/ }).click();
+    await expect(stage).toHaveAccessibleName('표지');
+    await desk.getByRole('button', { name: /^다음 장으로: / }).click();
+    await expect(stage).toHaveAccessibleName(/경배와 찬양/);
+    // 마지막 장에서는 다음 장이 없다
+    await desk.keyboard.press('End');
+    await expect(stage).toContainText('다음 주일에 만나요');
+    await expect(desk.getByText('마지막 장이에요')).toBeVisible();
+    await expect(desk.getByRole('button', { name: '다음 장', exact: true })).toBeDisabled();
+    if (process.env.SHOTS) await desk.screenshot({ path: `${process.env.SHOTS}/desk-end.png` });
+
+    // 끝내기: 한 번 더 묻고, 발표자 화면 창은 닫히고 예배 화면이 어떻게 끝낼지 묻는다
+    await desk.getByRole('button', { name: '끝내기' }).click();
+    const ending = desk.getByRole('dialog', { name: '예배 화면 끝내기' });
+    if (process.env.SHOTS) await desk.screenshot({ path: `${process.env.SHOTS}/desk-ending.png` });
+    await ending.getByRole('button', { name: '계속하기' }).click();
+    await expect(ending).toHaveCount(0);
+    await desk.getByRole('button', { name: '끝내기' }).click();
+    await Promise.all([desk.waitForEvent('close'), ending.getByRole('button', { name: '끝내기' }).click()]);
+    await expect(page.getByRole('dialog', { name: '예배 화면 끝내기' })).toBeVisible();
+    await expect(page.locator('main')).not.toHaveAttribute('data-audience', 'true');
+    await expect(bar).toHaveCSS('opacity', '1');
+    await expect(stage).toContainText('다음 주일에 만나요');
+  });
+
+  test('발표자 화면 창을 닫으면 예배 화면이 한 화면으로 돌아오고, 청중 화면 창이 닫히면 발표자 화면에서 이어 한다', async ({ page }) => {
+    test.setTimeout(60_000);
+    await noPlacing(page);
+    await openShow(page);
+    const bar = page.getByRole('toolbar', { name: '예배 화면 조작' });
+
+    // 발표자 화면 창을 닫았다: 조작 줄이 돌아온다(보던 장 그대로)
+    let desk = await openDesk(page);
+    await desk.keyboard.press('ArrowRight');
+    await expect(page.getByRole('img').first()).toHaveAccessibleName(/경배와 찬양/);
+    await desk.close();
+    await expect(page.locator('main')).not.toHaveAttribute('data-audience', 'true');
+    await page.mouse.move(640, 300);
+    await page.mouse.move(640, 700, { steps: 5 });
+    await expect(bar).toHaveCSS('opacity', '1');
+    await expect(page.getByText('2 / 5')).toBeVisible();
+
+    // 청중 화면 창이 닫혔다(다른 화면으로 가 버렸다): 발표자 화면이 알리고, 그 창에서 보던 장부터 잇는다
+    desk = await openDesk(page);
+    await desk.keyboard.press('ArrowRight');
+    await expect(desk.getByRole('region', { name: '지금 장' }).getByRole('img')).toHaveAccessibleName(/설교/);
+    await page.goto('#/t/admin/worship');
+    await expect(desk.getByText('청중 화면 창이 닫혔어요')).toBeVisible();
+    // 지금 장이 아무에게도 나가지 않는다고, 슬라이드 위에서도 알린다
+    await expect(desk.getByText('청중 화면 없음')).toBeVisible();
+    await expect(desk.getByText('지금은 청중에게 나가지 않아요')).toBeVisible();
+    if (process.env.SHOTS) await desk.screenshot({ path: `${process.env.SHOTS}/desk-alone.png` });
+    // 창을 좁혀도 옆으로 넘치지 않는다
+    await desk.setViewportSize({ width: 720, height: 900 });
+    expect(await desk.evaluate(() => document.querySelector('main')!.scrollWidth <= window.innerWidth)).toBe(true);
+    // 지금 장 아래에 넘기는 단추가, 그 아래에 다음 장이 겹치지 않고 이어진다
+    const slideBox = (await desk.getByRole('region', { name: '지금 장' }).getByRole('img').boundingBox())!;
+    const nextBox = (await desk.getByRole('button', { name: '다음 장', exact: true }).boundingBox())!;
+    const peekBox = (await desk.getByRole('button', { name: /^다음 장으로: / }).boundingBox())!;
+    expect(slideBox.width).toBeGreaterThan(600);
+    expect(nextBox.y).toBeGreaterThanOrEqual(slideBox.y + slideBox.height);
+    expect(peekBox.y).toBeGreaterThanOrEqual(nextBox.y + nextBox.height);
+    // 좁아도 다음 장은 지금 장보다 작다
+    expect(peekBox.width).toBeLessThan(slideBox.width / 2);
+    if (process.env.SHOTS) await desk.screenshot({ path: `${process.env.SHOTS}/desk-narrow.png` });
+    await desk.setViewportSize({ width: 1366, height: 700 });
+    await desk.getByRole('button', { name: '이 창에서 이어 하기' }).click();
+    await expect(desk).toHaveURL(new RegExp(`#/t/show/${SUNDAY}$`));
+    await expect(desk.getByRole('img').first()).toHaveAccessibleName(/설교/);
+    await expect(desk.getByText('3 / 5')).toBeVisible();
+  });
+
+  test('노트북과 프로젝터: 한 번 눌러 프로젝터에 전체 화면, 노트북 자리에 발표자 화면 창', async ({ page }) => {
+    // 브라우저의 화면 목록을 지어낸다: 왼쪽에 노트북(1366×768, 작업 표시줄 40), 오른쪽에 프로젝터(1920×1080)
+    await page.addInitScript(() => {
+      const laptop = { left: 0, top: 0, width: 1366, height: 768, availLeft: 0, availTop: 0, availWidth: 1366, availHeight: 728, isInternal: true };
+      const projector = { left: 1366, top: 0, width: 1920, height: 1080, availLeft: 1366, availTop: 0, availWidth: 1920, availHeight: 1080, isInternal: false };
+      const calls: unknown[] = [];
+      Object.assign(window, { __calls: calls });
+      Object.defineProperty(window.screen, 'isExtended', { get: () => true, configurable: true });
+      Object.defineProperty(window, 'getScreenDetails', { value: async () => ({ screens: [laptop, projector], currentScreen: laptop }), configurable: true });
+      let full: Element | null = null;
+      Object.defineProperty(document, 'fullscreenElement', { get: () => full, configurable: true });
+      Element.prototype.requestFullscreen = function (options?: FullscreenOptions & { screen?: { left: number } }) {
+        calls.push(['full', options?.screen?.left ?? null]);
+        full = this;
+        document.dispatchEvent(new Event('fullscreenchange'));
+        return Promise.resolve();
+      };
+      const open = window.open.bind(window);
+      window.open = (url, name, features) => { calls.push(['open', name, features]); return open(url, name, features); };
+    });
+    await openShow(page);
+    const desk = await openDesk(page);
+    // 먼저 프로젝터(왼쪽 끝이 1366인 화면)에 전체 화면, 그다음 노트북의 쓸 수 있는 자리에 창
+    expect(await page.evaluate(() => (window as unknown as { __calls: unknown[] }).__calls)).toEqual([
+      ['full', 1366],
+      ['open', 'jdb-show-desk', 'popup,left=0,top=0,width=1366,height=728'],
+    ]);
+    await expect(page.locator('main')).toHaveAttribute('data-audience', 'true');
+    // 발표자 화면은 청중 화면이 전체 화면으로 나가고 있다고 알려 준다
+    await expect(desk.getByText('청중 화면에 나가고 있어요')).toBeVisible();
+    await expect(desk.getByText(/전체 화면이 아니에요/)).toHaveCount(0);
+    if (process.env.SHOTS) await desk.screenshot({ path: `${process.env.SHOTS}/desk-live.png` });
+    await desk.close();
+  });
+
+  test('화면이 하나로 잡혀 있으면 나누지 않고 「확장」으로 바꾸는 법을 알려 준다', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window.screen, 'isExtended', { get: () => false, configurable: true });
+      Object.defineProperty(window, 'getScreenDetails', { value: async () => { throw new Error('부르지 않는다'); }, configurable: true });
+    });
+    await openShow(page);
+    let popups = 0;
+    page.on('popup', () => { popups += 1; });
+    await page.mouse.move(640, 300);
+    await page.mouse.move(640, 700, { steps: 5 });
+    await page.getByRole('button', { name: '발표자 화면 열기' }).click();
+    const note = page.getByRole('alertdialog', { name: '발표자 화면 열기' });
+    await expect(note).toContainText('화면이 하나로 잡혀 있어요');
+    await expect(note).toContainText('확장');
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/show-single.png` });
+    await note.getByRole('button', { name: '알겠어요' }).click();
+    await expect(note).toHaveCount(0);
+    expect(popups).toBe(0);
+    // 한 화면으로 그대로 쓴다
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByText('2 / 5')).toBeVisible();
+
+    // 연습: 화면이 하나여도 「이 화면에서 열어 보기」로 발표자 화면을 띄워 볼 수 있다
+    await page.mouse.move(640, 300);
+    await page.mouse.move(640, 700, { steps: 5 });
+    await page.getByRole('button', { name: '발표자 화면 열기' }).click();
+    const [desk] = await Promise.all([page.waitForEvent('popup'), note.getByRole('button', { name: '이 화면에서 열어 보기' }).click()]);
+    await expect(desk.getByRole('heading', { name: '발표자 화면' })).toBeVisible();
+    await expect(desk.getByRole('region', { name: '지금 장' }).getByRole('img')).toHaveAccessibleName(/경배와 찬양/);
+    await expect(note).toHaveCount(0);
+    await expect(page.locator('main')).toHaveAttribute('data-audience', 'true');
+    await desk.close();
   });
 });
