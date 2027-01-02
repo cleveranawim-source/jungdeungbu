@@ -1,14 +1,15 @@
-import { doc, getDoc, writeBatch, type Firestore } from 'firebase/firestore';
+import { doc, writeBatch, type Firestore } from 'firebase/firestore';
 import { EMPTY_CHURCH_INFO, type ChurchInfo, type MemberInfo } from '../types';
 import { isPermissionDenied } from './errors';
+import { readDoc, type ReadFrom } from './read';
 
 // 이름·전화번호가 든 memberInfo 는 settings 와 따로 잠가 둔다(settings 는 누구나 읽는다).
 const CHURCH_PATH = 'settings/info';
 const MEMBER_PATH = 'memberInfo/main';
 
 /** 공개 안내. 문서가 없거나 칸이 빠져 있어도 빈 값으로 메워 돌려준다. */
-export async function getChurchInfo(db: Firestore): Promise<ChurchInfo> {
-  const snap = await getDoc(doc(db, CHURCH_PATH));
+export async function getChurchInfo(db: Firestore, from?: ReadFrom): Promise<ChurchInfo> {
+  const snap = await readDoc(doc(db, CHURCH_PATH), from);
   const raw = (snap.exists() ? snap.data() : {}) as Partial<ChurchInfo>;
   const e = EMPTY_CHURCH_INFO;
   return {
@@ -20,9 +21,9 @@ export async function getChurchInfo(db: Firestore): Promise<ChurchInfo> {
 }
 
 /** 섬기는 분·연락처. 없거나 볼 권한이 없으면(로그인 없음) null. */
-export async function getMemberInfo(db: Firestore): Promise<MemberInfo | null> {
+export async function getMemberInfo(db: Firestore, from?: ReadFrom): Promise<MemberInfo | null> {
   try {
-    const snap = await getDoc(doc(db, MEMBER_PATH));
+    const snap = await readDoc(doc(db, MEMBER_PATH), from);
     return snap.exists() ? (snap.data() as MemberInfo) : null;
   } catch (e) {
     if (isPermissionDenied(e)) return null;

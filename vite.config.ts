@@ -6,7 +6,8 @@ export default defineConfig({
   // Firebase Hosting(mjuc1416.web.app) 뿌리에서 연다. 예전 GitHub Pages 주소는 redirect/ 가 새 주소로 넘긴다.
   base: '/',
   plugins: [react()],
-  // 화면 수정으로 Firebase SDK 청크가 바뀌지 않게 분리한다. 라우트는 계속 정적 import한다.
+  // 화면 수정으로 Firebase SDK 청크가 바뀌지 않게 분리한다.
+  // 누구나 보는 화면은 정적 import, 선생님·관리 화면만 그 주소로 들어올 때 따로 받는다(app/App.tsx).
   build: {
     chunkSizeWarningLimit: 1000,
     rolldownOptions: {

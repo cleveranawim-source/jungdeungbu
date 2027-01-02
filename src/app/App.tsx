@@ -1,11 +1,36 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react';
 import { clearLegacyStudentLink } from '../lib/deviceData';
 import { OpenApp } from '../open/OpenApp';
-import { TeacherApp } from '../teacher/TeacherApp';
+import { newBuildLoaded, reloadForNewBuild } from '../lib/newBuild';
+import { Button } from '../ui/Button';
+import { EmptyState } from '../ui/EmptyState';
+import { Loading } from '../ui/Loading';
 import { interceptHistory, linksTo } from './leaveGuard';
 import { storyRouteChanged } from './storyOrigin';
 import { canonicalHash, parseHash, type Route } from './router';
 import { ToastProvider } from './Toast';
+
+// 선생님·관리 화면(편집·예배 화면·인쇄)은 그 주소로 들어올 때만 받는다: 누구나 보는 첫 화면이 그 코드까지 기다리지 않게.
+const TeacherApp = lazy(() => import('../teacher/TeacherApp').then(
+  (m) => {
+    newBuildLoaded();
+    return { default: m.TeacherApp };
+  },
+  // 새 판이 올라가 옛 조각이 사라졌으면 한 번 새로 불러온다(그동안은 「불러오는 중」 그대로). 그래도 안 되면 안내를 보인다.
+  // 그 사이 다른 화면으로 떠났다면 새로 불러오지 않는다(거기서 적던 글을 잃지 않게).
+  () => (parseHash(location.hash).kind === 'teacher' && reloadForNewBuild()
+    ? new Promise<never>(() => undefined)
+    : { default: ScreenUnavailable }),
+));
+
+function ScreenUnavailable() {
+  return (
+    <EmptyState icon="info" title="화면을 불러오지 못했어요"
+      action={<Button onClick={() => location.reload()}>다시 불러오기</Button>}>
+      인터넷 연결을 확인한 뒤 다시 불러와 주세요.
+    </EmptyState>
+  );
+}
 
 /**
  * 예전 개인 링크(`#/s/{토큰}/…`)나 모르는 주소로 들어오면 같은 화면의 바른 주소로 고쳐 쓴다.
@@ -93,7 +118,11 @@ export default function App() {
   return (
     <ToastProvider>
       {route.kind === 'open' && <OpenApp tab={route.tab} sub={route.sub} />}
-      {route.kind === 'teacher' && <TeacherApp tab={route.tab} sub={route.sub} />}
+      {route.kind === 'teacher' && (
+        <Suspense fallback={<Loading />}>
+          <TeacherApp tab={route.tab} sub={route.sub} />
+        </Suspense>
+      )}
     </ToastProvider>
   );
 }
