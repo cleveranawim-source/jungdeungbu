@@ -1,0 +1,106 @@
+/* 관리 → 리조이스: 주일 하나에 곡 줄(제목 + 유튜브 링크)을 순서대로 적는다. 찬양팀 선생님이 휴대폰으로 몇 분 안에 끝내는 화면. */
+.page { display: grid; gap: var(--space-5); min-width: 0; }
+.head { display: grid; gap: var(--space-3); }
+.plain { display: grid; gap: var(--space-3); margin: 0; padding: 0; border: 0; min-width: 0; }
+.lead { font-size: var(--text-sm); color: var(--muted); text-wrap: pretty; }
+.lead strong { color: var(--ink); background: var(--mark); padding-inline: 2px; }
+.lead span { color: var(--ink); }
+
+.rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+/* 곡 한 줄: 번호·순서 단추 → 제목 → 링크 → 찾은 영상 */
+.row {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) var(--space-3) var(--space-4);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+.top { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.grow { flex: 1; min-width: 0; }
+.row > input { margin-right: var(--space-1); }
+.row > label { margin-top: var(--space-1); }
+
+.issue { margin: 0; font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--danger); text-wrap: pretty; }
+.found { display: flex; align-items: center; gap: var(--space-3); margin: 0; font-size: var(--text-sm); }
+.side { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.side > span { color: var(--muted); text-wrap: pretty; }
+.side > .ok { display: inline-flex; align-items: center; gap: 4px; color: var(--ok); font-weight: var(--weight-bold); }
+.found a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--touch-min);
+  margin-left: calc(var(--space-2) * -1);
+  padding-inline: var(--space-2);
+  color: var(--accent-text);
+  font-weight: var(--weight-bold);
+  text-decoration: none;
+}
+.found a:focus-visible { outline: 3px solid var(--focus); outline-offset: -2px; border-radius: var(--radius-sm); }
+.thumb { flex: none; width: 96px; height: 54px; object-fit: cover; border-radius: var(--radius-sm); background: var(--soft); }
+/* 지우기는 순서 단추에서 한 칸 떼어 놓는다(잘못 누르지 않게) */
+.trash { margin-left: var(--space-3); }
+/* 방금 지운 곡: 되돌리기 */
+.undo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--soft);
+  font-size: var(--text-sm);
+}
+.undo span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.undo button {
+  flex: none;
+  min-height: var(--touch-min);
+  padding-inline: var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+}
+.undo button:disabled { opacity: .45; cursor: default; }
+.undo button:focus-visible { outline: 3px solid var(--focus); outline-offset: -2px; }
+.quiet { margin: 0; color: var(--muted); font-size: var(--text-sm); text-align: center; }
+
+/* 지난 찬양에서 가져오기 */
+.olds { list-style: none; margin: 0; padding: 0; display: grid; }
+.olds li + li { border-top: 1px solid var(--line); }
+.old {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--touch);
+  padding: var(--space-2) var(--space-1);
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.old svg { flex: none; color: var(--accent-text); }
+.old span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.old small { flex: none; color: var(--muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.old:disabled { opacity: .45; cursor: default; }
+.old:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; border-radius: var(--radius-sm); }
+
+.see { margin: 0; text-align: center; }
+.see a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--touch-min);
+  color: var(--accent-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  text-decoration: none;
+}
+.barIssue { margin: 0; font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--danger); }

@@ -81,7 +81,7 @@ const row = (page: Page, text: string) => page.getByRole('listitem').filter({ ha
 
 test('처음 온 사람이 주소만 열면 로그인 없이 네 탭을 읽는다: 새 친구·생일·섬기는 분·연락처까지', async ({ browser }) => {
   const { page } = await openVisitor(browser, '');
-  await expect(page.getByRole('tablist', { name: '메뉴', exact: true }).getByRole('tab')).toHaveText(['이번 주', '소식', '우리 반', '안내']);
+  await expect(page.getByRole('tablist', { name: '메뉴', exact: true }).getByRole('tab')).toHaveText(['이번 주', '소식', '우리 반', '안내', '리조이스']);
   await expect(page.getByRole('tab', { name: '이번 주' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('[data-mast]')).toContainText('제 1 호');
   await expect(page.getByRole('table', { name: '예배 순서' })).toContainText('함께 걷는 길');

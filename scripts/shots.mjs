@@ -1,4 +1,4 @@
-// 디자인 점검: 360×740·390×844 낮/밤, 1280×844 낮에서 누구나 보는 화면(네 탭과 안쪽 화면)과 관리자 화면을 찍어요.
+// 디자인 점검: 360×740·390×844 낮/밤, 1280×844 낮에서 누구나 보는 화면(다섯 탭과 안쪽 화면)과 관리자 화면을 찍어요.
 // 준비: `npm run emu` 와 `VITE_USE_EMULATOR=1 npm run dev` 를 켠 상태에서
 //   node scripts/shots.mjs <저장할 폴더> [앱 주소, 기본 http://localhost:5173/]
 // 에뮬레이터 Firestore 를 비우고 보기 좋은 시드를 넣은 뒤 찍는다(운영 데이터와 무관).
@@ -161,6 +161,11 @@ async function seedAll() {
       body: '열 명이 예수님께 고침을 받았어요. 그런데 돌아와 감사한 사람은 한 명뿐이었지요.\n\n이번 주, 지금 내가 서 있는 자리에서 감사할 것 세 가지를 찾아봐요. 큰일이 없어도 감사는 바로 여기서 시작돼요.',
       questions: ['요즘 당연하게 여겼던 것 중 감사할 일은 무엇인가요?', '이번 주 누구에게 고맙다고 말해 볼까요?'],
     });
+    // 리조이스: 이번 주일과 지난 두 주일의 찬양(영상 ID는 지어낸 것 — 찍는 동안 유튜브에는 나가지 않는다)
+    const praise = (date, songs) => put(`rejoice/${date}`, { date, songs: songs.map(([title, videoId]) => ({ title, videoId })), updatedBy: 'seed', updatedAt: Timestamp.now() });
+    await praise(SUN, [['은혜 아니면', 'shot_song_a'], ['주의 집에 거하는 자', 'shot_song_b'], ['나는 예배자입니다', 'shot_song_c'], ['주님 말씀 앞에 선', 'shot_song_d']]);
+    await praise(ago(1), [['예수 우리 왕이여', 'shot_song_e'], ['주를 향한 나의 사랑을', 'shot_song_f'], ['은혜 아니면', 'shot_song_a']]);
+    await praise(ago(2), [['주님 큰 영광 받으소서', 'shot_song_g'], ['내 모습 이대로', 'shot_song_h']]);
     await put('announcements/a1', { title: '중등부 겨울 수련회 신청', body: '12월 7일까지 반 선생님께 신청해 주세요. 회비 3만 원', startDate: ago(1), endDate: id(addDays(sunday, 21)), pinned: true, createdAt: Timestamp.now() });
     await put('announcements/a2', { title: '성탄 찬양 연습', body: '예배 후 2층 교육관에서 30분', startDate: SUN, endDate: SUN, pinned: false, createdAt: Timestamp.now() });
     await put('classes/shot-roster-a-01/prayers/p1', { authorUid: 'u1', studentName: '박별', text: '다음 주 시험 잘 볼 수 있게 기도해 주세요.', createdAt: Timestamp.now() });
@@ -173,10 +178,20 @@ async function seedAll() {
   await env.cleanup();
 }
 
+// 유튜브 재생 틀 자리에는 영상처럼 보이는 어두운 칸을 그린다(바깥 요청 없이 찍는다). 올리는 화면의 영상 작은 그림도 같은 색 칸으로 대신한다.
+const POSTER = `<!doctype html><meta charset="utf-8"><body style="margin:0;height:100vh;display:grid;place-items:center;background:linear-gradient(135deg,#1b2a4a,#0d1424)">
+<div style="width:64px;height:44px;border-radius:12px;background:#e53935;display:grid;place-items:center"><div style="border-left:18px solid #fff;border-top:11px solid transparent;border-bottom:11px solid transparent;margin-left:4px"></div></div>`;
+const THUMB = '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b2a4a"/><stop offset="1" stop-color="#0d1424"/></linearGradient></defs><rect width="320" height="180" fill="url(#g)"/><rect x="128" y="68" width="64" height="44" rx="12" fill="#e53935"/><path d="M152 79l20 11-20 11z" fill="#fff"/></svg>';
+async function noYouTube(context) {
+  await context.route('https://www.youtube-nocookie.com/**', (route) => route.fulfill({ contentType: 'text/html', body: POSTER }));
+  await context.route('https://i.ytimg.com/**', (route) => route.fulfill({ contentType: 'image/svg+xml', body: THUMB }));
+}
+
 const settle = async (p) => { await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(350); };
 
 async function teacherPage(browser, opts) {
   const context = await browser.newContext(opts);
+  await noYouTube(context);
   const t = await context.newPage();
   await t.clock.setFixedTime(sunday);
   await t.goto('#/t');
@@ -196,6 +211,8 @@ const openRoutes = [
   ['open-past', `#/bulletin/${ago(1)}`, '[data-bulletin]'],
   ['open-sermons', '#/sermon', 'main a'],
   ['open-sermon', `#/sermon/${SUN}`, 'main h2'],
+  ['open-rejoice', '#/rejoice', '[data-part="rejoice-past"]'],
+  ['open-rejoice-past', `#/rejoice/${ago(1)}`, '[data-part="rejoice"] iframe'],
 ];
 const teacherRoutes = [
   ['admin-bulletin', '#/t'],
@@ -204,7 +221,7 @@ const teacherRoutes = [
   ['admin-bulletin-editor', '#/t/admin/bulletin'], ['admin-info', '#/t/admin/info'],
   ['admin-roster', '#/t/admin/roster'], ['admin-stats', '#/t/admin/attendance'], ['admin-offerings', '#/t/admin/offerings'],
   ['admin-classes-teachers', '#/t/admin/classes'], ['admin-announcements', '#/t/admin/announcements'],
-  ['admin-sermon-editor', '#/t/admin/sermon'],
+  ['admin-sermon-editor', '#/t/admin/sermon'], ['admin-rejoice', '#/t/admin/rejoice'],
 ];
 // 캡처에만 가명을 적용하고 즉시 복원해요. 시드·저장 자료와 화면 동작은 그대로예요.
 const anonymousCapture = () => {
@@ -275,15 +292,15 @@ try {
       };
 
       // ---- 누구나 보는 화면: 로그인 없이 주소만 연다
-      const anon = await browser.newContext(opts); const a = await anon.newPage();
+      const anon = await browser.newContext(opts); await noYouTube(anon); const a = await anon.newPage();
       await a.clock.setFixedTime(sunday);
       await a.goto('#/t'); await shot(a, 'login');
       for (const [name, hash, ready] of openRoutes) {
         await a.goto(hash);
         await a.locator(ready).first().waitFor();
         await shot(a, name);
-        // 네 탭은 위에서 아래까지 한 장으로도 남긴다(구역 사이 간격과 순서를 한눈에 본다)
-        if (['open-week', 'open-news', 'open-class', 'open-guide'].includes(name)) {
+        // 탭 화면은 위에서 아래까지 한 장으로도 남긴다(구역 사이 간격과 순서를 한눈에 본다)
+        if (['open-week', 'open-news', 'open-class', 'open-guide', 'open-rejoice'].includes(name)) {
           await shot(a, name + '-full', true);
         }
         if (name === 'open-week') {
@@ -339,6 +356,7 @@ try {
         if (name === 'admin-bulletin') await t.locator('[data-bulletin]').waitFor();
         if (name === 'admin-bulletin-editor') await t.getByLabel('호수', { exact: true }).waitFor();
         if (name === 'admin-student-detail') await t.getByRole('heading', { name: '서가온', exact: true }).waitFor();
+        if (name === 'admin-rejoice') await t.getByLabel('1번 곡 제목').waitFor();
         if (name === 'admin-prayers') {
           // 처음 한 번: 읽는 사람을 정하는 화면 → 정한 뒤의 기도함 → 접어 둔 예전 글
           const claim = t.getByRole('button', { name: '내가 읽을게요' });
@@ -360,6 +378,7 @@ try {
           await shot(t, 'admin-prayers-old');
           continue;
         }
+        if (name === 'admin-rejoice') await shot(t, 'admin-rejoice-full', true);
         if (name === 'admin-offerings') {
           await t.getByRole('heading', { name: /십일조/ }).waitFor();
           // 「명단에서 고르기」를 펼친 모습

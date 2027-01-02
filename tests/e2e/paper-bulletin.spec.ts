@@ -91,7 +91,7 @@ const parts = (page: import('@playwright/test').Page) =>
 test('누구나 보는 화면: 종이 주보의 내용을 네 탭에 나눠 싣는다', async ({ browser }) => {
   await seedFull();
   const { page } = await openVisitor(browser, '#/');
-  await expect(page.getByRole('tab')).toHaveText(['이번 주', '소식', '우리 반', '안내']);
+  await expect(page.getByRole('tab')).toHaveText(['이번 주', '소식', '우리 반', '안내', '리조이스']);
   await expect(page.getByRole('tab', { name: '이번 주' })).toHaveAttribute('aria-selected', 'true');
   // 화면 제목은 하나(올해 표어)이고, 머리에 날짜와 호수가 있다
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('함께 지어져 가는 우리');
@@ -354,14 +354,16 @@ test('360px 어두운 화면에서도 순서·제목·담당 세 칸을 읽고 �
   await expect(page.getByRole('table', { name: '예배 순서' })).toContainText(SERMON_TITLE);
 });
 
-test('누구나 보는 네 탭·기도 제목·말씀 화면의 HTML 에 반 ID 와 학생 고유 번호가 없다', async ({ browser }) => {
+test('누구나 보는 다섯 탭·기도 제목·말씀 화면의 HTML 에 반 ID 와 학생 고유 번호가 없다', async ({ browser }) => {
   await seedFull();
   const { page } = await openVisitor(browser, '#/');
-  await expect(page.getByRole('tab')).toHaveText(['이번 주', '소식', '우리 반', '안내']);
-  for (const tab of ['이번 주', '소식', '우리 반', '안내']) {
+  await expect(page.getByRole('tab')).toHaveText(['이번 주', '소식', '우리 반', '안내', '리조이스']);
+  for (const tab of ['이번 주', '소식', '우리 반', '안내', '리조이스']) {
     await openTab(page, tab);
     await expect(page.getByText('불러오는 중이에요')).toHaveCount(0);
-    await expect(page.locator('main [data-part]').first()).toBeVisible();
+    // 리조이스는 올린 찬양이 없으면 구역 없이 빈 안내만 선다
+    if (tab !== '리조이스') await expect(page.locator('main [data-part]').first()).toBeVisible();
+    else await expect(page.getByRole('heading', { name: '이번 주 찬양이 아직 없어요' })).toBeVisible();
     const html = await page.content();
     expect(html, `${tab} 화면에 반 ID`).not.toContain(CLASS_ID);
     expect(html, `${tab} 화면에 학생 고유 번호`).not.toContain(TOKEN);
@@ -390,7 +392,7 @@ test('짧은 360px 화면에서 첫 화면 머리의 표어·날짜·단추는 �
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(360);
   }
-  // 탭 넷은 한 줄에 모두 들어오고, 기도 단추는 그 바로 위에서 탭을 가리지 않는다
+  // 탭 다섯은 한 줄에 모두 들어오고, 기도 단추는 그 바로 위에서 탭을 가리지 않는다
   const tabs = page.getByRole('tablist', { name: '메뉴', exact: true });
   for (const tab of await tabs.getByRole('tab').all()) await expect(tab).toBeInViewport({ ratio: 1 });
   const ask = (await page.getByRole('button', { name: '기도 제목' }).boundingBox())!;

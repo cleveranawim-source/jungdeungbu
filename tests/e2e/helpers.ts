@@ -63,9 +63,10 @@ const PART_TAB: Record<string, string> = {
   news: '소식', birthdays: '소식', newfriends: '소식',
   attendance: '우리 반', roster: '우리 반', counts: '우리 반', offerings: '우리 반', servants: '우리 반', teams: '우리 반',
   motto: '안내', place: '안내', etiquette: '안내', selfcheck: '안내', contacts: '안내',
+  rejoice: '리조이스', 'rejoice-past': '리조이스',
 };
 
-/** 누구나 보는 화면의 탭으로 간다(이번 주·소식·우리 반·안내). */
+/** 누구나 보는 화면의 탭으로 간다(이번 주·소식·우리 반·안내·리조이스). */
 export async function openTab(page: Page, name: string): Promise<void> {
   const tab = page.getByRole('tablist', { name: '메뉴', exact: true }).getByRole('tab', { name, exact: true });
   await tab.click();

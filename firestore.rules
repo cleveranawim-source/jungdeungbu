@@ -132,6 +132,24 @@ service cloud.firestore {
         && d.updatedAt == request.time;
     }
 
+    // 리조이스의 곡 한 줄: { title: 1~60자, videoId: 유튜브 영상 ID 11자 }. 목록의 i번째가 없으면 통과.
+    // 규칙은 목록을 돌 수 없어서 자리마다 따로 본다(곡은 12개까지 — src/lib/rejoice.ts 와 같은 값).
+    // 영상 ID 만 받는다: 누구나 보는 화면의 재생 주소에 다른 글이 들어가지 않게.
+    // 한 요청이 따질 수 있는 식의 수(1000)에 들도록 짧게 적는다: 맵이 아니거나 칸이 없으면 평가 오류로 거절된다.
+    function validRejoiceSong(l, i) {
+      return l.size() <= i
+        || (l[i].size() == 2
+            && l[i].title.size() <= 60 && l[i].title.matches('(?s).*\\S.*')
+            && l[i].videoId.matches('[A-Za-z0-9_-]{11}'));
+    }
+
+    function validRejoiceSongs(l) {
+      return l is list && l.size() >= 1 && l.size() <= 12
+        && validRejoiceSong(l, 0) && validRejoiceSong(l, 1) && validRejoiceSong(l, 2) && validRejoiceSong(l, 3)
+        && validRejoiceSong(l, 4) && validRejoiceSong(l, 5) && validRejoiceSong(l, 6) && validRejoiceSong(l, 7)
+        && validRejoiceSong(l, 8) && validRejoiceSong(l, 9) && validRejoiceSong(l, 10) && validRejoiceSong(l, 11);
+    }
+
     // ---------- teachers · invites ----------
 
     match /teachers/{uid} {
@@ -284,6 +302,21 @@ service cloud.firestore {
         && request.resource.data.date == date
         && request.resource.data.rows is list && request.resource.data.rows.size() <= 40
         && (request.resource.data.sermonDeckId == null || request.resource.data.sermonDeckId is string)
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin() && isDateId(date);
+    }
+
+    // ---------- 리조이스(docs/intent/rejoice-tab.md) ----------
+    // 그 주일에 부를 찬양의 제목과 유튜브 영상 ID. 누구나 읽고(미리 듣는 탭) 관리자만 쓴다.
+    // { date, songs: [{ title, videoId }], updatedBy, updatedAt } — 사람 이름이나 악보는 두지 않는다.
+    // 곡 보관함(decks)·예배 화면(worshipPlans)과는 이어져 있지 않다.
+    match /rejoice/{date} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isDateId(date)
+        && request.resource.data.keys().hasOnly(['date', 'songs', 'updatedBy', 'updatedAt'])
+        && request.resource.data.date == date
+        && validRejoiceSongs(request.resource.data.songs)
         && request.resource.data.updatedBy == request.auth.uid
         && request.resource.data.updatedAt == request.time;
       allow delete: if isAdmin() && isDateId(date);

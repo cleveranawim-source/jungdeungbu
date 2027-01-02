@@ -7,6 +7,7 @@ import walk from '../assets/art/walk.webp';
 import walkSmall from '../assets/art/walk-small.webp';
 import wall from '../assets/art/wall.webp';
 import wallSmall from '../assets/art/wall-small.webp';
+import praise from '../assets/order/praise.webp';
 import { firstTime, hasSeen, reducedMotion } from './motion';
 import { ThemeButton } from './ThemeButton';
 import s from './Mast.module.css';
@@ -14,13 +15,16 @@ import s from './Mast.module.css';
 /**
  * 머리 그림 넉 장(같은 세 친구). wall = 돌담을 함께 쌓는다(이번 주), hang = 돌을 건넨다(소식),
  * print = 첫 줄을 함께 놓는다(우리 반), walk = 돌을 메고 함께 간다(안내·말씀·관리).
+ * 리조이스만 사람 없는 그림을 쓴다: praise = 기타와 찬양집(예배 화면의 찬양 순서 그림과 같은 한 장).
+ * 이 그림은 바탕이 흰 종이라 머리 면과 곱해 섞고, 잘라 채우지 않고 통째로 놓는다(still).
  */
-const ART = {
+const ART: Record<'wall' | 'hang' | 'print' | 'walk' | 'praise', { small: string; large: string; widths: readonly [number, number]; still?: true }> = {
   wall: { small: wallSmall, large: wall, widths: [820, 1200] },
   hang: { small: hangSmall, large: hang, widths: [520, 900] },
   print: { small: printSmall, large: print, widths: [520, 900] },
   walk: { small: walkSmall, large: walk, widths: [520, 900] },
-} as const;
+  praise: { small: praise, large: praise, widths: [783, 783], still: true },
+};
 
 export type MastArt = keyof typeof ART;
 
@@ -55,7 +59,7 @@ export function Mast({ variant = 'short', art, lead, title, date, letters }: Mas
   const picture = ART[art];
   return (
     <header
-      className={[s.mast, s[variant], loaded && s.loaded, live && s.live].filter(Boolean).join(' ')}
+      className={[s.mast, s[variant], loaded && s.loaded, live && s.live, picture.still && s.still].filter(Boolean).join(' ')}
       data-mast
     >
       {variant !== 'plain' && (
@@ -65,7 +69,7 @@ export function Mast({ variant = 'short', art, lead, title, date, letters }: Mas
           aria-hidden="true"
           decoding="async"
           src={picture.large}
-          srcSet={`${picture.small} ${picture.widths[0]}w, ${picture.large} ${picture.widths[1]}w`}
+          srcSet={picture.small === picture.large ? undefined : `${picture.small} ${picture.widths[0]}w, ${picture.large} ${picture.widths[1]}w`}
           sizes={variant === 'cover' ? '(min-width: 480px) 544px, 100vw' : '(min-width: 480px) 250px, 58vw'}
           ref={(img) => { if (img?.complete && img.naturalWidth) setLoaded(true); }}
           onLoad={() => setLoaded(true)}

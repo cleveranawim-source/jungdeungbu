@@ -6,7 +6,7 @@ import s from './TabBar.module.css';
 
 export interface TabItem<K extends string = string> {
   key: K;
-  /** 짧은 이름(이번 주·소식·우리 반·안내) */
+  /** 짧은 이름(이번 주·소식·우리 반·안내·리조이스) */
   label: string;
   icon: IconName;
 }
@@ -21,7 +21,7 @@ export interface TabBarProps<K extends string = string> {
   reselect?: boolean;
 }
 
-/** 아래에 붙는 탭. 네 개 이하, 글자와 그림을 함께 보인다. 각 탭은 44px 이상. */
+/** 아래에 붙는 탭. 다섯 개 이하, 글자와 그림을 함께 보인다. 각 탭은 44px 이상. */
 export function TabBar<K extends string>({ items, current, onChange, label = '메뉴', reselect = false }: TabBarProps<K>) {
   const online = useOnline();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);

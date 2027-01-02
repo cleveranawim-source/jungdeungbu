@@ -1,4 +1,4 @@
-// 아래 탭 네 화면과 지난 주보 목록. 자료는 OpenApp 이 한 번 불러와 함께 쓴다(탭을 오가도 다시 기다리지 않는다).
+// 아래 탭 가운데 주보에서 나온 네 화면(이번 주·소식·우리 반·안내)과 지난 주보 목록. 리조이스는 RejoiceScreen.tsx. 자료는 OpenApp 이 한 번 불러와 함께 쓴다(탭을 오가도 다시 기다리지 않는다).
 import { useCallback, useRef, type ReactNode } from 'react';
 import { BULLETIN_BRAND } from '../app/brand';
 import { openHref, teacherHref } from '../app/router';

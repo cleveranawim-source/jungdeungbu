@@ -85,7 +85,7 @@ test('관리자가 출석을 찍으면 학생 상세에 보이고, 로그인 없
 
   // 로그인 없는 화면(예전 개인 링크로 들어와도): 내 출석은 어디에도 없다
   const { page: visitor } = await openVisitor(browser, `#/s/${TOKEN_A}/me`);
-  await expect(visitor.getByRole('tablist', { name: '메뉴' }).getByRole('tab')).toHaveText(['이번 주', '소식', '우리 반', '안내']);
+  await expect(visitor.getByRole('tablist', { name: '메뉴' }).getByRole('tab')).toHaveText(['이번 주', '소식', '우리 반', '안내', '리조이스']);
   await expect(visitor).toHaveURL(/#\/$/);
   await expect(visitor.getByText(/연속 출석|김하늘/)).toHaveCount(0);
 

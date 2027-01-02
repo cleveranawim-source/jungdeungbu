@@ -1,9 +1,11 @@
-// 해시 라우터. 누구나 보는 화면은 아래 탭 넷 — `#/`(이번 주) · `#/news`(소식) · `#/class`(우리 반) · `#/guide`(안내) —
-// 과 그 안의 화면 `#/bulletin/{날짜}`(지난 주보) · `#/sermon/{날짜}`(말씀) · `#/sermon`(지난 말씀) · `#/guide/archive`(지난 주보 목록),
+// 해시 라우터. 누구나 보는 화면은 아래 탭 다섯 — `#/`(이번 주) · `#/news`(소식) · `#/class`(우리 반) · `#/guide`(안내) · `#/rejoice`(리조이스) —
+// 과 그 안의 화면 `#/bulletin/{날짜}`(지난 주보) · `#/sermon/{날짜}`(말씀) · `#/sermon`(지난 말씀) · `#/guide/archive`(지난 주보 목록) · `#/rejoice/{날짜}`(지난 찬양),
 // 그리고 `#/prayer`(이번 주 화면 위에 기도 제목 쓰기를 연다). 관리자는 `#/t/{tab?}/{sub?}`(sub = 관리 탭 안의 화면).
 // 예전 개인 링크 `#/s/{토큰}/{tab?}/{sub?}` 는 같은 공통 화면으로 옮긴다 — 토큰은 주소에서 떼어 낸다.
 
-export type OpenTab = 'bulletin' | 'news' | 'class' | 'guide' | 'sermon' | 'prayer';
+import { isDateId } from '../lib/dates';
+
+export type OpenTab = 'bulletin' | 'news' | 'class' | 'guide' | 'rejoice' | 'sermon' | 'prayer';
 
 export const DEFAULT_TEACHER_TAB = 'bulletin';
 
@@ -18,6 +20,8 @@ function openRoute(tab: string | undefined, sub: string | undefined): Route {
   // 안내 안의 화면은 「지난 주보」 목록 하나뿐이다
   if (tab === 'guide') return sub === 'archive' ? { kind: 'open', tab, sub } : { kind: 'open', tab };
   if (tab === 'sermon' || tab === 'bulletin') return sub ? { kind: 'open', tab, sub } : { kind: 'open', tab };
+  // 리조이스 안의 화면은 지난 찬양 한 주일(날짜)뿐이다
+  if (tab === 'rejoice') return sub && isDateId(sub) ? { kind: 'open', tab, sub } : { kind: 'open', tab };
   return OPEN;
 }
 
@@ -35,7 +39,7 @@ export function parseHash(hash: string): Route {
 /** 공통 화면 주소(해시만). 이번 주는 `#/`. */
 export function openHref(tab: OpenTab = 'bulletin', sub?: string): string {
   if (tab === 'bulletin' && !sub) return '#/';
-  const nested = tab === 'bulletin' || tab === 'sermon' || (tab === 'guide' && sub === 'archive');
+  const nested = tab === 'bulletin' || tab === 'sermon' || tab === 'rejoice' || (tab === 'guide' && sub === 'archive');
   return sub && nested ? `#/${tab}/${sub}` : `#/${tab}`;
 }
 
