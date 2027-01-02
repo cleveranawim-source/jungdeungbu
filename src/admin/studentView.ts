@@ -3,7 +3,7 @@
 // 아래 탭은 양쪽 다 그대로다: 관리 화면은 학생 탭으로 건너가는 길을, 학생 화면은 돌아오는 길을 하나씩 더 가질 뿐이다.
 import { openHref, teacherHref, type OpenTab } from '../app/router';
 import {
-  ADMIN_MARK_KEY, ADMIN_PLACE_KEY, browserSession, browserStorage, type KeyValueStorage,
+  ADMIN_MARK_KEY, ADMIN_PLACE_KEY, browserSession, browserStorage, clearAdminReturn, type KeyValueStorage,
 } from '../lib/deviceData';
 import { findAdminSection, type AdminSectionKey } from './sections';
 
@@ -44,13 +44,12 @@ export function markAdmin(uid: string, storage: Store = browserStorage()): void 
   }
 }
 
-/** 로그인은 했지만 관리자가 아닌 계정이면 표시를 지운다. */
-export function unmarkAdmin(storage: Store = browserStorage()): void {
-  try {
-    storage?.removeItem(ADMIN_MARK_KEY);
-  } catch {
-    // 무시
-  }
+/**
+ * 표시와 돌아갈 곳을 지운다: 관리자가 아닌 계정으로 확인됐을 때, 그리고 로그인한 사람이 없을 때
+ * (계정이 꺼지거나 로그인이 만료돼 로그아웃 단추를 거치지 않고 풀린 경우에도 기기에 남지 않게).
+ */
+export function unmarkAdmin(storage: Store = browserStorage(), session: Store = browserSession()): void {
+  clearAdminReturn(storage, session);
 }
 
 /** 지금 로그인한 계정(uid)이 이 기기에서 관리자로 들어온 그 계정인가. */
@@ -63,7 +62,10 @@ export function isAdminDevice(uid: string | null | undefined, storage: Store = b
   }
 }
 
-/** 「학생 화면에서 보기」를 누른 관리 화면을 기억한다(이 탭을 닫으면 잊는다). */
+/**
+ * 지금 있는 관리 화면을 기억한다(이 탭을 닫으면 잊는다). 누를 때가 아니라 화면이 열려 있는 동안 늘 맞춰 둔다:
+ * 건너가려다 「계속 쓰기」로 머물렀거나 다른 화면으로 옮긴 뒤에도 낡은 곳이 남지 않는다.
+ */
 export function rememberAdminPlace(key: AdminSectionKey, session: Store = browserSession()): void {
   try {
     session?.setItem(ADMIN_PLACE_KEY, key);
@@ -72,7 +74,16 @@ export function rememberAdminPlace(key: AdminSectionKey, session: Store = browse
   }
 }
 
-/** 「관리로 돌아가기」가 가는 곳: 방금 있던 관리 화면, 기억한 것이 없으면 관리 메뉴. 적어 둔 값은 관리 화면 이름일 때만 쓴다. */
+/** 관리 화면이 아닌 곳(주보 · 출석 · 관리 메뉴)에 있으면 돌아갈 곳을 잊는다: 그때는 관리 메뉴로 돌아온다. */
+export function forgetAdminPlace(session: Store = browserSession()): void {
+  try {
+    session?.removeItem(ADMIN_PLACE_KEY);
+  } catch {
+    // 무시
+  }
+}
+
+/** 「관리로 돌아가기」가 가는 곳: 마지막에 있던 관리 화면, 기억한 것이 없으면 관리 메뉴. 적어 둔 값은 관리 화면 이름일 때만 쓴다. */
 export function adminReturnHref(session: Store = browserSession()): string {
   let key: string | null = null;
   try {

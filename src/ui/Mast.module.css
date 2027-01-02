@@ -170,8 +170,8 @@
   white-space: nowrap;
   box-shadow: 0 2px 0 var(--cover-ink);
 }
-/* 누르는 자리는 44px: 보이는 알약 위아래로 3px씩 더 받는다 */
-.action a::after { content: ""; position: absolute; inset: -3px 0; }
+/* 누르는 자리는 44px 이상: ::after 는 테두리 안쪽 상자(35.2px) 기준이라 위아래로 5px씩 더 받는다 */
+.action a::after { content: ""; position: absolute; inset: -5px 0; }
 .action a:active { translate: 0 2px; box-shadow: none; }
 .action a:focus-visible { outline: 3px double var(--cover-focus); outline-offset: 2px; }
 

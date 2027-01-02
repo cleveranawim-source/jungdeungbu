@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 're
 import { withTitle } from '../lib/korean';
 import { AdminTab } from '../admin/AdminTab';
 import { findAdminSection } from '../admin/sections';
-import { markAdmin, rememberAdminPlace, studentHref, unmarkAdmin } from '../admin/studentView';
+import { forgetAdminPlace, markAdmin, rememberAdminPlace, studentHref, unmarkAdmin } from '../admin/studentView';
 import { EmuLogin } from '../app/EmuLogin';
 import { LeaveGuardProvider, rememberScrollOnLink, useGuardedLinkClick, useTabNavigate } from '../app/leaveGuard';
 import { openHref, teacherHref } from '../app/router';
@@ -50,9 +50,11 @@ const OLD_TABS: Record<string, TeacherTab> = { home: 'bulletin', attendance: 'cl
 export function TeacherApp({ tab, sub }: TeacherAppProps) {
   const role = useAuthRole();
   // 이 기기에서 관리자로 들어왔다고 적어 둔다: 누구나 보는 화면이 이 계정에게만 「관리로 돌아가기」를 보인다.
-  // 로그인은 했지만 관리자가 아닌(또는 더는 아닌) 계정이면 지운다. 확인하는 중이거나 확인하지 못했을 때는 그대로 둔다.
+  // 로그인은 했지만 관리자가 아닌(또는 더는 아닌) 계정이거나 로그인한 사람이 없으면 지운다
+  // (로그아웃 단추를 거치지 않고 로그인이 풀린 경우에도 기기에 남지 않게). 확인하는 중이거나 확인하지 못했을 때는 그대로 둔다.
   const adminUid = role.status === 'ready' && role.teacher?.role === 'admin' ? role.user?.uid : undefined;
-  const notAdmin = role.status === 'notInvited' || (role.status === 'ready' && role.teacher?.role !== 'admin');
+  const notAdmin = role.status === 'notInvited' || (role.status === 'ready' && role.teacher?.role !== 'admin')
+    || (role.status === 'signedOut' && !role.user);
   useEffect(() => {
     if (adminUid) markAdmin(adminUid);
     else if (notAdmin) unmarkAdmin();
@@ -60,7 +62,7 @@ export function TeacherApp({ tab, sub }: TeacherAppProps) {
 
   if (role.status === 'loading') {
     return (
-      <Gate title="관리자">
+      <Gate title="관리자" passing>
         <Loading>로그인을 확인하는 중이에요</Loading>
       </Gate>
     );
@@ -92,10 +94,12 @@ type SignOut = (force?: boolean) => Promise<'unsynced' | void>;
  * 로그인 전후의 안내 화면. 탭 없이 종이 한 장이고, 맨 위에 주보로 돌아가는 길을 둔다.
  * 본문에 이미 「주보 보기」 단추가 있는 화면(plain)은 머리에 부서 이름만 둔다(같은 길을 두 번 두지 않는다).
  */
-function Gate({ title, plain, children }: { title: string; plain?: boolean; children: ReactNode }) {
+function Gate({ title, plain, passing, children }: { title: string; plain?: boolean; passing?: boolean; children: ReactNode }) {
+  // passing: 로그인을 확인하는 동안 잠깐 지나가는 화면. 뒤로 돌아왔을 때 초점을 이 화면의 링크에 돌려주지 않는다
+  // (곧 사라진다 — 같은 주소로 가는 「학생 화면에서 보기」가 그려질 때까지 기다린다).
   const back = plain
     ? <span>{BULLETIN_BRAND.label}</span>
-    : <a href={openHref()}><Icon name="back" size={20} />주보 보기</a>;
+    : <a href={openHref()} data-passing={passing ? '' : undefined}><Icon name="back" size={20} />주보 보기</a>;
   return (
     <Shell view={`gate:${title}`} mast={<Mast art="walk" lead={back} title={title} />} compact={<>{back}<span>{title}</span></>}>
       <div className={s.gate}>{children}</div>
@@ -426,9 +430,14 @@ function Ready({
   // 학생 화면에 짝이 있는 관리 화면: 그 내용이 실리는 탭으로 건너가는 길(docs/intent/view-as-student.md).
   // 머리에는 이름을 다 적고, 읽어 내려가 접힌 머리줄에는 짧게 둔다. 저장 안 한 내용이 있으면 편집 화면이 먼저 묻는다.
   const seeHref = section ? studentHref(section.key) : null;
+  // 「관리로 돌아가기」가 돌아올 곳: 지금 있는 관리 화면. 관리 화면이 아니면(주보 · 출석 · 관리 메뉴) 잊는다.
+  const place = section?.key;
+  useEffect(() => {
+    if (place) rememberAdminPlace(place);
+    else forgetAdminPlace();
+  }, [place]);
   function see(e: MouseEvent<HTMLAnchorElement>) {
-    if (!section || !seeHref) return;
-    rememberAdminPlace(section.key);
+    if (!seeHref) return;
     // 새 창으로 열 때는 브라우저에 맡긴다
     if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     e.preventDefault();

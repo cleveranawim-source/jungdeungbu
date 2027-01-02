@@ -2,7 +2,7 @@
 import { expect, test } from 'vitest';
 import { ADMIN_SECTIONS } from '../../src/admin/sections';
 import {
-  adminReturnHref, isAdminDevice, markAdmin, rememberAdminPlace, STUDENT_TAB, studentHref, unmarkAdmin,
+  adminReturnHref, forgetAdminPlace, isAdminDevice, markAdmin, rememberAdminPlace, STUDENT_TAB, studentHref, unmarkAdmin,
 } from '../../src/admin/studentView';
 import { parseHash } from '../../src/app/router';
 import { ADMIN_MARK_KEY, ADMIN_PLACE_KEY, clearDeviceData, type KeyValueStorage } from '../../src/lib/deviceData';
@@ -68,11 +68,16 @@ test('이 기기에서 관리자로 들어온 계정만 「관리로 돌아가�
   expect(isAdminDevice('someone-else', st)).toBe(false);
   expect(isAdminDevice(null, st)).toBe(false);
   expect(isAdminDevice('', st)).toBe(false);
-  unmarkAdmin(st);
+  // 관리자가 아닌 계정으로 확인되거나 로그인한 사람이 없으면: 표시도 돌아갈 곳도 지운다
+  const session = fakeStorage();
+  rememberAdminPlace('rejoice', session);
+  unmarkAdmin(st, session);
+  expect(st.getItem(ADMIN_MARK_KEY)).toBeNull();
+  expect(session.getItem(ADMIN_PLACE_KEY)).toBeNull();
   expect(isAdminDevice('admin-uid', st)).toBe(false);
 });
 
-test('돌아갈 곳은 방금 있던 관리 화면, 기억한 것이 없으면 관리 메뉴', () => {
+test('돌아갈 곳은 마지막에 있던 관리 화면, 기억한 것이 없으면 관리 메뉴', () => {
   const session = fakeStorage();
   expect(adminReturnHref(session)).toBe('#/t/admin');
   rememberAdminPlace('rejoice', session);
@@ -80,6 +85,10 @@ test('돌아갈 곳은 방금 있던 관리 화면, 기억한 것이 없으면 �
   expect(adminReturnHref(session)).toBe('#/t/admin/rejoice');
   rememberAdminPlace('info', session);
   expect(adminReturnHref(session)).toBe('#/t/admin/info');
+  // 관리 화면을 떠나 주보 · 출석 · 관리 메뉴로 가면 잊는다
+  forgetAdminPlace(session);
+  expect(session.getItem(ADMIN_PLACE_KEY)).toBeNull();
+  expect(adminReturnHref(session)).toBe('#/t/admin');
 });
 
 test('기억한 값이 관리 화면 이름이 아니면 쓰지 않는다(주소로 그대로 쓰지 않는다)', () => {
@@ -92,7 +101,8 @@ test('기억한 값이 관리 화면 이름이 아니면 쓰지 않는다(주소
 
 test('저장소가 막혀 있어도(사파리 개인 정보 보호 등) 던지지 않는다', () => {
   expect(() => markAdmin('u', blocked)).not.toThrow();
-  expect(() => unmarkAdmin(blocked)).not.toThrow();
+  expect(() => unmarkAdmin(blocked, blocked)).not.toThrow();
+  expect(() => forgetAdminPlace(blocked)).not.toThrow();
   expect(isAdminDevice('u', blocked)).toBe(false);
   expect(() => rememberAdminPlace('rejoice', blocked)).not.toThrow();
   expect(adminReturnHref(blocked)).toBe('#/t/admin');

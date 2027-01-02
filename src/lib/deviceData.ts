@@ -60,7 +60,7 @@ export function clearEditorDrafts(session: KeyListStorage | null = browserSessio
  * (admin/studentView.ts). 권한과는 무관하다 — 관리 화면은 들어갈 때마다 서버에서 다시 확인한다.
  */
 export const ADMIN_MARK_KEY = 'jdb:adminUid';
-/** 「학생 화면에서 보기」를 누른 관리 화면의 이름(sessionStorage). 돌아올 곳. */
+/** 마지막에 있던 관리 화면의 이름(sessionStorage). 「관리로 돌아가기」가 돌아올 곳. */
 export const ADMIN_PLACE_KEY = 'jdb:adminPlace';
 
 /** 관리자 표시와 돌아갈 곳을 지운다. 저장소가 막혀 있으면 조용히 넘어간다. */

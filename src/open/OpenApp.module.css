@@ -41,7 +41,8 @@
   text-decoration: none;
   white-space: nowrap;
 }
-.admin::after { content: ""; position: absolute; inset: -4px 0; }
+/* ::after 는 테두리 안쪽 상자(35.2px) 기준이라 위아래 5px 씩 넓혀야 44px 을 넘는다 */
+.admin::after { content: ""; position: absolute; inset: -5px 0; }
 .admin:active { background: var(--soft); }
 /* 아주 좁은 화면에서는 기도 단추와 겹치지 않게 「관리」만 적는다(읽어 주는 이름은 그대로) */
 @media (max-width: 349px) { .more { display: none; } }

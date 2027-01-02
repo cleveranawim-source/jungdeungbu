@@ -87,6 +87,8 @@ test('읽어 내려가 머리가 접힌 뒤에도 위 줄의 「학생 화면」
   await loginAsEmu(page, ADMIN, '관리자');
   await page.goto('#/t/admin/bulletin');
   await expect(page.getByRole('heading', { level: 1, name: '주보 작성' })).toBeVisible();
+  // 편집 칸이 그려져 화면이 길어진 뒤에 내린다(자료를 기다리는 동안에는 내릴 곳이 없다)
+  await expect(page.getByLabel('성경 본문')).toBeVisible();
   await page.mouse.wheel(0, 900);
   const short = page.locator('[data-compact] a', { hasText: '학생 화면' });
   await expect(short).toBeInViewport({ ratio: 1 });
@@ -149,11 +151,62 @@ test('「관리로 돌아가기」는 관리자로 로그인한 사람에게만 
   await goBack(page).click();
   await expect(page.getByRole('navigation', { name: '관리 메뉴' })).toBeVisible();
 
-  // 로그아웃하면 이 기기에서 사라진다
+  // 관리 화면에 있다가 주소로 학생 화면을 열면 그 관리 화면으로, 관리 메뉴로 옮긴 뒤에는 관리 메뉴로 돌아간다
+  await page.goto('#/t/admin/songs');
+  await expect(page.getByRole('heading', { level: 1, name: '곡 보관함' })).toBeVisible();
+  await page.goto('#/news');
+  await expect(goBack(page)).toHaveAttribute('href', '#/t/admin/songs');
+  await goBack(page).click();
+  await expect(page.getByRole('heading', { level: 1, name: '곡 보관함' })).toBeVisible();
+  await page.goto('#/t/admin');
+  await expect(page.getByRole('navigation', { name: '관리 메뉴' })).toBeVisible();
+  await page.goto('#/news');
+  await expect(goBack(page)).toHaveAttribute('href', '#/t/admin');
+  await goBack(page).click();
+  await expect(page.getByRole('navigation', { name: '관리 메뉴' })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('jdb:adminUid'))).toBeTruthy();
+
+  // 로그아웃하면 이 기기에서 사라진다: 길도, 기기에 적어 둔 표시도
   await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: '로그아웃' }).click()]);
   await page.goto('#/');
   await expect(studentTabs(page)).toBeVisible();
   await expect(goBack(page)).toHaveCount(0);
+  expect(await page.evaluate(() => [localStorage.getItem('jdb:adminUid'), sessionStorage.getItem('jdb:adminPlace')])).toEqual([null, null]);
+});
+
+test('로그아웃 단추를 거치지 않고 로그인이 풀려도 기기에 표시가 남지 않는다', async ({ page }) => {
+  await loginAsEmu(page, ADMIN, '관리자');
+  await page.goto('#/t/admin/rejoice');
+  await expect(see(page)).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('jdb:adminUid'))).toBeTruthy();
+  // 로그인 정보만 사라진 경우(계정이 꺼지거나 만료): 브라우저에 남은 로그인 기록을 지우고 다시 연다
+  await page.evaluate(() => new Promise<void>((done, fail) => {
+    const open = indexedDB.open('firebaseLocalStorageDb');
+    open.onerror = () => fail(open.error);
+    open.onsuccess = () => {
+      const tx = open.result.transaction('firebaseLocalStorage', 'readwrite');
+      tx.objectStore('firebaseLocalStorage').clear();
+      tx.oncomplete = () => { open.result.close(); done(); };
+      tx.onerror = () => fail(tx.error);
+    };
+  }));
+  await page.goto('#/');
+  await page.reload();
+  await expect(studentTabs(page)).toBeVisible();
+  await expect(goBack(page)).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('jdb:adminUid'))).toBeNull();
+});
+
+test('주보 작성에서 건너갔다가 브라우저 「뒤로」로 오면 초점이 「학생 화면에서 보기」로 돌아온다', async ({ page }) => {
+  await loginAsEmu(page, ADMIN, '관리자');
+  await page.goto('#/t/admin/bulletin');
+  await expect(page.getByLabel('성경 본문')).toBeVisible();
+  await see(page).click();
+  await expect(studentTabs(page)).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('heading', { level: 1, name: '주보 작성' })).toBeVisible();
+  // 로그인을 확인하는 동안 잠깐 뜨는 화면의 「주보 보기」(같은 주소)가 아니라, 눌렀던 그 링크다
+  await expect(see(page)).toBeFocused();
 });
 
 test('320px 좁은 화면에서도 돌아가는 길과 기도 제목 단추가 겹치지 않는다', async ({ page }) => {
@@ -167,6 +220,10 @@ test('320px 좁은 화면에서도 돌아가는 길과 기도 제목 단추가 �
   const a = await goBack(page).boundingBox();
   const b = await page.getByRole('button', { name: '기도 제목' }).boundingBox();
   expect(a!.x + a!.width).toBeLessThan(b!.x);
-  // 보이는 알약은 38px 이고, 누르는 자리는 위아래로 넓혀 44px 을 받는다
+  // 보이는 알약은 38px 이고, 누르는 자리는 위아래로 넓혀 44px 을 넘긴다
   expect(a!.height).toBeGreaterThanOrEqual(38);
+  const hit = (dy: number) => page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('a[aria-label="관리로 돌아가기"]'),
+    [a!.x + a!.width / 2, a!.y + a!.height / 2 + dy] as const);
+  expect(await hit(-21.5)).toBe(true);
+  expect(await hit(21.5)).toBe(true);
 });
