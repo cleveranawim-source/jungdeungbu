@@ -12,8 +12,8 @@ import { ThemeButton } from './ThemeButton';
 import s from './Mast.module.css';
 
 /**
- * 머리 그림 넉 장(같은 세 친구). wall = 돌담을 함께 쌓는다(이번 주), hang = 둘이 건다(소식),
- * print = 탁자에서 잇는다(우리 반), walk = 함께 걸어간다(안내·말씀·관리).
+ * 머리 그림 넉 장(같은 세 친구). wall = 돌담을 함께 쌓는다(이번 주), hang = 돌을 건넨다(소식),
+ * print = 첫 줄을 함께 놓는다(우리 반), walk = 돌을 메고 함께 간다(안내·말씀·관리).
  */
 const ART = {
   wall: { small: wallSmall, large: wall, widths: [820, 1200] },
