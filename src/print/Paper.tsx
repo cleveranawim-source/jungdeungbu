@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from 'react';
-import { lineStarts, PEOPLE_WIDTH, servantRoleWidth, spreadColumns } from './layout';
+import { guideRowHeight, lineStarts, PEOPLE_WIDTH, servantRoleWidth, spreadColumns } from './layout';
 import s from './PrintBulletin.module.css';
 
 export const printedDate = (date: string) => date.replaceAll('-', '.');
@@ -89,6 +89,35 @@ function alignServants(box: HTMLElement) {
   else wrap.style.removeProperty('--print-cols');
 }
 
+/** 예배안내 면: 두 목록의 줄 높이를 이 면에 남은 자리에 맞춰 함께 정한다(분량이 달라도 두 단의 선이 맞게). */
+function alignGuide(box: HTMLElement) {
+  const body = box.querySelector<HTMLElement>('.' + s.wiBody);
+  const lists = body?.querySelectorAll<HTMLElement>('.' + s.guideList);
+  if (!body || !lists?.length) return;
+  // 줄을 내용 높이로 되돌려 남는 자리를 잰다(offset 값은 화면 축소와 상관없는 종이 위의 크기다)
+  body.style.setProperty('--print-guide-row', '0px');
+  const [left, right] = Array.from(lists);
+  const area = left.parentElement!.parentElement!;
+  const art = body.querySelector<HTMLElement>('.' + s.wiArtCol);
+  const spacer = body.querySelector<HTMLElement>('.' + s.wiSpacer);
+  const px = (value: string) => parseFloat(value) || 0;
+  const over = Math.max(0, box.scrollHeight - box.clientHeight);
+  const below = area.parentElement === body
+    ? Array.from(body.children).slice(2).reduce((sum, el) => sum + (el as HTMLElement).offsetHeight, 0) : 0;
+  const space = body.offsetHeight - over - px(getComputedStyle(body).paddingBottom) - below - (left.offsetTop - area.offsetTop);
+  const row = guideRowHeight({
+    space,
+    left: left.children.length,
+    right: right?.children.length ?? 0,
+    art: art ? art.offsetHeight + px(getComputedStyle(left).marginBottom) : 0,
+    gap: spacer ? px(getComputedStyle(spacer).minHeight) : 0,
+    // 줄이 적어도 19mm 보다 성기게 벌리지 않는다
+    max: (19 * body.offsetWidth) / PEOPLE_WIDTH,
+  });
+  // 반올림으로 넘치지 않게 내림한다
+  body.style.setProperty('--print-guide-row', Math.floor(row * 10) / 10 + 'px');
+}
+
 export function fitPages(preview: HTMLElement) {
   const overflow: string[] = [];
   for (const box of preview.querySelectorAll<HTMLElement>('.' + s.safeBox)) {
@@ -98,6 +127,7 @@ export function fitPages(preview: HTMLElement) {
       box.style.setProperty('--print-reduction', Math.max(0, step) * 0.25 + 'pt');
       alignServants(box);
       packNames(box);
+      alignGuide(box);
       if (box.scrollHeight <= box.clientHeight && box.scrollWidth <= box.clientWidth) break;
       if (step === 10) overflow.push(box.parentElement!.getAttribute('aria-label')!);
     }

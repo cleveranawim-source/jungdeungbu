@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { birthdayCalendar, community, lineStarts, servantRoleWidth, servantsTables, spreadColumns } from '../../src/print/layout';
+import { birthdayCalendar, community, guideRowHeight, lineStarts, servantRoleWidth, servantsTables, splitMark, spreadColumns } from '../../src/print/layout';
 
 test('일요일부터 5주·6주를 만들고 같은 날 세 명과 달의 빈칸을 보존한다', () => {
   const names = ['고하늘', '도나비', '안다솜'].map((name) => ({ name, day: 9, grade: '1-2' }));
@@ -129,4 +129,27 @@ test('인쇄 명단은 반에 적은 담임 다음 부담임을 싣고 두 칸 �
     ['윤새봄', '차바다', '남가을', '고하늘'], ['임여름'], ['도나래', '정하루'],
   ]);
   expect(JSON.stringify(result)).not.toMatch(/secret|@example/);
+});
+
+test('예배 에티켓 줄 머리의 기호는 글과 나눈다: 기호 뒤에 빈칸을 띄운 줄만', () => {
+  expect(splitMark('† 휴대폰은 무음으로 바꿔 주세요.')).toEqual({ mark: '†', text: '휴대폰은 무음으로 바꿔 주세요.' });
+  expect(splitMark(' - 먼저 인사해요. ')).toEqual({ mark: '-', text: '먼저 인사해요.' });
+  expect(splitMark('휴대폰은 무음으로 해요.')).toEqual({ mark: '', text: '휴대폰은 무음으로 해요.' });
+  expect(splitMark('-1도여도 와요')).toEqual({ mark: '', text: '-1도여도 와요' });
+  expect(splitMark('†')).toEqual({ mark: '', text: '†' });
+});
+
+test('예배안내 두 목록의 줄 높이: 남으면 그림 위와 아래 상자 위의 틈이 같게, 모자라면 들어가는 만큼', () => {
+  // 에티켓 3줄 + 그림 / 자기 점검 6줄: 오른쪽 6줄 + 틈 = 왼쪽 3줄 + 틈 + 그림 + 틈
+  const row = guideRowHeight({ space: 123.5, left: 3, right: 6, art: 41.5, gap: 4, max: 19 });
+  expect(row).toBeCloseTo(165 / 9);
+  expect(123.5 - 6 * row).toBeCloseTo(3 * row - 41.5);
+  // 자리가 넉넉해도 줄을 한없이 벌리지 않는다
+  expect(guideRowHeight({ space: 200, left: 3, right: 6, art: 41.5, gap: 4, max: 19 })).toBe(19);
+  // 에티켓이 많으면 왼쪽 단이 들어가는 만큼만: 5줄 + 그림 + 아래 틈이 자리를 꽉 채운다
+  const tight = guideRowHeight({ space: 110, left: 5, right: 6, art: 43.5, gap: 4, max: 19 });
+  expect(5 * tight + 43.5 + 4).toBeCloseTo(110);
+  // 줄이 없거나 자리가 없을 때도 쓸 수 있는 값을 낸다
+  expect(guideRowHeight({ space: 100, left: 0, right: 0, art: 0, gap: 4, max: 19 })).toBe(19);
+  expect(guideRowHeight({ space: 10, left: 3, right: 6, art: 41.5, gap: 4, max: 19 })).toBe(0);
 });

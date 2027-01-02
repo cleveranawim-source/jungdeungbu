@@ -3,7 +3,7 @@ import cover from './cover.webp';
 import home from './home.webp';
 import { ArchMark } from './ArchMark';
 import { Lettering } from './Lettering';
-import { CHURCH, SELF_CHECK, servantsTables, WORSHIP_TIME, type ServantRow } from './layout';
+import { CHURCH, SELF_CHECK, servantsTables, splitMark, WORSHIP_TIME, type ServantRow } from './layout';
 import { Heading, Names, Panel, printedDate } from './Paper';
 import s from './PrintBulletin.module.css';
 
@@ -13,6 +13,9 @@ function Guide({ church, members }: { church: ChurchInfo; members: MemberInfo | 
     ...(churchPhone ? [{ label: '교회 대표', phone: churchPhone }] : []),
     ...(members?.contacts ?? []),
   ];
+  const hasPlace = !!(place.name.trim() || place.address.trim());
+  const lines = etiquette.map(splitMark);
+  const marked = lines.some(({ mark }) => mark);
   return (
     <Panel title="예배안내" className={s.outer}>
       <div className={s.wiHead}>
@@ -23,45 +26,54 @@ function Guide({ church, members }: { church: ChurchInfo; members: MemberInfo | 
         <div className={s.wiArch}><ArchMark /></div>
       </div>
       <div className={s.wiBody}>
-        <div className={s.wiCol}>
-          <div className={s.colBlock}>
+        {/* 위: 두 목록. 줄 높이가 같아 가로선이 두 단에서 이어지고, 그림의 밑선은 자기 점검의 마지막 줄에 맞는다. */}
+        <div className={s.wiLists}>
+          <div className={s.wiCol}>
             <Heading title="예배 에티켓" />
-            <ul className={s.cleanList}>{etiquette.map((line, i) => <li key={i}>{line}</li>)}</ul>
+            <ul className={s.guideList}>
+              {lines.map(({ mark, text }, i) => (
+                <li key={i}>
+                  {/* 기호를 적은 줄이 하나라도 있으면 모든 줄에 기호 칸을 두어 글의 시작 자리를 맞춘다 */}
+                  <div className={s.guideRow}>{marked && <span className={s.guideMark}>{mark}</span>}<span>{text}</span></div>
+                </li>
+              ))}
+            </ul>
+            <div className={s.wiArtCol}><img src={home} alt="" /></div>
           </div>
-          <div className={s.wiSpacer} />
-          <div className={s.wiArtCol}><img src={home} alt="" /></div>
-          <div className={s.wiSpacer} />
-          {(place.name.trim() || place.address.trim()) && (
-            <div className={s.oneBox + ' ' + s.placeBox}>
-              <Heading title="예배장소" />
-              <div className={s.placeBody}>
-                {place.name && <div className={s.placeName}>{place.name}</div>}
-                {place.address && <div className={s.placeAddr}>{place.address}</div>}
-              </div>
-            </div>
-          )}
-        </div>
-        <div className={s.wiCol}>
-          <div className={s.colBlock}>
+          <div className={s.wiCol}>
             <Heading title="예배 전 자기 점검" />
-            <ul className={s.cleanList + ' ' + s.checkList}>
+            <ul className={s.guideList}>
               {SELF_CHECK.map((line) => (
-                <li key={line}><div className={s.chkRow}><span className={s.chkBox} /><span>{line}</span></div></li>
+                <li key={line}><div className={s.guideRow}><span className={s.chkBox} /><span>{line}</span></div></li>
               ))}
             </ul>
           </div>
-          <div className={s.wiSpacer} />
-          {!!contacts.length && (
-            <div className={s.colBlock + ' ' + s.contactCol}>
-              <Heading title="연락처" />
-              <ul className={s.contactList}>
-                {contacts.map(({ label, phone }, i) => (
-                  <li key={i}><span>{label}</span><span className={s.cTel}>{phone}</span></li>
-                ))}
-              </ul>
-            </div>
-          )}
         </div>
+        <div className={s.wiSpacer} />
+        {/* 아래: 같은 높이의 두 상자. 제목과 첫 줄이 같은 선에 놓인다. */}
+        {(hasPlace || !!contacts.length) && (
+          <div className={s.wiInfo}>
+            {hasPlace && (
+              <div className={s.oneBox + ' ' + s.infoBox}>
+                <Heading title="예배장소" />
+                <div className={s.placeBody}>
+                  {place.name && <div className={s.placeName}>{place.name}</div>}
+                  {place.address && <div className={s.placeAddr}>{place.address}</div>}
+                </div>
+              </div>
+            )}
+            {!!contacts.length && (
+              <div className={s.oneBox + ' ' + s.infoBox}>
+                <Heading title="연락처" />
+                <ul className={s.contactList}>
+                  {contacts.map(({ label, phone }, i) => (
+                    <li key={i}><span>{label}</span><span className={s.cTel}>{phone}</span></li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
       </div>
       <div className={s.panelFooter}>
         <span>{CHURCH}</span><span className={s.pfSub}>함께 지어져 가는 2027</span>

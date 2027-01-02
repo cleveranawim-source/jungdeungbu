@@ -286,6 +286,71 @@ test('짧은 반 이름은 한 줄에, 섬기는 분들은 직책과 이름이 �
   expect(next.y - (last.y + last.height)).toBeGreaterThan(last.height * 1.1);
 });
 
+// 2027-01-02 P가 인쇄본에서 짚은 곳: 예배안내 면의 정렬. († 줄의 둘째 줄이 기호 밑에서 시작, 두 단의 가로선이 어긋남,
+// 그림과 아래 두 칸의 높이가 제각각)
+test('예배안내 면은 두 단의 줄과 글 시작 자리, 그림 밑선, 아래 두 상자의 위아래가 서로 맞는다', async ({ page }) => {
+  await seedPaper();
+  await seed(async (db) => {
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'settings/info'), {
+      etiquette: [
+        '† 예배는 아홉 시 반에 시작하고, 조금 일찍 와서 함께 찬양해요.',
+        '† 휴대폰은 소리를 끄고 가방에 넣어 두기로 약속해요.',
+        '† 조용하고 바른 자세로 예배에 함께해요.',
+      ],
+    });
+    batch.update(doc(db, 'memberInfo/main'), { contacts: [] });
+    await batch.commit();
+  });
+  await loginAsEmu(page, admin, '관리자');
+  await page.goto('#/t/admin/bulletin');
+  await page.getByRole('button', { name: '인쇄용 PDF 받기' }).click();
+  const dialog = page.getByRole('dialog', { name: '인쇄 준비' });
+  await expect(dialog.getByRole('button', { name: '인쇄하기' })).toBeEnabled();
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+
+  const guide = await dialog.getByRole('region', { name: '예배안내', exact: true }).evaluate((panel) => {
+    const box = (el: Element) => el.getBoundingClientRect();
+    const ink = (el: Element) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return Array.from(range.getClientRects(), (r) => r.left);
+    };
+    const [manners, checks] = Array.from(panel.querySelectorAll('ul'), (list) => Array.from(list.children, (li) => ({
+      top: box(li).top, bottom: box(li).bottom, column: box(li).left,
+      // 글(마지막 span)의 줄마다 시작 자리
+      starts: ink(li.querySelector('span:last-child')!),
+      mark: li.querySelector('span')!.textContent,
+    })));
+    const boxes = Array.from(panel.querySelectorAll('h2'))
+      .filter((h) => ['예배장소', '연락처'].includes(h.textContent!))
+      .map((h) => ({ frame: box(h.parentElement!.parentElement!), title: box(h), first: box(h.parentElement!.nextElementSibling!.firstElementChild!) }));
+    return { manners, checks, art: box(panel.querySelector('img')!.parentElement!), boxes };
+  });
+  const { manners, checks, art, boxes } = guide;
+  expect(manners.map((row) => row.mark)).toEqual(['†', '†', '†']);
+  expect(checks).toHaveLength(6);
+  // 모든 줄의 글이(둘째 줄까지) 단의 왼쪽 끝에서 같은 만큼 들어가 시작한다
+  const indents = [...manners, ...checks].flatMap((row) => row.starts.map((left) => left - row.column));
+  expect(manners.some((row) => row.starts.length > 1)).toBe(true);
+  expect(Math.max(...indents) - Math.min(...indents)).toBeLessThan(0.6);
+  // 두 단의 가로선이 이어진다
+  manners.forEach((row, i) => {
+    expect(Math.abs(row.top - checks[i].top)).toBeLessThan(0.6);
+    expect(Math.abs(row.bottom - checks[i].bottom)).toBeLessThan(0.6);
+  });
+  // 그림의 밑선은 자기 점검의 마지막 줄에, 아래 두 상자는 위·아래·제목·첫 줄이 같은 선에
+  expect(Math.abs(art.bottom - checks[5].bottom)).toBeLessThan(0.6);
+  expect(art.top).toBeGreaterThan(manners[2].bottom);
+  // 그림 위의 틈과 아래 상자 위의 틈이 같다(남는 자리를 두 곳에 고르게)
+  expect(Math.abs((art.top - manners[2].bottom) - (boxes[0].frame.top - checks[5].bottom))).toBeLessThan(3);
+  expect(boxes).toHaveLength(2);
+  for (const key of ['frame', 'title', 'first'] as const) {
+    expect(Math.abs(boxes[0][key].top - boxes[1][key].top)).toBeLessThan(0.6);
+  }
+  expect(Math.abs(boxes[0].frame.bottom - boxes[1].frame.bottom)).toBeLessThan(0.6);
+});
+
 test('적어 둔 예물이 없으면 예물 칸 없이 인쇄하고, 어디서 적는지 알려 준다', async ({ page }) => {
   await editor(page);
   await page.getByRole('button', { name: '인쇄용 PDF 받기' }).click();
