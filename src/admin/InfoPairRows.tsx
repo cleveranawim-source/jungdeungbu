@@ -7,9 +7,12 @@ import { pairRowStatus } from './infoPairRowsState';
 import type { Pair } from './PairRows';
 import s from './InfoPairRows.module.css';
 
-/** 안내의 이름·연락처: 목록마다 한 줄을 열며, 접기는 저장하지 않는다. */
+/**
+ * 안내의 이름·연락처: 목록마다 한 줄을 열며, 접기는 저장하지 않는다.
+ * 전화번호 칸도 일반 자판을 쓴다: 휴대폰의 전화번호 자판에는 띄어쓰기 키가 없어 「010 3333 3333」처럼 적을 수 없다.
+ */
 export function InfoPairRows({
-  legend, labelA, labelB, addLabel, rows, savedRows, onChange, multilineB, inputModeB, transfer,
+  legend, labelA, labelB, addLabel, rows, savedRows, onChange, multilineB, transfer,
 }: {
   legend: string;
   labelA: string;
@@ -19,7 +22,6 @@ export function InfoPairRows({
   savedRows: Pair[];
   onChange(rows: Pair[]): void;
   multilineB?: boolean;
-  inputModeB?: 'text' | 'tel';
   transfer?: { label: string; move(index: number): void };
 }) {
   const id = useId();
@@ -122,8 +124,6 @@ export function InfoPairRows({
                     label={<><span className="sr-only">{index + 1}번 </span>{labelB}</>}
                     value={row.b}
                     autoComplete="off"
-                    inputMode={inputModeB}
-                    type={inputModeB === 'tel' ? 'tel' : 'text'}
                     onChange={(e) => update(row.k, { b: e.target.value })}
                   />
                 )}
