@@ -102,6 +102,18 @@ test.each(['light', 'dark'] as const)('%s 모드 선·장식 대비 3 이상', (
   expect(failures(mode, UI, 3)).toEqual([]);
 });
 
+test('예배 화면의 유리(조작 줄·알림): 가장 밝은 슬라이드 위에서도 흰 글자 대비 4.5 이상', () => {
+  const t = readTokens(css, 'light');
+  const glass = t['--stage-glass'];
+  expect(glass).toMatch(/^#[0-9a-fA-F]{8}$/);
+  // 뒤가 비치므로 가장 불리한 바탕(흰 슬라이드) 위에 겹친 색으로 잰다
+  const alpha = parseInt(glass.slice(7, 9), 16) / 255;
+  const over = '#' + [1, 3, 5].map((i) => Math.round(parseInt(glass.slice(i, i + 2), 16) * alpha + 255 * (1 - alpha)).toString(16).padStart(2, '0')).join('');
+  expect(contrast(hex(t, '--stage-outline'), over)).toBeGreaterThanOrEqual(4.5);
+  // 예배 화면은 밤에도 같은 색이다
+  expect(readTokens(css, 'dark')['--stage-glass']).toBe(glass);
+});
+
 test('햇살 시절 토큰이 지워졌다', () => {
   for (const t of ['--sun', '--sun-halo', '--dur-slow']) expect(css).not.toContain(`${t}:`);
 });

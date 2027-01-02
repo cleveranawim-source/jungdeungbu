@@ -152,9 +152,38 @@ test('악보 그림을 올려 곡을 만들고, 예배 순서에 넣어 예배 �
   await expect(stage).toHaveAccessibleName(/지어낸 찬양.*2/);
   await page.keyboard.press('ArrowLeft');
   await expect(stage).toHaveAccessibleName(/지어낸 찬양.*1/);
+  // 조작 줄: 손을 움직이거나 화면을 눌러 넘길 때는 올라오지 않는다(가사를 가리지 않게)
+  const bar = page.getByRole('toolbar', { name: '예배 화면 조작' });
+  await page.mouse.move(640, 300);
+  await page.waitForTimeout(300);
+  await expect(bar).toHaveCSS('opacity', '0');
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/show-still.png` });
+  await page.mouse.click(900, 300);
+  await expect(stage).toHaveAccessibleName(/지어낸 찬양.*2/);
+  await page.waitForTimeout(300);
+  await expect(bar).toHaveCSS('opacity', '0');
+  await page.keyboard.press('ArrowLeft');
+  // 화면 아래 가장자리로 내리면 올라온다. 단추의 이름은 마우스를 올리면 보인다
+  await page.mouse.move(640, 700, { steps: 5 });
+  await expect(bar).toHaveCSS('opacity', '1');
+  await page.getByRole('button', { name: '전체 화면' }).hover();
+  await expect(page.getByRole('tooltip', { name: '전체 화면' })).toBeVisible();
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/show-bar.png` });
+  // 조작 줄의 단추를 마우스로 누른 뒤에도 조작 줄은 사라지고, 스페이스는 그 단추가 아니라 다음 장으로 넘긴다
+  await page.getByRole('button', { name: '화면 가리기' }).click();
+  await expect(stage).toHaveAccessibleName('화면을 가렸어요');
+  await page.getByRole('button', { name: '다시 보이기' }).click();
+  await expect(stage).toHaveAccessibleName(/지어낸 찬양.*1/);
+  await expect(bar).toHaveCSS('opacity', '0');
+  await page.keyboard.press('Space');
+  await expect(stage).toHaveAccessibleName(/지어낸 찬양.*2/);
+  await page.keyboard.press('ArrowLeft');
+  await page.waitForTimeout(300);
+  await expect(bar).toHaveCSS('opacity', '0');
+  await page.mouse.move(640, 690, { steps: 5 });
   // 순서 목록으로 건너뛰기
-  await page.mouse.move(640, 300); // 조작 줄은 손을 움직여야 보인다
   await page.getByRole('button', { name: '순서' }).click();
+  if (process.env.SHOTS) { await page.waitForTimeout(300); await page.screenshot({ path: `${process.env.SHOTS}/show-panel.png` }); }
   await page.getByRole('navigation', { name: '예배 순서' }).getByRole('button', { name: /설교/ }).click();
   await expect(stage).toHaveAccessibleName(/설교/);
   await expect(page.getByText('7 / 9')).toBeVisible();
@@ -174,13 +203,14 @@ test('악보 그림을 올려 곡을 만들고, 예배 순서에 넣어 예배 �
   await expect(visitor.page.getByText('지어낸 찬양')).toHaveCount(0);
 
   // 5. 끝내기: 나가기는 한 번 더 묻고(예배 중에 잘못 눌러도 화면이 바뀌지 않는다), 로그아웃하면 이 컴퓨터에 로그인이 남지 않는다
-  await page.mouse.move(640, 320);
+  await page.mouse.move(640, 700, { steps: 5 });
   await page.getByRole('button', { name: '나가기' }).click();
   const leave = page.getByRole('dialog', { name: '예배 화면 끝내기' });
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/show-leave.png` });
   await leave.getByRole('button', { name: '계속 보기' }).click();
   await expect(leave).toHaveCount(0);
   await expect(stage).toContainText('다음 주일에 만나요');
-  await page.mouse.move(640, 300);
+  await page.mouse.move(640, 690, { steps: 5 });
   await page.getByRole('button', { name: '나가기' }).click();
   await leave.getByRole('button', { name: '로그아웃하고 끝내기' }).click();
   await expect(page.getByRole('button', { name: '에뮬레이터 로그인' })).toBeVisible();
@@ -255,10 +285,12 @@ test('설교 자료(PDF)를 올려 설교 순서에 잇고, 바꾸고, 연결이
   const shown = stage.locator('img');
   await expect.poll(() => shown.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
 
-  // 4. 받아 둔 뒤에는 연결이 끊겨도 넘긴다. 앱의 오프라인 띠는 예배실 화면을 가리지 않고, 조작 줄이 알린다
+  // 4. 받아 둔 뒤에는 연결이 끊겨도 넘긴다. 앱의 오프라인 띠는 예배실 화면을 가리지 않고,
+  //    조작 줄이 숨어 있어도 구석의 작은 알림이 알린다
   await context.setOffline(true);
-  await page.mouse.move(640, 300);
+  await expect(page.getByRole('toolbar', { name: '예배 화면 조작' })).toHaveCSS('opacity', '0');
   await expect(page.getByText('연결이 끊겼어요')).toBeVisible();
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/show-offline.png` });
   await expect(page.getByText('지금은 오프라인이에요')).toBeHidden();
   await page.keyboard.press('ArrowRight');
   await expect(stage).toHaveAccessibleName(/고친 설교 2\/3/);
@@ -373,7 +405,7 @@ test('표지에는 올해 주제와 그날 말씀이, 신앙고백 순서에는 
   await expect(stage.locator('img')).toHaveAttribute('src', /listen/); // 설교는 강대상과 빈 의자
 
   // 순서 목록에서 신앙고백을 누르면 제목 장으로 간다
-  await page.mouse.move(640, 300);
+  await page.mouse.move(640, 700, { steps: 5 });
   await page.getByRole('button', { name: '순서' }).click();
   await page.getByRole('navigation', { name: '예배 순서' }).getByRole('button', { name: /신앙고백/ }).click();
   await expect(page.getByText('2 / 9')).toBeVisible();
@@ -388,4 +420,36 @@ test('올해 주제를 적지 않았으면 표지는 날짜와 「주일 예배�
   await expect(stage).toContainText('주일 예배');
   await expect(stage).not.toContainText('우리의 주제');
   await expect(stage).toContainText('함께 짓는 집');
+});
+
+test.describe('손가락으로 쓰는 화면', () => {
+  test.use({ hasTouch: true });
+
+  test('아래 가장자리를 누르면 넘어가지 않고 조작 줄이 올라온다', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await loginAsEmu(page, ADMIN, '한이솔');
+    await page.goto(`#/t/show/${SUNDAY}`);
+    const bar = page.getByRole('toolbar', { name: '예배 화면 조작' });
+    await expect(page.getByText(/^1 \/ \d+$/)).toBeVisible();
+    // 열었을 때 잠깐 보였다가 사라진다
+    await expect(bar).toHaveCSS('opacity', '1');
+    await expect(bar).toHaveCSS('opacity', '0');
+    // 가운데를 누르면 넘어가고, 조작 줄은 올라오지 않는다
+    await page.touchscreen.tap(900, 300);
+    await expect(page.getByText(/^2 \/ \d+$/)).toBeVisible();
+    await page.waitForTimeout(300);
+    await expect(bar).toHaveCSS('opacity', '0');
+    // 아래 가장자리를 누르면 넘어가지 않고 조작 줄이 올라온다(마우스가 없어 내릴 수 없으므로)
+    await page.touchscreen.tap(900, 690);
+    await expect(bar).toHaveCSS('opacity', '1');
+    await expect(page.getByText(/^2 \/ \d+$/)).toBeVisible();
+    // 좁은 화면에서도 조작 줄이 화면 밖으로 나가지 않는다
+    await page.setViewportSize({ width: 360, height: 720 });
+    await page.touchscreen.tap(180, 700);
+    await expect(bar).toHaveCSS('opacity', '1');
+    const box = await bar.boundingBox();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(360);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/show-narrow.png` });
+  });
 });

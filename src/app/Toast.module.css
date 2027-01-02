@@ -65,3 +65,6 @@ dialog .region { position: absolute; bottom: calc(100% + var(--safe-bottom) + va
 
 /* 기도 제목 단추가 떠 있는 화면에서는 그 위로 올린다(Shell 이 표시한다) */
 :global(html[data-ask]) .region { bottom: calc(var(--nav-bottom) + var(--ask-h) + var(--safe-bottom) + var(--space-3) + var(--toast-lift, 0px)); }
+
+/* 예배실 화면 위에는 알림을 띄우지 않는다: 준비 화면에서 뜬 알림이 따라와 가사를 덮지 않게 */
+:global(html[data-stage]) .region { display: none; }
