@@ -44,6 +44,8 @@
 .slot:hover .tip, .slot:has(:focus-visible) .tip { visibility: visible; opacity: 1; transition-delay: 0s; }
 /* 목록이나 창이 그 위에 열려 있으면 이름이 겹치지 않게 */
 .tool[aria-expanded='true'] + .tip { visibility: hidden; opacity: 0; }
+/* 「발표자 화면 열기」는 넓은 화면에서만: 휴대폰에는 둘째 화면이 없다 */
+@media (max-width: 560px) { .slot[data-wide] { display: none; } }
 @media (max-width: 400px) {
   .tool, .turn { width: 40px; }
   .rule { display: none; }

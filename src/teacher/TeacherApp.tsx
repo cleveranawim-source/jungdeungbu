@@ -21,6 +21,7 @@ import { formatMonthDay, isDateId } from '../lib/dates';
 import { Mast } from '../ui/Mast';
 import { BULLETIN_BRAND } from '../app/brand';
 import { Shell } from '../ui/Shell';
+import { DeskScreen } from '../show/DeskScreen';
 import { ShowScreen } from '../show/ShowScreen';
 import { BulletinTab } from './BulletinTab';
 import { ClassTab } from './ClassTab';
@@ -391,6 +392,8 @@ function Ready({
 
   // 예배 화면: 탭과 머리 없이 화면 전체를 쓴다(예배실에 띄운다)
   if (tab === 'show') return <ShowScreen date={sub} thisSunday={thisSunday} onSignOut={onSignOut} />;
+  // 발표자 화면: 예배 화면에서 「발표자 화면 열기」를 누르면 노트북에 뜨는 창(docs/intent/presenter-screen.md)
+  if (tab === 'presenter') return <DeskScreen date={sub} thisSunday={thisSunday} />;
 
   let body;
   if (current.key === 'admin')

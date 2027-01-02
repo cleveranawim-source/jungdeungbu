@@ -1,17 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ButtonHTMLAttributes } from 'react';
-import { useOnline } from '../app/OfflineBar';
+import { useCallback, useEffect, useRef, useState, type ButtonHTMLAttributes } from 'react';
 import { teacherHref } from '../app/router';
 import { describeError } from '../app/Toast';
-import { useLoader } from '../app/useLoader';
-import { getSlides } from '../data/decks';
-import { loadShowSource } from '../data/show';
-import { formatMonthDay, isDateId } from '../lib/dates';
-import { db } from '../lib/firebase';
-import { buildShow, sectionAt } from '../lib/show';
+import { formatMonthDay } from '../lib/dates';
+import { sectionAt } from '../lib/show';
 import { inBarZone, movedEnough, type Point } from '../lib/showBar';
 import { Icon, type IconName } from '../ui/icons';
-import { useDeckImages, type SlideImage } from './deckImages';
-import { OPENING_ART, ORDER_ART, SlideFace, slideLabel, Stage } from './Stage';
+import { SlideFace, slideLabel, Stage } from './Stage';
+import { clearResume, fullOnStage, isFull, knownScreens, onFullRequest, openDesk, readResume, type Screens, type SplitResult, openDeskPlain } from './split';
+import { useShowData, useShowKeys, useStageChrome } from './useShow';
+import { useShowLink } from './useShowLink';
 import s from './ShowScreen.module.css';
 
 /**
@@ -19,6 +16,8 @@ import s from './ShowScreen.module.css';
  * 주보의 예배 순서에 그 주일에 넣어 둔 찬양 곡과 설교 자료가 끼워져 처음부터 끝까지 한 벌이다.
  * 넘기기: → · 스페이스 · 리모컨(PageDown) / 돌아가기: ← · PageUp / F 전체 화면 / B 화면 가리기.
  * 조작 줄은 화면 아래 가장자리로 내렸을 때만 올라온다(docs/intent/show-quiet-bar.md).
+ * 조작 줄의 「발표자 화면 열기」를 누르면 이 창은 프로젝터에서 청중 화면이 되고(슬라이드만 보인다),
+ * 노트북에는 발표자 화면 창(`#/t/presenter/{주일}`)이 뜬다(docs/intent/presenter-screen.md).
  */
 export function ShowScreen({ date, thisSunday, onSignOut }: {
   date?: string;
@@ -26,50 +25,13 @@ export function ShowScreen({ date, thisSunday, onSignOut }: {
   /** 서버에 닿지 않은 출석이 남아 있으면 로그아웃하지 않고 'unsynced' 를 돌려준다 */
   onSignOut(): Promise<'unsynced' | void>;
 }) {
-  const dateId = date && isDateId(date) ? date : thisSunday;
-  const loaded = useLoader(useCallback(async () => ({ date: dateId, ...(await loadShowSource(db, dateId)) }), [dateId]));
-  // 주소의 주일이 바뀌면 앞 주일의 자료를 붙들고 있지 않는다
-  const data = loaded.data?.date === dateId ? loaded.data : undefined;
+  const { dateId, loaded, data, show, ready, failed, got, online, decks, loading, retry } = useShowData(date, thisSunday);
 
-  const show = useMemo(() => (data ? buildShow({
-    date: dateId, order: data.source.order, opening: data.source.opening, motto: data.motto, sermon: data.source.sermon,
-    rows: data.plan.rows, sermonDeckId: data.plan.sermonDeckId, decks: data.decks, notices: data.notices,
-    members: { birthdays: data.source.birthdays, newFriends: data.source.newFriends },
-  }) : null), [data, dateId]);
-
-  // 곡과 설교 자료의 그림은 열자마자 모두 받아 둔다: 넘길 때 기다리지 않게
-  const images = useDeckImages(useCallback((id: string) => getSlides(db, id), []));
-  const [ready, setReady] = useState<Record<string, SlideImage[]>>({});
-  const [failed, setFailed] = useState<string[]>([]);
-  const [attempt, setAttempt] = useState(0);
-  const deckList = useMemo(() => (data ? [...data.decks].map(([id, d]) => ({ id, pages: d.pages })) : []), [data]);
-  const deckIds = useMemo(() => deckList.map((d) => d.id), [deckList]);
-  // 순서 장의 그림은 미리 받아 둔다: 넘겼을 때 그림이 늦게 뜨지 않게
-  useEffect(() => { for (const src of [OPENING_ART, ...Object.values(ORDER_ART)]) new Image().src = src; }, []);
-  useEffect(() => {
-    let alive = true;
-    setFailed([]);
-    void (async () => {
-      for (const { id, pages } of deckList) {
-        if (!alive) return; // 화면을 닫았으면 남은 자료는 받지 않는다
-        try {
-          // 장 번호대로 놓고, 한 장이라도 모자라면 못 받은 것으로 친다(연결이 끊겨 일부만 온 때)
-          const byN: SlideImage[] = [];
-          for (const one of await images.get(id)) byN[one.n] = one;
-          for (let n = 0; n < pages; n++) if (!byN[n]) throw new Error('받지 못한 장이 있어요');
-          if (alive) setReady((r) => (r[id] ? r : { ...r, [id]: byN }));
-        } catch {
-          images.forget(id);
-          if (alive) setFailed((f) => [...f, id]);
-        }
-      }
-    })();
-    return () => { alive = false; };
-  }, [images, deckList, attempt]);
-  const got = deckIds.filter((id) => ready[id]).length;
-  const online = useOnline();
-
-  const [at, setAt] = useState(0);
+  // 넘긴 자리는 주일과 함께 적는다: 주소의 주일이 바뀌면 처음 장부터.
+  // 발표자 화면에서 「이 창에서 이어 하기」로 왔으면 보던 장부터 잇는다
+  const [pos, setPos] = useState(() => ({ dateId, at: readResume(dateId) }));
+  useEffect(clearResume, []);
+  const at = pos.dateId === dateId ? pos.at : 0;
   const [dim, setDim] = useState(false);
   const [panel, setPanel] = useState(false);
   // 나가기는 한 번 더 묻는다: 예배 중에 잘못 눌러 예배실 화면이 관리 화면으로 바뀌지 않게
@@ -81,53 +43,67 @@ export function ShowScreen({ date, thisSunday, onSignOut }: {
   const here = Math.min(at, Math.max(0, total - 1));
   const go = useCallback((to: number) => {
     setDim(false);
-    setAt(Math.max(0, Math.min(total - 1, to)));
-  }, [total]);
-  useEffect(() => { setAt(0); }, [dateId]);
-
-  // 예배실 화면 위에는 앱의 알림 띠(오프라인)를 띄우지 않는다: 조작 줄이 대신 알린다
-  useEffect(() => {
-    const root = document.documentElement;
-    root.dataset.stage = 'on';
-    return () => { delete root.dataset.stage; };
-  }, []);
+    setPos({ dateId, at: Math.max(0, Math.min(total - 1, to)) });
+  }, [dateId, total]);
+  useStageChrome();
 
   const toggleFull = useCallback(() => {
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
     else void document.documentElement.requestFullscreen?.().catch(() => {});
   }, []);
   useEffect(() => {
-    const onChange = () => setFull(document.fullscreenElement !== null);
+    const onChange = () => setFull(isFull());
+    onChange();
     document.addEventListener('fullscreenchange', onChange);
-    return () => document.removeEventListener('fullscreenchange', onChange);
+    window.addEventListener('resize', onChange);
+    return () => { document.removeEventListener('fullscreenchange', onChange); window.removeEventListener('resize', onChange); };
   }, []);
 
+  // 화면 나누기: 이 컴퓨터에서 이미 허락해 두었으면 화면 목록을 미리 읽어 둔다(눌렀을 때 바로 나뉘게)
+  const screens = useRef<Screens | null>(null);
+  const [placed, setPlaced] = useState(false);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      // 단추에 초점이 있을 때 스페이스·엔터는 그 단추의 것
-      const onControl = e.target instanceof HTMLElement && e.target.closest('button, a') !== null;
-      switch (e.key) {
-        case 'ArrowRight': case 'ArrowDown': case 'PageDown': go(here + 1); break;
-        case ' ': case 'Enter': if (onControl) return; go(here + 1); break;
-        case 'ArrowLeft': case 'ArrowUp': case 'PageUp': case 'Backspace': go(here - 1); break;
-        case 'Home': go(0); break;
-        case 'End': go(total - 1); break;
-        case 'f': case 'F': case 'ㄹ': toggleFull(); break;
-        case 'b': case 'B': case 'ㅠ': case '.': setDim((d) => !d); break;
-        case 'Escape':
-          setPanel(false);
-          setLeave(false);
-          // 키보드로 조작 줄에 들어가 있었으면 나온다: 초점이 남아 조작 줄이 계속 떠 있지 않게
-          if (document.activeElement instanceof HTMLElement && document.activeElement.closest('[role="toolbar"]')) document.activeElement.blur();
-          return;
-        default: return;
-      }
-      e.preventDefault();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [go, here, total, toggleFull]);
+    let alive = true;
+    void knownScreens().then((known) => { if (alive && known) { screens.current = known; setPlaced(true); } });
+    return () => { alive = false; };
+  }, []);
+  const [split, setSplit] = useState<Exclude<SplitResult, 'opened'> | null>(null);
+
+  const link = useShowLink(dateId, 'stage', {
+    at, dim, full, auto: placed,
+    onState: (to, hidden) => { setPos({ dateId, at: to }); setDim(hidden); },
+    // 발표자 화면에서 끝내기를 골랐다: 전체 화면에서 나와, 이 창에서 어떻게 끝낼지 묻는다
+    onLeave: () => {
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+      setPanel(false);
+      setLeave(true);
+    },
+  });
+  // 발표자 화면 창을 막 띄웠다: 그 창이 뜨는 몇 초 동안에도 프로젝터에 조작 줄이 남지 않게 바로 청중 화면이 된다
+  const [opening, setOpening] = useState(false);
+  useEffect(() => {
+    if (!opening) return;
+    if (link.peer) { setOpening(false); return; }
+    // 창이 끝내 뜨지 않았으면 조작 줄을 돌려준다
+    const timer = window.setTimeout(() => setOpening(false), OPENING_WAIT);
+    return () => window.clearTimeout(timer);
+  }, [opening, link.peer]);
+  // 발표자 화면이 열려 있는 동안 이 창은 청중 화면이다: 슬라이드만 보인다
+  const audience = link.peer || opening;
+  const { noFull } = link;
+  useEffect(() => onFullRequest(() => { void fullOnStage(screens.current).catch(noFull); }), [noFull]);
+
+  useShowKeys({
+    here, total, go, toggleFull,
+    toggleDim: useCallback(() => setDim((d) => !d), []),
+    onEscape: useCallback(() => {
+      setPanel(false);
+      setLeave(false);
+      setSplit(null);
+      // 키보드로 조작 줄에 들어가 있었으면 나온다: 초점이 남아 조작 줄이 계속 떠 있지 않게
+      if (document.activeElement instanceof HTMLElement && document.activeElement.closest('[role="toolbar"]')) document.activeElement.blur();
+    }, []),
+  });
 
   // 손을 떼고 있으면 화살표도 조작 줄도 숨긴다(순서 목록이나 나가기 창이 열려 있으면 그대로 둔다).
   // 화살표는 손을 움직이면 보이지만, 조작 줄은 화면 아래 가장자리로 내렸을 때만 올라온다:
@@ -184,16 +160,17 @@ export function ShowScreen({ date, thisSunday, onSignOut }: {
   const image = slide.kind === 'deck' ? ready[slide.deckId]?.[slide.n] ?? null : null;
   const missed = slide.kind === 'deck' && failed.includes(slide.deckId);
   const current = sectionAt(show.sections, here);
-  const barShown = barOn || panel || leave;
-  const still = !stirred && !barShown;
-  const loading = deckIds.length > 0 && got < deckIds.length;
+  const barShown = !audience && (barOn || panel || leave || split !== null);
+  const still = audience || (!stirred && !barShown);
+  const desk = `${window.location.pathname}${window.location.search}${teacherHref('presenter', dateId)}`;
 
   return (
     <main
       className={s.screen}
       data-still={still || undefined}
+      data-audience={audience || undefined}
       onPointerMove={(e) => {
-        if (e.pointerType === 'touch') return;
+        if (audience || e.pointerType === 'touch') return;
         const to = { x: e.clientX, y: e.clientY };
         if (still) {
           // 열고 나서 처음 닿은 자리는 놓여 있던 자리로만 적어 둔다: 한 번도 움직이지 않은 마우스를 눌러 넘길 때도 조용하게
@@ -208,7 +185,7 @@ export function ShowScreen({ date, thisSunday, onSignOut }: {
       }}
       onPointerDown={(e) => {
         summoned.current = false;
-        if (e.pointerType === 'mouse' || barShown || !inBarZone(e.clientY, window.innerHeight)) return;
+        if (audience || e.pointerType === 'mouse' || barShown || !inBarZone(e.clientY, window.innerHeight)) return;
         summoned.current = true;
         showBar(LINGER_ON_BAR);
       }}
@@ -228,7 +205,7 @@ export function ShowScreen({ date, thisSunday, onSignOut }: {
       </div>
       <p className="sr-only" role="status">{dim ? '화면을 가렸어요' : `${here + 1}번째 장, ${slideLabel(slide)}`}</p>
 
-      {panel && (
+      {!audience && panel && (
         <nav className={s.panel} aria-label="예배 순서">
           <ol ref={list}>
             {show.sections.map((sec, i) => (
@@ -244,7 +221,7 @@ export function ShowScreen({ date, thisSunday, onSignOut }: {
         </nav>
       )}
 
-      {leave && (
+      {!audience && leave && (
         <div className={s.leave} role="dialog" aria-label="예배 화면 끝내기">
           <p><b>예배 화면을 끝낼까요?</b></p>
           <p>예배가 끝났으면 로그아웃해 주세요. 이 컴퓨터에 담당자 로그인과 받아 둔 악보가 남지 않아요.</p>
@@ -272,44 +249,91 @@ export function ShowScreen({ date, thisSunday, onSignOut }: {
         </div>
       )}
 
-      {(!online || loading) && (
-        <div className={s.notes}>
-          {!online && <span className={s.note} data-alert role="status">연결이 끊겼어요</span>}
-          {loading && (failed.length > 0 ? (
-            <button type="button" className={s.note} onClick={() => setAttempt((n) => n + 1)}>
-              <Icon name="refresh" size={18} />못 받은 자료 다시 받기
-            </button>
-          ) : <span className={s.note} role="status">자료 받는 중 {got} / {deckIds.length}</span>)}
+      {!audience && split && (
+        <div className={s.leave} role="alertdialog" aria-label="발표자 화면 열기">
+          <p><b>{SPLIT_NOTE[split].title}</b></p>
+          <p>{SPLIT_NOTE[split].body}</p>
+          <div className={s.leaveActions}>
+            <button type="button" className={s.pill} data-strong onClick={() => setSplit(null)}>알겠어요</button>
+            {split === 'single' && (
+              // 화면이 하나여도 미리 해 볼 수 있게: 새 창으로만 연다(프로젝터 쪽으로 보내지 않는다)
+              <button type="button" className={s.pill} onClick={() => {
+                const result = openDeskPlain(desk);
+                setSplit(result === 'opened' ? null : result);
+                if (result === 'opened') setOpening(true);
+              }}>이 화면에서 열어 보기</button>
+            )}
+          </div>
         </div>
       )}
 
-      <span className={s.grip} data-on={(stirred && !barShown) || undefined} aria-hidden="true" />
-      <div className={s.bar} role="toolbar" aria-label="예배 화면 조작" data-on={barShown || undefined}
-        onFocus={() => showBar()}
-        // 마우스나 손가락으로 누른 단추에는 초점을 남기지 않는다: 초점이 남으면 그 뒤 키보드·리모컨으로 넘길 때
-        // 조작 줄이 다시 떠서 남고, 스페이스가 다음 장이 아니라 그 단추를 누른다. 키보드로 누른 것(detail 0)은 그대로 둔다
-        onClick={(e) => {
-          if (e.detail > 0 && document.activeElement instanceof HTMLElement && e.currentTarget.contains(document.activeElement)) document.activeElement.blur();
-        }}
-      >
-        <Tool icon="list" label="순서" aria-expanded={panel} onClick={() => { setLeave(false); setPanel((p) => !p); }} />
-        <span className={s.rule} aria-hidden="true" />
-        <button type="button" className={s.turn} disabled={here === 0} onClick={() => go(here - 1)}>
-          <Icon name="chevronLeft" size={24} label="앞 장" />
-        </button>
-        <span className={s.where}><b>{here + 1}</b> / {total}</span>
-        <button type="button" className={s.turn} disabled={here >= total - 1} onClick={() => go(here + 1)}>
-          <Icon name="chevronRight" size={24} label="다음 장" />
-        </button>
-        <span className={s.rule} aria-hidden="true" />
-        <Tool icon="hide" label={dim ? '다시 보이기' : '화면 가리기'} aria-pressed={dim} onClick={() => setDim((d) => !d)} />
-        <Tool icon={full ? 'shrink' : 'expand'} label={full ? '전체 화면 끝' : '전체 화면'} onClick={toggleFull} />
-        <Tool icon="close" label="나가기" aria-expanded={leave} onClick={() => { setPanel(false); setLeave((l) => !l); }} />
-      </div>
+      {!audience && (!online || loading) && (
+        <div className={s.notes}>
+          {!online && <span className={s.note} data-alert role="status">연결이 끊겼어요</span>}
+          {loading && (failed.length > 0 ? (
+            <button type="button" className={s.note} onClick={retry}>
+              <Icon name="refresh" size={18} />못 받은 자료 다시 받기
+            </button>
+          ) : <span className={s.note} role="status">자료 받는 중 {got} / {decks}</span>)}
+        </div>
+      )}
+
+      {!audience && (
+        <>
+          <span className={s.grip} data-on={(stirred && !barShown) || undefined} aria-hidden="true" />
+          <div className={s.bar} role="toolbar" aria-label="예배 화면 조작" data-on={barShown || undefined}
+            onFocus={() => showBar()}
+            // 마우스나 손가락으로 누른 단추에는 초점을 남기지 않는다: 초점이 남으면 그 뒤 키보드·리모컨으로 넘길 때
+            // 조작 줄이 다시 떠서 남고, 스페이스가 다음 장이 아니라 그 단추를 누른다. 키보드로 누른 것(detail 0)은 그대로 둔다
+            onClick={(e) => {
+              if (e.detail > 0 && document.activeElement instanceof HTMLElement && e.currentTarget.contains(document.activeElement)) document.activeElement.blur();
+            }}
+          >
+            <Tool icon="list" label="순서" aria-expanded={panel} onClick={() => { setLeave(false); setSplit(null); setPanel((p) => !p); }} />
+            <span className={s.rule} aria-hidden="true" />
+            <button type="button" className={s.turn} disabled={here === 0} onClick={() => go(here - 1)}>
+              <Icon name="chevronLeft" size={24} label="앞 장" />
+            </button>
+            <span className={s.where}><b>{here + 1}</b> / {total}</span>
+            <button type="button" className={s.turn} disabled={here >= total - 1} onClick={() => go(here + 1)}>
+              <Icon name="chevronRight" size={24} label="다음 장" />
+            </button>
+            <span className={s.rule} aria-hidden="true" />
+            <Tool icon="hide" label={dim ? '다시 보이기' : '화면 가리기'} aria-pressed={dim} onClick={() => setDim((d) => !d)} />
+            <Tool icon="screen" label="발표자 화면 열기" wide aria-haspopup="dialog" aria-expanded={split !== null} onClick={() => {
+              setPanel(false);
+              setLeave(false);
+              setSplit(null);
+              void openDesk(desk, screens).then((result) => {
+                if (screens.current) setPlaced(true);
+                if (result === 'opened') setOpening(true);
+                else setSplit(result);
+              });
+            }} />
+            <Tool icon={full ? 'shrink' : 'expand'} label={full ? '전체 화면 끝' : '전체 화면'} onClick={toggleFull} />
+            <Tool icon="close" label="나가기" aria-expanded={leave} onClick={() => { setPanel(false); setSplit(null); setLeave((l) => !l); }} />
+          </div>
+        </>
+      )}
     </main>
   );
 }
 
+/** 화면을 나누지 못했을 때 알리는 말 */
+const SPLIT_NOTE: Record<Exclude<SplitResult, 'opened'>, { title: string; body: string }> = {
+  single: {
+    title: '화면이 하나로 잡혀 있어요',
+    body: '노트북을 프로젝터에 「확장」으로 연결한 뒤 다시 눌러 주세요. 윈도우에서는 윈도우 키와 P를 함께 누르고 「확장」을 고르면 돼요. 연습이라면 이 화면에서 열어 볼 수 있어요.',
+  },
+  again: { title: '한 번 더 눌러 주세요', body: '허락을 묻는 동안 기다리다가 열지 못했어요. 「발표자 화면 열기」를 한 번 더 누르면 열려요.' },
+  blocked: {
+    title: '새 창이 막혀 있어요',
+    body: '주소 칸 오른쪽의 팝업 차단 표시를 눌러 이 사이트의 팝업을 허용한 뒤 다시 눌러 주세요.',
+  },
+};
+
+/** 발표자 화면 창이 뜨기를 기다리는 시간 */
+const OPENING_WAIT = 8000;
 /** 손을 뗀 뒤 화살표와 조작 줄이 남아 있는 시간 */
 const LINGER = 2600;
 /** 마우스가 조작 줄 위에 있을 때, 손가락으로 불렀을 때(이름표 없이 아이콘을 보고 골라야 한다) */
@@ -329,9 +353,14 @@ function useLinger(): [boolean, (ms?: number) => void] {
 }
 
 /** 조작 줄의 단추: 아이콘만 두고, 이름은 마우스를 올리거나 키보드로 닿았을 때 위에 뜬다 */
-function Tool({ icon, label, ...rest }: { icon: IconName; label: string } & ButtonHTMLAttributes<HTMLButtonElement>) {
+function Tool({ icon, label, wide, ...rest }: {
+  icon: IconName;
+  label: string;
+  /** 넓은 화면에서만 보인다(휴대폰에는 둘째 화면이 없다) */
+  wide?: boolean;
+} & ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <span className={s.slot}>
+    <span className={s.slot} data-wide={wide || undefined}>
       <button type="button" className={s.tool} aria-label={label} {...rest}><Icon name={icon} size={20} /></button>
       <span className={s.tip} role="tooltip">{label}</span>
     </span>
