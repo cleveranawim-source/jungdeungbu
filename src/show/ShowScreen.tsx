@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ButtonHTMLAttributes } from 'react';
 import { useOnline } from '../app/OfflineBar';
 import { teacherHref } from '../app/router';
 import { describeError } from '../app/Toast';
@@ -8,7 +8,8 @@ import { loadShowSource } from '../data/show';
 import { formatMonthDay, isDateId } from '../lib/dates';
 import { db } from '../lib/firebase';
 import { buildShow, sectionAt } from '../lib/show';
-import { Icon } from '../ui/icons';
+import { inBarZone, movedEnough, type Point } from '../lib/showBar';
+import { Icon, type IconName } from '../ui/icons';
 import { useDeckImages, type SlideImage } from './deckImages';
 import { OPENING_ART, ORDER_ART, SlideFace, slideLabel, Stage } from './Stage';
 import s from './ShowScreen.module.css';
@@ -17,6 +18,7 @@ import s from './ShowScreen.module.css';
  * 예배 화면(`#/t/show/{주일}`): 예배실 컴퓨터에서 띄워 담당자가 순서대로 넘긴다.
  * 주보의 예배 순서에 그 주일에 넣어 둔 찬양 곡과 설교 자료가 끼워져 처음부터 끝까지 한 벌이다.
  * 넘기기: → · 스페이스 · 리모컨(PageDown) / 돌아가기: ← · PageUp / F 전체 화면 / B 화면 가리기.
+ * 조작 줄은 화면 아래 가장자리로 내렸을 때만 올라온다(docs/intent/show-quiet-bar.md).
  */
 export function ShowScreen({ date, thisSunday, onSignOut }: {
   date?: string;
@@ -75,7 +77,6 @@ export function ShowScreen({ date, thisSunday, onSignOut }: {
   const [leaving, setLeaving] = useState(false);
   const [leaveNote, setLeaveNote] = useState('');
   const [full, setFull] = useState(false);
-  const [idle, setIdle] = useState(false);
   const total = show?.slides.length ?? 0;
   const here = Math.min(at, Math.max(0, total - 1));
   const go = useCallback((to: number) => {
@@ -114,7 +115,12 @@ export function ShowScreen({ date, thisSunday, onSignOut }: {
         case 'End': go(total - 1); break;
         case 'f': case 'F': case 'ㄹ': toggleFull(); break;
         case 'b': case 'B': case 'ㅠ': case '.': setDim((d) => !d); break;
-        case 'Escape': setPanel(false); setLeave(false); return;
+        case 'Escape':
+          setPanel(false);
+          setLeave(false);
+          // 키보드로 조작 줄에 들어가 있었으면 나온다: 초점이 남아 조작 줄이 계속 떠 있지 않게
+          if (document.activeElement instanceof HTMLElement && document.activeElement.closest('[role="toolbar"]')) document.activeElement.blur();
+          return;
         default: return;
       }
       e.preventDefault();
@@ -123,14 +129,15 @@ export function ShowScreen({ date, thisSunday, onSignOut }: {
     return () => window.removeEventListener('keydown', onKey);
   }, [go, here, total, toggleFull]);
 
-  // 손을 떼고 있으면 조작 줄을 숨긴다(순서 목록이 열려 있으면 그대로 둔다)
-  const timer = useRef(0);
-  const wake = useCallback(() => {
-    setIdle(false);
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setIdle(true), 2600);
-  }, []);
-  useEffect(() => { wake(); return () => window.clearTimeout(timer.current); }, [wake]);
+  // 손을 떼고 있으면 화살표도 조작 줄도 숨긴다(순서 목록이나 나가기 창이 열려 있으면 그대로 둔다).
+  // 화살표는 손을 움직이면 보이지만, 조작 줄은 화면 아래 가장자리로 내렸을 때만 올라온다:
+  // 화면을 눌러 넘길 때마다 가사 위로 올라오지 않게.
+  const [stirred, stir] = useLinger();
+  const [barOn, showBar] = useLinger();
+  // 손을 떼었을 때 마우스가 놓여 있던 자리: 누르면서 생기는 떨림으로는 깨우지 않는다
+  const rest = useRef<Point | null>(null);
+  // 손가락으로 아래 가장자리를 눌러 조작 줄을 불렀으면 그 누름으로는 넘기지 않는다
+  const summoned = useRef(false);
 
   // 예배 중에 화면이 꺼지지 않게(되는 기기에서만)
   useEffect(() => {
@@ -177,14 +184,40 @@ export function ShowScreen({ date, thisSunday, onSignOut }: {
   const image = slide.kind === 'deck' ? ready[slide.deckId]?.[slide.n] ?? null : null;
   const missed = slide.kind === 'deck' && failed.includes(slide.deckId);
   const current = sectionAt(show.sections, here);
-  const quiet = idle && !panel && !leave;
+  const barShown = barOn || panel || leave;
+  const still = !stirred && !barShown;
+  const loading = deckIds.length > 0 && got < deckIds.length;
 
   return (
-    <main className={s.screen} data-quiet={quiet || undefined} onPointerMove={wake} onPointerDown={wake}>
+    <main
+      className={s.screen}
+      data-still={still || undefined}
+      onPointerMove={(e) => {
+        if (e.pointerType === 'touch') return;
+        const to = { x: e.clientX, y: e.clientY };
+        if (still) {
+          // 열고 나서 처음 닿은 자리는 놓여 있던 자리로만 적어 둔다: 한 번도 움직이지 않은 마우스를 눌러 넘길 때도 조용하게
+          if (rest.current === null) { rest.current = to; return; }
+          if (!movedEnough(rest.current, to)) return;
+        }
+        rest.current = to;
+        // 조작 줄 위에서 이름을 읽고 고르는 동안에는 손 밑에서 사라지지 않게 오래 남긴다
+        const onBar = e.target instanceof Element && e.target.closest('[role="toolbar"]') !== null;
+        stir(onBar ? LINGER_ON_BAR : LINGER);
+        if (onBar || inBarZone(to.y, window.innerHeight)) showBar(onBar ? LINGER_ON_BAR : LINGER);
+      }}
+      onPointerDown={(e) => {
+        summoned.current = false;
+        if (e.pointerType === 'mouse' || barShown || !inBarZone(e.clientY, window.innerHeight)) return;
+        summoned.current = true;
+        showBar(LINGER_ON_BAR);
+      }}
+    >
       <h1 className="sr-only">{formatMonthDay(dateId)} 주일 예배 화면</h1>
       <div
         className={s.stage}
         onClick={(e) => {
+          if (summoned.current) { summoned.current = false; return; }
           const box = e.currentTarget.getBoundingClientRect();
           go(here + (e.clientX - box.left < box.width * 0.28 ? -1 : 1));
         }}
@@ -239,38 +272,68 @@ export function ShowScreen({ date, thisSunday, onSignOut }: {
         </div>
       )}
 
-      <div className={s.bar} onFocus={wake}>
-        <button type="button" className={s.tool} aria-expanded={panel} onClick={() => { setLeave(false); setPanel((p) => !p); }}>
-          <Icon name="list" size={20} /><span>순서</span>
-        </button>
-        <span className={s.gap} />
+      {(!online || loading) && (
+        <div className={s.notes}>
+          {!online && <span className={s.note} data-alert role="status">연결이 끊겼어요</span>}
+          {loading && (failed.length > 0 ? (
+            <button type="button" className={s.note} onClick={() => setAttempt((n) => n + 1)}>
+              <Icon name="refresh" size={18} />못 받은 자료 다시 받기
+            </button>
+          ) : <span className={s.note} role="status">자료 받는 중 {got} / {deckIds.length}</span>)}
+        </div>
+      )}
+
+      <span className={s.grip} data-on={(stirred && !barShown) || undefined} aria-hidden="true" />
+      <div className={s.bar} role="toolbar" aria-label="예배 화면 조작" data-on={barShown || undefined}
+        onFocus={() => showBar()}
+        // 마우스나 손가락으로 누른 단추에는 초점을 남기지 않는다: 초점이 남으면 그 뒤 키보드·리모컨으로 넘길 때
+        // 조작 줄이 다시 떠서 남고, 스페이스가 다음 장이 아니라 그 단추를 누른다. 키보드로 누른 것(detail 0)은 그대로 둔다
+        onClick={(e) => {
+          if (e.detail > 0 && document.activeElement instanceof HTMLElement && e.currentTarget.contains(document.activeElement)) document.activeElement.blur();
+        }}
+      >
+        <Tool icon="list" label="순서" aria-expanded={panel} onClick={() => { setLeave(false); setPanel((p) => !p); }} />
+        <span className={s.rule} aria-hidden="true" />
         <button type="button" className={s.turn} disabled={here === 0} onClick={() => go(here - 1)}>
-          <Icon name="chevronLeft" size={26} label="앞 장" />
+          <Icon name="chevronLeft" size={24} label="앞 장" />
         </button>
         <span className={s.where}><b>{here + 1}</b> / {total}</span>
         <button type="button" className={s.turn} disabled={here >= total - 1} onClick={() => go(here + 1)}>
-          <Icon name="chevronRight" size={26} label="다음 장" />
-        </button>
-        <span className={s.gap} />
-        {!online && <span className={s.note} role="status">연결이 끊겼어요</span>}
-        {deckIds.length > 0 && got < deckIds.length && (
-          failed.length > 0 ? (
-            <button type="button" className={s.tool} data-warn onClick={() => setAttempt((n) => n + 1)}>
-              <Icon name="refresh" size={20} /><span>못 받은 자료 다시 받기</span>
-            </button>
-          ) : <span className={s.note} role="status">자료 받는 중 {got} / {deckIds.length}</span>
-        )}
-        <button type="button" className={s.tool} aria-pressed={dim} onClick={() => setDim((d) => !d)}>
-          <Icon name="hide" size={20} /><span>{dim ? '다시 보이기' : '화면 가리기'}</span>
-        </button>
-        <button type="button" className={s.tool} onClick={toggleFull}>
-          <Icon name={full ? 'shrink' : 'expand'} size={20} /><span>{full ? '전체 화면 끝' : '전체 화면'}</span>
+          <Icon name="chevronRight" size={24} label="다음 장" />
         </button>
         <span className={s.rule} aria-hidden="true" />
-        <button type="button" className={s.tool} aria-expanded={leave} onClick={() => { setPanel(false); setLeave((l) => !l); }}>
-          <Icon name="close" size={20} /><span>나가기</span>
-        </button>
+        <Tool icon="hide" label={dim ? '다시 보이기' : '화면 가리기'} aria-pressed={dim} onClick={() => setDim((d) => !d)} />
+        <Tool icon={full ? 'shrink' : 'expand'} label={full ? '전체 화면 끝' : '전체 화면'} onClick={toggleFull} />
+        <Tool icon="close" label="나가기" aria-expanded={leave} onClick={() => { setPanel(false); setLeave((l) => !l); }} />
       </div>
     </main>
+  );
+}
+
+/** 손을 뗀 뒤 화살표와 조작 줄이 남아 있는 시간 */
+const LINGER = 2600;
+/** 마우스가 조작 줄 위에 있을 때, 손가락으로 불렀을 때(이름표 없이 아이콘을 보고 골라야 한다) */
+const LINGER_ON_BAR = 10000;
+
+/** 깨우면 켜졌다가, 다시 깨우지 않으면 `ms` 뒤에 꺼진다. 처음에는 켜져 있다 */
+function useLinger(): [boolean, (ms?: number) => void] {
+  const [on, setOn] = useState(true);
+  const timer = useRef(0);
+  const wake = useCallback((ms = LINGER) => {
+    setOn(true);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setOn(false), ms);
+  }, []);
+  useEffect(() => { wake(); return () => window.clearTimeout(timer.current); }, [wake]);
+  return [on, wake];
+}
+
+/** 조작 줄의 단추: 아이콘만 두고, 이름은 마우스를 올리거나 키보드로 닿았을 때 위에 뜬다 */
+function Tool({ icon, label, ...rest }: { icon: IconName; label: string } & ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <span className={s.slot}>
+      <button type="button" className={s.tool} aria-label={label} {...rest}><Icon name={icon} size={20} /></button>
+      <span className={s.tip} role="tooltip">{label}</span>
+    </span>
   );
 }
