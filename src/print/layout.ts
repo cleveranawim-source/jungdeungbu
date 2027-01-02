@@ -11,6 +11,15 @@ function split(text: string, separator: RegExp) {
   return text.split(separator).map((s) => s.trim()).filter(Boolean);
 }
 
+/**
+ * 「† 휴대폰은…」처럼 줄 머리에 적은 기호를 글과 나눈다: 기호는 제 칸에 두고, 둘째 줄은 글의 첫 자 아래에서 시작한다.
+ * 기호 뒤에 빈칸을 띄운 줄만 나눈다(「-1도」 같은 글은 그대로 둔다).
+ */
+export function splitMark(line: string) {
+  const found = /^\s*([†‡✝✚※*•·∙▪■□◦○●◆◇▶▷–—-])\s+(\S.*)$/u.exec(line);
+  return found ? { mark: found[1], text: found[2].trimEnd() } : { mark: '', text: line.trim() };
+}
+
 type ServantCell = { role: string; names: string[] };
 export type ServantRow = { wide: boolean; cells: ServantCell[] };
 
@@ -62,6 +71,25 @@ export function spreadColumns(names: number[], role: number): number[] | null {
  */
 export function servantRoleWidth(longestRole: number) {
   return Math.min((PEOPLE_WIDTH / 3) * 0.45, Math.max(6.2, longestRole + 0.1));
+}
+
+/**
+ * 예배안내 면의 두 목록(예배 에티켓 · 자기 점검)이 함께 쓰는 줄 높이. 단위는 넘겨받은 그대로(화면에서 잰 값).
+ * space 는 한 단에서 제목 아래부터 아래 상자 위까지, art 는 왼쪽 단의 그림 높이(위 틈 포함), gap 은 아래 상자 위에 남길 틈.
+ * 줄이 같은 높이라 가로선이 두 단에서 이어지고, 그림의 밑선이 오른쪽 단의 마지막 줄에 맞는다.
+ * 자리가 남으면 그림 위의 틈과 아래 상자 위의 틈이 같아지는 높이로, 모자라면 들어가는 만큼만 잡는다.
+ */
+export function guideRowHeight({ space, left, right, art, gap, max }: {
+  space: number; left: number; right: number; art: number; gap: number; max: number;
+}) {
+  const fit = Math.min(
+    right ? (space - gap) / right : Infinity,
+    left ? (space - gap - art) / left : Infinity,
+  );
+  // 오른쪽 단: right·r + 틈 = space, 왼쪽 단: left·r + 틈 + art = right·r → 두 틈이 같을 때의 r
+  const balanced = right > left ? (space + art) / (2 * right - left) : Infinity;
+  const height = Math.min(max, fit, balanced);
+  return Number.isFinite(height) ? Math.max(0, height) : 0;
 }
 
 /** 너비를 재는 일은 화면에 맡기고, 새 줄로 옮길 이름의 위치만 구한다. */
