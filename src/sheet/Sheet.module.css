@@ -198,6 +198,8 @@
 .birthday li { padding: 10px 0; border: 1px dashed var(--edge); border-radius: 35px; font-size: 18px; font-weight: var(--weight-bold); }
 .birthday li:nth-child(odd) { transform: rotate(-3deg); }
 .birthday span { display: block; margin-bottom: 7px; color: var(--accent-text); font-size: 15px; font-weight: var(--weight-regular); }
+/* 선생님 호칭: 이름 아래에 작게(「전도사님」이 점선에 닿지 않게) */
+.birthday small { display: block; margin-top: 2px; font-size: 14px; font-weight: var(--weight-regular); letter-spacing: -.03em; }
 .welcome { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; color: var(--accent-text); font-size: 20px; font-weight: var(--weight-bold); }
 /* 제목 옆 낙서(케이크·폭죽) */
 .doodle { flex: none; margin-block: -9px; color: var(--accent-text); transform: rotate(-4deg); }

@@ -6,6 +6,7 @@ import { useLoader, type Loaded } from '../app/useLoader';
 import { listAttendanceByDate } from '../data/attendance';
 import { offeringSundayFor, offeringsForBulletin } from '../data/offerings';
 import { listClasses } from '../data/classes';
+import { listStaffBirthdaysIfAllowed } from '../data/staffBirthdays';
 import { listStudents } from '../data/students';
 import { listInvites, listTeachers } from '../data/teachers';
 import { OFFERING_KINDS } from '../lib/bulletin';
@@ -32,10 +33,11 @@ export default function PrintBulletin({ db, bulletin, newFriends, news, info, on
   const { date, attendance } = bulletin;
   const sunday = attendance?.sunday ?? shiftDateId(date, -7);
   const people = useLoader(useCallback(async () => {
-    const [classes, students, teachers, invites, present] = await Promise.all([
+    const [classes, students, teachers, invites, present, staffBirthdays] = await Promise.all([
       listClasses(db), listStudents(db), listTeachers(db), listInvites(db), listAttendanceByDate(db, sunday),
+      listStaffBirthdaysIfAllowed(db),
     ]);
-    return community(date, classes, students, teachers, invites, present);
+    return community(date, classes, students, teachers, invites, present, staffBirthdays);
   }, [db, date, sunday]));
 
   // 「드린 예물」에 적어 둔 지난 주일 명단을 그대로 싣는다(게시되는 주보와 같은 것). 이름은 관리 → 드린 예물에서만

@@ -32,6 +32,8 @@ React + Vite + TypeScript, Firebase(Firestore · Authentication · Hosting)로 �
 
 새 학생은 관리 → **학생 명단**에서 추가해요(여럿이면 일괄 붙여넣기). 학생 문서와 출석 기록 원본은 관리자만 봐요. 주보 작성에서 「출석·새 친구·생일 불러오기」를 누르고 게시하면 그 주의 반별 명단(이름과 지난주 출석 표시)이 주보에 복사되어 누구나 보게 돼요(종이 주보와 같아요).
 
+선생님 생일은 관리 → **선생님 생일**에 적어 둬요(이름·월-일·음력 여부·호칭만 — 호칭은 목사님·선생님·부장님·부감님 가운데 골라요. 태어난 해는 적지 않아요. 엑셀에서 복사해 한꺼번에 붙여 넣어도 돼요). 같은 「불러오기」를 누르면 그 달 학생 생일과 함께 「이번 달 생일」에 실리고, 인쇄용 주보의 생일 달력과 예배실 화면에도 나와요. 음력 생일은 해마다 그 해의 양력 날짜로 바꿔 실어요([의도](docs/intent/teacher-birthdays.md)).
+
 ## 초기 1회 작업
 
 1. Firebase 프로젝트를 새로 만든다.
@@ -84,7 +86,7 @@ GitHub Actions(`.github/workflows/deploy.yml`)는 `main` 푸시 때 타입 검�
 
 ## 데이터 구조 한 줄 요약
 
-`teachers`·`invites`(관리자 계정) / `classes` · `students/{토큰}/attendance`(반·학생·출석 — 관리자만) / `bulletins`·`sermons`·`announcements`(주보·설교·광고 — 누구나 읽음) / `bulletinDrafts/{날짜}`(주보 초안 — 관리자만, 게시본과 따로 저장) / `offerings/{주일 날짜}`(드린 예물 — 관리자만, 이름만 받아요. 금액을 둘 칸도, 이름에 숫자를 곁들이는 것도 규칙이 거절) / `decks/{id}` · `decks/{id}/slides/{n}`(찬양 곡과 설교 자료의 화면 그림 — 관리자만. 악보 저작권 때문에 학생 화면에는 내보내지 않아요) / `worshipPlans/{주일 날짜}`(그 주일 예배 순서에 넣은 곡 — 관리자만) / `rejoice/{주일 날짜}`(미리 듣는 찬양의 제목과 유튜브 영상 ID — 누구나 읽고 관리자만 씀) / `prayerInbox`(기도함 — Google 계정으로 로그인한 사람이 쓰기만, 기도 읽는 사람만 읽고 지움) / `roles/prayerReader`(기도 읽는 한 사람) / `classes/{id}/prayers` · `prayers`(개인 링크 시절의 예전 기도 글 — 새로 쓰지 못하고 기도 읽는 사람만 읽음).
+`teachers`·`invites`(관리자 계정) / `classes` · `students/{토큰}/attendance`(반·학생·출석 — 관리자만) / `staffBirthdays`(선생님 생일 — 관리자만. 이름·월-일·음력 여부·호칭뿐이고 다른 칸도, 이름에 숫자를 곁들이는 것도, 목사님·선생님·부장님·부감님이 아닌 호칭도 규칙이 거절) / `bulletins`·`sermons`·`announcements`(주보·설교·광고 — 누구나 읽음) / `bulletinDrafts/{날짜}`(주보 초안 — 관리자만, 게시본과 따로 저장) / `offerings/{주일 날짜}`(드린 예물 — 관리자만, 이름만 받아요. 금액을 둘 칸도, 이름에 숫자를 곁들이는 것도 규칙이 거절) / `decks/{id}` · `decks/{id}/slides/{n}`(찬양 곡과 설교 자료의 화면 그림 — 관리자만. 악보 저작권 때문에 학생 화면에는 내보내지 않아요) / `worshipPlans/{주일 날짜}`(그 주일 예배 순서에 넣은 곡 — 관리자만) / `rejoice/{주일 날짜}`(미리 듣는 찬양의 제목과 유튜브 영상 ID — 누구나 읽고 관리자만 씀) / `prayerInbox`(기도함 — Google 계정으로 로그인한 사람이 쓰기만, 기도 읽는 사람만 읽고 지움) / `roles/prayerReader`(기도 읽는 한 사람) / `classes/{id}/prayers` · `prayers`(개인 링크 시절의 예전 기도 글 — 새로 쓰지 못하고 기도 읽는 사람만 읽음).
 
 중등부 안내와 이름이 든 덧붙임: `settings/info`(표어·에티켓·오시는 길·교회 전화) / `memberInfo/main`(섬기는 분들·개인 번호) · `bulletins/{날짜}/members/main`(새 친구·이번 달 생일·반별 명단·하나님께 드린 예물 — 게시된 주보일 때만). 모두 누구나 읽고, 지난 주보에도 남아요([의도](docs/intent/four-faces-and-records.md)). 그래도 공개 문서에는 반 ID·학생 토큰·헌금 금액을 넣지 않아요(금액은 어디에도 저장하지 않아요).
 

@@ -153,3 +153,25 @@ test('예배안내 두 목록의 줄 높이: 남으면 그림 위와 아래 상�
   expect(guideRowHeight({ space: 100, left: 0, right: 0, art: 0, gap: 4, max: 19 })).toBe(19);
   expect(guideRowHeight({ space: 10, left: 3, right: 6, art: 41.5, gap: 4, max: 19 })).toBe(0);
 });
+
+test('인쇄 생일 달력에는 선생님 생일도 든다: 이름 옆에 호칭, 음력은 그 해 양력 날짜의 칸에', () => {
+  const student = { active: true, classId: 'secretA', birthday: '04-11', streak: 0, lastPresent: null };
+  const result = community(
+    '2027-04-04',
+    [{ id: 'secretA', name: '1-1', grade: 1, order: 1 }],
+    [{ ...student, id: 'secretToken1', name: '도나비' }],
+    [], [], new Map(),
+    [
+      { name: '한가람', birthday: '04-02', lunar: false, title: '목사님' },
+      // 음력 3월 5일은 2027년에 양력 4월 11일
+      { name: '윤슬', birthday: '03-05', lunar: true },
+      { name: '보미', birthday: '09-30', lunar: false },
+    ],
+  );
+  const names = (day: number) => result.calendar.cells.find((cell) => cell?.day === day)?.names;
+  expect(names(2)).toEqual([{ day: 2, name: '한가람', grade: '목사님', staff: true }]);
+  expect(names(11)).toEqual([{ day: 11, name: '도나비', grade: '1-1' }, { day: 11, name: '윤슬', grade: '선생님', staff: true }]);
+  expect(result.calendar.cells.flatMap((cell) => cell?.names ?? [])).toHaveLength(3);
+  // 학생 수에는 선생님을 세지 않는다
+  expect(result.count).toBe(1);
+});

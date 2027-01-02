@@ -1,9 +1,11 @@
 import type { Firestore } from 'firebase/firestore';
-import { birthdaysInMonth, isFirstAttendance, rosterClasses, summarizeAttendance } from '../lib/bulletin';
+import { birthdaysInMonth, isFirstAttendance, mergeBirthdays, rosterClasses, summarizeAttendance } from '../lib/bulletin';
 import { shiftDateId } from '../lib/dates';
+import { staffToBirthdays } from '../lib/staffBirthdays';
 import type { AttendanceSummary, BulletinMembers, Invite, Teacher, WithId } from '../types';
 import { listAttendanceByDate, listStudentAttendance } from './attendance';
 import { listClasses } from './classes';
+import { listStaffBirthdaysIfAllowed } from './staffBirthdays';
 import { listStudents } from './students';
 import { listInvites, listTeachers } from './teachers';
 
@@ -12,7 +14,8 @@ export const LOOKBACK_WEEKS = 8;
 
 /**
  * 관리자만. 에디터가 「불러오기」로 채울 값: 가장 최근 출석 주일의 반별 인원과 반별 명단(이름·출석 표시),
- * 새 친구 이름, 이번 달 생일. 출석은 주보 날짜 당일·이후는 보지 않는다.
+ * 새 친구 이름, 이번 달 생일(학생과 선생님 — 선생님은 이름 뒤에 호칭이 붙고, 음력 생일은 그 해 양력 날짜로).
+ * 출석은 주보 날짜 당일·이후는 보지 않는다.
  * 기록이 없으면 attendance 는 null, 명단도 null, 새 친구는 빈 목록.
  */
 export async function loadBulletinExtras(
@@ -20,10 +23,10 @@ export async function loadBulletinExtras(
   dateId: string,
 ): Promise<{ attendance: AttendanceSummary | null; members: BulletinMembers }> {
   // listStudents 는 활성 학생만 준다 — 죽은 토큰의 출석 기록은 집계에서 자연히 빠진다.
-  const [students, classes, teachers, invites] = await Promise.all([
-    listStudents(db), listClasses(db), listTeachers(db), listInvites(db),
+  const [students, classes, teachers, invites, staffBirthdays] = await Promise.all([
+    listStudents(db), listClasses(db), listTeachers(db), listInvites(db), listStaffBirthdaysIfAllowed(db),
   ]);
-  const birthdays = birthdaysInMonth(students, dateId);
+  const birthdays = mergeBirthdays(birthdaysInMonth(students, dateId), staffToBirthdays(staffBirthdays, dateId));
 
   // 주일 수가 적고 대개 첫 번에 끝나므로 차례로 부른다.
   let attendance: AttendanceSummary | null = null;

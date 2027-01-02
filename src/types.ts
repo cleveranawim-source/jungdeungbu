@@ -27,6 +27,12 @@ export interface Bulletin {
 /** 편집기가 다루는 주보 내용: 게시 상태·저장자·저장 시각은 빼고 학생에게 보일 칸만. */
 export type BulletinContent = Omit<Bulletin, 'published' | 'updatedBy' | 'updatedAt'>;
 export interface Birthday { name: string; date: string /* mm-dd */ }
+/**
+ * 선생님 생일(staffBirthdays/{자동 ID}). 로그인하지 않는 선생님도 있어 계정(teachers)과 따로 둔다. 관리자만 읽고 쓴다.
+ * birthday 는 월-일뿐이다(태어난 해는 두지 않는다). lunar 가 true 면 음력 월-일이고 주보에는 그 해 양력 날짜로 싣는다.
+ * title 은 호칭: 목사님·부장님·부감님 가운데 하나(없으면 화면에서 "선생님").
+ */
+export interface StaffBirthday { name: string; birthday: string /* mm-dd */; lunar: boolean; title?: string }
 /** 공개 주보에 실리는 반별 명단. 이름과 출석 표시만 — 반 문서 ID·학생 문서 ID·생일은 싣지 않는다. */
 export interface RosterStudent { name: string; present: boolean }
 export interface RosterClass { name: string; teachers: string[]; students: RosterStudent[] }

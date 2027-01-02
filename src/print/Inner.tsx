@@ -98,9 +98,10 @@ function BirthdayNames({ names }: { names: BirthdayEntry[] }) {
       </div>
     );
   }
-  return names.map(({ name, grade }, i) => (
+  // 한 칸에 셋이면 반 표시는 빼지만, 선생님 호칭은 남긴다(학생 이름과 섞여 보이지 않게)
+  return names.map(({ name, grade, staff }, i) => (
     <div key={i} className={s.ncName + (names.length === 3 ? ' ' + s.ncTrio : '')}>
-      {name}{names.length < 3 && grade && <span className={s.ncGrade}>({grade})</span>}
+      {name}{(names.length < 3 || staff) && grade && <span className={s.ncGrade}>({grade})</span>}
     </div>
   ));
 }
