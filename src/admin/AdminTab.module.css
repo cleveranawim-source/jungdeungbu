@@ -23,5 +23,8 @@
 .item > svg { flex: none; color: var(--accent-text); }
 .item > svg:last-child { color: var(--muted); }
 .text { flex: 1; min-width: 0; display: grid; }
+/* 「학생 화면 보기」: 관리 화면이 아니라 학생 화면으로 나가는 길이라, 묶음 위에 옅은 종이 한 장으로 따로 둔다 */
+.see { margin-top: var(--gap); padding: 10px 10px 10px 14px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--soft); }
+.see + .group { padding-top: 22px; }
 .label { font-weight: var(--weight-bold); font-size: 18px; color: var(--accent-text); }
 .desc { color: var(--muted); font-size: 15px; }

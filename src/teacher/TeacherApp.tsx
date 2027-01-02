@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { withTitle } from '../lib/korean';
 import { AdminTab } from '../admin/AdminTab';
 import { findAdminSection } from '../admin/sections';
-import { forgetAdminPlace, markAdmin, rememberAdminPlace, studentHref, unmarkAdmin } from '../admin/studentView';
 import { EmuLogin } from '../app/EmuLogin';
 import { LeaveGuardProvider, rememberScrollOnLink, useGuardedLinkClick, useTabNavigate } from '../app/leaveGuard';
 import { openHref, teacherHref } from '../app/router';
@@ -50,16 +49,6 @@ const OLD_TABS: Record<string, TeacherTab> = { home: 'bulletin', attendance: 'cl
 
 export function TeacherApp({ tab, sub }: TeacherAppProps) {
   const role = useAuthRole();
-  // 이 기기에서 관리자로 들어왔다고 적어 둔다: 누구나 보는 화면이 이 계정에게만 「관리로 돌아가기」를 보인다.
-  // 로그인은 했지만 관리자가 아닌(또는 더는 아닌) 계정이거나 로그인한 사람이 없으면 지운다
-  // (로그아웃 단추를 거치지 않고 로그인이 풀린 경우에도 기기에 남지 않게). 확인하는 중이거나 확인하지 못했을 때는 그대로 둔다.
-  const adminUid = role.status === 'ready' && role.teacher?.role === 'admin' ? role.user?.uid : undefined;
-  const notAdmin = role.status === 'notInvited' || (role.status === 'ready' && role.teacher?.role !== 'admin')
-    || (role.status === 'signedOut' && !role.user);
-  useEffect(() => {
-    if (adminUid) markAdmin(adminUid);
-    else if (notAdmin) unmarkAdmin();
-  }, [adminUid, notAdmin]);
 
   if (role.status === 'loading') {
     return (
@@ -97,7 +86,7 @@ type SignOut = (force?: boolean) => Promise<'unsynced' | void>;
  */
 function Gate({ title, plain, passing, children }: { title: string; plain?: boolean; passing?: boolean; children: ReactNode }) {
   // passing: 로그인을 확인하는 동안 잠깐 지나가는 화면. 뒤로 돌아왔을 때 초점을 이 화면의 링크에 돌려주지 않는다
-  // (곧 사라진다 — 같은 주소로 가는 「학생 화면에서 보기」가 그려질 때까지 기다린다).
+  // (곧 사라진다 — 같은 주소로 가는 관리 메뉴의 「학생 화면 보기」가 그려질 때까지 기다린다).
   const back = plain
     ? <span>{BULLETIN_BRAND.label}</span>
     : <a href={openHref()} data-passing={passing ? '' : undefined}><Icon name="back" size={20} />주보 보기</a>;
@@ -403,14 +392,6 @@ function Ready({
   const navigate = useTabNavigate();
   const guarded = useGuardedLinkClick();
 
-  // 「관리로 돌아가기」가 돌아올 곳: 지금 있는 관리 화면. 관리 화면이 아니면(주보 · 출석 · 관리 메뉴 · 예배 화면) 잊는다.
-  // 훅이라 아래의 예배 화면 갈림보다 앞에 둔다.
-  const place = section?.key;
-  useEffect(() => {
-    if (place) rememberAdminPlace(place);
-    else forgetAdminPlace();
-  }, [place]);
-
   // 예배 화면: 탭과 머리 없이 화면 전체를 쓴다(예배실에 띄운다)
   if (tab === 'show') return <ShowScreen date={sub} thisSunday={thisSunday} onSignOut={onSignOut} />;
   // 발표자 화면: 예배 화면에서 「발표자 화면 열기」를 누르면 노트북에 뜨는 창(docs/intent/presenter-screen.md)
@@ -438,22 +419,6 @@ function Ready({
       ? <a href={teacherHref()}><Icon name="back" size={20} />이번 주 주보</a>
       : <span>{teacherName}, 반가워요</span>;
   const title = section?.label ?? (pastDate ? formatMonthDay(pastDate) : current.label);
-  // 학생 화면에 짝이 있는 관리 화면: 그 내용이 실리는 탭으로 건너가는 길(docs/intent/view-as-student.md).
-  // 머리에는 이름을 다 적고, 읽어 내려가 접힌 머리줄에는 짧게 둔다. 저장 안 한 내용이 있으면 편집 화면이 먼저 묻는다.
-  const seeHref = section ? studentHref(section.key) : null;
-  function see(e: MouseEvent<HTMLAnchorElement>) {
-    if (!seeHref) return;
-    // 새 창으로 열 때는 브라우저에 맡긴다
-    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-    e.preventDefault();
-    navigate(seeHref);
-  }
-  // 아주 좁은 화면(350px 미만)에서는 머리의 알약이 「학생 화면」으로, 접힌 머리줄은 눈 그림만 남는다(읽어 주는 이름은 그대로)
-  const seeLink = (short: boolean) => seeHref && (
-    <a className={short ? s.seeShort : undefined} href={seeHref} onClick={see} aria-label="학생 화면에서 보기">
-      <Icon name="eye" size={18} /><span className={short ? s.seeWord : undefined}>학생 화면{!short && <span className={s.seeWord}>에서 보기</span>}</span>
-    </a>
-  );
   const view = `${current.key}/${current.key === 'admin' ? section?.key ?? '' : isBulletin ? pastDate ?? '' : ''}`;
 
   return (
@@ -464,10 +429,9 @@ function Ready({
       wide={section ? (section.key === 'bulletin' || section.key === 'info' ? true : 'article') : false}
       mast={
         <Mast variant={section ? 'plain' : 'short'} art={current.key === 'class' ? 'print' : current.key === 'admin' ? 'walk' : 'hang'}
-          lead={lead} title={title} date={isBulletin ? (pastDate ? '지난 주보' : sundayLabel) : undefined}
-          action={seeLink(false) || undefined} />
+          lead={lead} title={title} date={isBulletin ? (pastDate ? '지난 주보' : sundayLabel) : undefined} />
       }
-      compact={section || pastDate ? <>{lead}<span>{title}</span>{seeLink(true)}</> : <><strong>{title}</strong><span>관리자</span></>}
+      compact={section || pastDate ? <>{lead}<span>{title}</span></> : <><strong>{title}</strong><span>관리자</span></>}
       tabBar={
         <TabBar
           items={TABS}
