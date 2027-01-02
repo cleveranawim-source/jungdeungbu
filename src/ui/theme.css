@@ -78,6 +78,15 @@
   --stage-glass: #10214FB8;
   --stage-glass-line: #FFFFFF47;
   --stage-glass-hover: #FFFFFF33;
+  /* 발표자 화면(넘기는 사람만 보는 노트북의 창): 어두운 책상 위에서 슬라이드가 가장 밝게 보인다. 밤낮 같은 색 */
+  --desk-bg: #0A1230;
+  --desk-panel: #131E48;
+  --desk-raise: #1F2D63;
+  --desk-line: #3A4A82;
+  --desk-ink: #F4F7FF;
+  --desk-muted: #B4C0E0;
+  --desk-live: #6FE3A1;
+  --desk-shadow: 0 24px 60px -24px #000000CC;
   /* 큰 단추 안쪽에 한 번 더 긋는 가는 테두리 */
   --action-inline: #FFF6DF55;
   --section-bg: var(--accent);

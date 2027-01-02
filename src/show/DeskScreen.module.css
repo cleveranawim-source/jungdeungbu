@@ -1,0 +1,168 @@
+/* 발표자 화면: 넘기는 사람만 보는 어두운 책상. 이 화면에서 가장 밝은 것은 슬라이드다(docs/intent/presenter-screen.md). */
+.desk {
+  position: fixed; inset: 0; z-index: 1; display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(280px, 28vw, 440px);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: var(--space-4) var(--space-6); padding: var(--space-4) var(--space-6) var(--space-5);
+  background: var(--desk-bg); color: var(--desk-ink); font-family: var(--font-body);
+}
+.desk :where(p, h1, h2, ol) { margin: 0; padding: 0; }
+.desk :where(button):focus-visible { outline: 3px solid var(--bubble); outline-offset: 2px; }
+.desk[data-gate] { grid-template-columns: 1fr; grid-template-rows: 1fr; }
+.gate { display: grid; place-content: center; justify-items: center; gap: var(--space-4); text-align: center; font-size: var(--text-lg); font-weight: 700; }
+
+/* 머리: 무슨 화면인지, 청중 화면의 상태, 시계, 끝내기 */
+.top { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-4); min-width: 0; }
+.title { flex: none; display: grid; gap: 2px; }
+.title h1 { font-size: var(--text-lg); letter-spacing: -.02em; }
+.title p { color: var(--desk-muted); font-size: var(--text-sm); font-weight: 500; }
+.states { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.state {
+  display: inline-flex; align-items: center; gap: var(--space-2); min-height: 36px; padding: 0 14px;
+  border: 1px solid var(--desk-line); border-radius: var(--radius-pill);
+  color: var(--desk-muted); font-size: var(--text-sm); font-weight: 700; font-variant-numeric: tabular-nums;
+}
+/* 잘 나가고 있을 때: 초록 점 하나 */
+.state[data-live] { color: var(--desk-ink); }
+.state[data-live]::before { content: ""; width: 9px; height: 9px; flex: none; border-radius: 50%; background: var(--desk-live); }
+/* 손봐야 할 때: 노란 알약에 할 일 단추 */
+.state[data-warn] { padding: 0 4px 0 12px; border-color: var(--bubble); background: var(--bubble); color: var(--bubble-ink); }
+.state[data-warn]:not(:has(button)) { padding-right: 14px; }
+.state svg { flex: none; }
+.stateAction {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 14px;
+  border: 1px solid var(--bubble); border-radius: var(--radius-pill); background: var(--bubble-ink); color: var(--bubble);
+  font: inherit; font-size: var(--text-sm); font-weight: 800; white-space: nowrap; cursor: pointer;
+}
+.states > .stateAction { min-height: 36px; }
+.clock {
+  flex: none; display: flex; align-items: baseline; gap: 6px;
+  font-family: var(--font-display); font-size: calc(var(--text-xl) * 1.5); font-weight: var(--weight-heading); line-height: 1;
+  letter-spacing: -.02em; font-variant-numeric: tabular-nums;
+}
+.clock small { color: var(--desk-muted); font-family: var(--font-body); font-size: var(--text-sm); font-weight: 700; letter-spacing: 0; }
+.end {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px;
+  border: 1px solid var(--desk-line); border-radius: var(--radius-pill); background: none; color: var(--desk-muted);
+  font: inherit; font-size: var(--text-sm); font-weight: 700; cursor: pointer;
+}
+.end:hover { border-color: var(--desk-muted); color: var(--desk-ink); }
+.end[aria-expanded='true'] { border-color: var(--desk-ink); background: var(--desk-ink); color: var(--desk-bg); }
+
+/* 지금 장: 청중이 보고 있는 그대로. 노란 테두리가 「지금 나가는 화면」이라는 표시 */
+.now { grid-column: 1; grid-row: 2; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--space-2); min-height: 0; }
+/* 왼쪽 위에 붙인다: 딱지 · 슬라이드 · 단추의 왼쪽 선이 하나로 맞게(바깥 여백은 테두리가 잘리지 않을 만큼) */
+.frame { container-type: size; display: grid; place-items: start; min-height: 0; margin: 6px; }
+.screen {
+  position: relative; overflow: hidden; border-radius: var(--radius-lg);
+  outline: 3px solid var(--bubble); outline-offset: 3px; box-shadow: var(--desk-shadow);
+}
+/* 청중 화면 창이 없을 때: 노란 테두리(나가는 중)를 거두고, 슬라이드 위에 띠로 알린다 */
+.screen[data-off] { outline: 2px dashed var(--desk-muted); }
+.offNote {
+  position: absolute; inset: 0 0 auto; z-index: 2; display: flex; align-items: center; justify-content: center; gap: var(--space-3);
+  min-height: 48px; padding: 6px var(--space-3); background: var(--bubble); color: var(--bubble-ink);
+  font-size: var(--text-md); font-weight: 800;
+}
+.veil {
+  position: absolute; inset: 0; z-index: 1; display: grid; grid-auto-flow: column; place-content: center; align-items: center; gap: var(--space-2);
+  color: var(--desk-ink); font-size: var(--text-lg); font-weight: 800;
+}
+.caption { display: flex; align-items: center; gap: var(--space-2); min-width: 0; font-size: var(--text-md); font-weight: 700; }
+.caption > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.name b { font-weight: 700; }
+.name small { margin-left: 8px; color: var(--desk-muted); font-size: inherit; font-weight: 500; }
+.tag {
+  flex: none; padding: 3px 11px; border: 1px solid var(--desk-line); border-radius: var(--radius-pill);
+  color: var(--desk-muted); font-size: var(--text-xs); font-weight: 800;
+}
+.tag[data-now] { border-color: var(--bubble); background: var(--bubble); color: var(--bubble-ink); }
+
+/* 넘기는 단추: 「다음 장」이 가장 크고 노랗다. 슬라이드의 그림자 위에 그린다 */
+.controls { position: relative; z-index: 1; grid-column: 1; grid-row: 3; display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 52px; padding: 0 20px;
+  border: 1px solid var(--desk-line); border-radius: var(--radius-pill); background: var(--desk-raise); color: var(--desk-ink);
+  font: inherit; font-size: var(--text-md); font-weight: 700; white-space: nowrap; cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+.button:hover:not(:disabled) { border-color: var(--desk-muted); }
+.button:disabled { opacity: .4; cursor: default; }
+.button[data-strong] {
+  min-width: 230px; border-color: var(--bubble); background: var(--bubble); color: var(--bubble-ink);
+  font-size: var(--text-lg); font-weight: 800;
+}
+/* 넘길 장이 없을 때는 노란 덩어리를 남기지 않는다 */
+.button[data-strong]:disabled { border-color: var(--desk-line); background: none; color: var(--desk-muted); opacity: .7; }
+.button[data-apart] { margin-left: auto; }
+.button[aria-pressed='true'] { border-color: var(--desk-ink); background: var(--desk-ink); color: var(--desk-bg); }
+.where {
+  min-width: 104px; text-align: center; color: var(--desk-muted);
+  font-family: var(--font-display); font-size: var(--text-xl); font-weight: var(--weight-heading); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.where b { color: var(--desk-ink); font-weight: inherit; }
+.keys { display: flex; gap: var(--space-4); margin-left: var(--space-2); color: var(--desk-muted); font-size: var(--text-xs); font-weight: 500; white-space: nowrap; }
+.keys span { display: inline-flex; align-items: center; gap: 5px; }
+.keys kbd { padding: 1px 7px; border: 1px solid var(--desk-line); border-radius: var(--radius-md); font: inherit; font-weight: 600; }
+@media (max-width: 1300px) { .keys { display: none; } }
+
+/* 오른쪽: 다음 장과 예배 순서 */
+.side { grid-column: 2; grid-row: 2 / 4; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--space-4); min-height: 0; }
+.next { display: grid; gap: var(--space-2); }
+.peek {
+  display: block; width: 100%; padding: 0; overflow: hidden; border: 0; border-radius: var(--radius-lg);
+  background: var(--desk-panel); box-shadow: 0 0 0 1px var(--desk-line); cursor: pointer;
+}
+.peek:hover { box-shadow: 0 0 0 2px var(--desk-muted); }
+.peek[data-empty] { display: grid; place-content: center; padding: var(--space-4); color: var(--desk-muted); font-size: var(--text-sm); font-weight: 500; text-align: center; text-wrap: balance; cursor: default; }
+.peek[data-empty]:hover { box-shadow: 0 0 0 1px var(--desk-line); }
+.order {
+  display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--space-2); min-height: 0; padding: var(--space-3);
+  border-radius: var(--radius-lg); background: var(--desk-panel);
+}
+.order h2 { padding: 2px var(--space-2) 0; color: var(--desk-muted); font-family: var(--font-body); font-size: var(--text-sm); font-weight: 800; }
+.order ol { display: grid; align-content: start; gap: 2px; overflow: auto; list-style: none; }
+.order button {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); width: 100%; min-height: var(--touch-min); padding: 7px 12px;
+  border: 0; border-radius: var(--radius-lg); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.order button:hover { background: var(--desk-raise); }
+/* 지난 순서는 흐리게, 지금 순서는 밝은 면에 노란 막대(채운 노랑은 「다음 장」과 알림에만 쓴다) */
+.order button[data-done] { color: var(--desk-muted); }
+.order button[aria-current='true'] { background: var(--desk-raise); color: var(--desk-ink); box-shadow: inset 4px 0 0 var(--bubble); }
+.step { display: grid; gap: 1px; min-width: 0; }
+.step b { font-size: var(--text-md); font-weight: 500; }
+.order button[aria-current='true'] .step b { font-weight: 800; }
+.step span { overflow: hidden; font-size: var(--text-sm); font-weight: 400; text-overflow: ellipsis; white-space: nowrap; opacity: .85; }
+.count { flex: none; font-size: var(--text-xs); font-weight: 500; font-variant-numeric: tabular-nums; opacity: .85; }
+.order button[aria-current='true'] .count { font-weight: 700; opacity: 1; }
+
+/* 끝내기: 한 번 더 묻는다 */
+.ending {
+  position: absolute; top: 72px; right: var(--space-6); z-index: 2; width: min(380px, calc(100% - 2 * var(--space-6)));
+  display: grid; gap: var(--space-2); padding: var(--space-4);
+  border-radius: var(--radius-sheet); background: var(--stage-outline); color: var(--cover-ink); box-shadow: var(--desk-shadow);
+  font-size: var(--text-sm); text-wrap: pretty;
+}
+.ending b { font-size: var(--text-md); font-weight: 800; }
+.endingActions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); margin-top: var(--space-2); }
+.endingActions .button { min-width: 0; min-height: var(--touch-min); border-color: var(--cover-line); background: none; color: inherit; font-size: var(--text-md); }
+.endingActions .button[data-strong] { border-color: var(--cover-ink); background: var(--cover-ink); color: var(--stage-outline); }
+
+/* 좁은 창: 한 줄로 쌓고 아래로 내려 본다 */
+@media (max-width: 860px) {
+  .desk { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-rows: max-content; overflow: auto; padding: var(--space-3) var(--space-4) var(--space-5); }
+  .top { flex-wrap: wrap; }
+  .states { order: 3; flex-basis: 100%; }
+  .clock { margin-left: auto; font-size: var(--text-xl); }
+  .now, .controls, .side { grid-column: 1; grid-row: auto; }
+  /* 높이가 정해지지 않은 자리: 폭에만 맞춘다(창이 낮으면 창 높이를 넘지 않게) */
+  .now { grid-template-rows: auto auto; }
+  .frame { container-type: inline-size; }
+  .controls { flex-wrap: wrap; }
+  .button[data-strong] { flex: 1; min-width: 0; }
+  .keys { display: none; }
+  /* 다음 장은 작게 왼쪽에, 순서는 그 옆에: 「지금은 크게, 다음은 작게」를 지킨다 */
+  .side { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); grid-template-rows: auto; align-items: start; }
+  .order ol { max-height: 44vh; }
+}
